@@ -13,6 +13,18 @@ it("accepts only the current version and valid, unexpired choices", () => {
   expect(consentFromCookies(`not_magga_consent=2.yes.${now}`, now)).toBeNull();
 });
 
+it("accepts exactly the clock-skew and age interval for both consent choices", () => {
+  const now = 1_800_000_000_000;
+  const oldest = now - CONSENT_MAX_AGE * 1000 + 1;
+  const newest = now + 300_000;
+  for (const [choice, consent] of [["yes", true], ["no", false]] as const) {
+    for (const timestamp of [oldest - 1, oldest, oldest + 1, now, newest - 1, newest, newest + 1]) {
+      const expected = timestamp >= oldest && timestamp <= newest ? consent : null;
+      expect(parseConsent(`2.${choice}.${timestamp}`, now)).toBe(expected);
+    }
+  }
+});
+
 it.each([true, false])("recognizes saved choice %s when the browser clock is slightly behind the server", async statistics => {
   const browserNow = Date.now() - 60_000;
   const response = await save(statistics);

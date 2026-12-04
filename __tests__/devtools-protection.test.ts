@@ -87,9 +87,15 @@ describe("mobile and embedded browser false positives", () => {
     { maxTouchPoints: 0, userAgentData: { mobile: true } },
   ])("uses capabilities even with a desktop User Agent: %j", device => {
     Object.assign(navigator, device);
-    resize({ innerHeight: 300 });
     start();
-    jest.advanceTimersByTime(5000);
+    for (const outerWidth of [390, 820, 1440]) {
+      for (const innerWidth of [280, 390]) {
+        for (const innerHeight of [200, 500, 820]) {
+          resize({ outerWidth, innerWidth, outerHeight: 900, innerHeight });
+          jest.advanceTimersByTime(5000);
+        }
+      }
+    }
     expect(jest.getTimerCount()).toBe(0);
     expect(hint).not.toHaveBeenCalled();
   });

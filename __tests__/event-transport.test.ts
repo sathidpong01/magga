@@ -3,6 +3,29 @@ import { deliverEvent } from "@/lib/event-transport";
 const event = { eventId: "11111111-1111-4111-8111-111111111111", kind: "click" as const };
 
 describe("event acknowledgement", () => {
+  it("obeys the retry state machine for every sequence of three modeled outcomes", async () => {
+    const outcomes = ["offline", 429, 503, 204, 400] as const;
+    for (const first of outcomes) for (const second of outcomes) for (const third of outcomes) {
+      const sequence = [first, second, third];
+      const terminal = sequence.findIndex(outcome => outcome === 204 || outcome === 400);
+      const attempts = terminal === -1 ? 3 : terminal + 1;
+      const bodies: (BodyInit | null | undefined)[] = [];
+      const waits: number[] = [];
+      const acknowledged = await deliverEvent("/events", event, {
+        fetcher: async (_url, options) => {
+          const outcome = sequence[bodies.length];
+          bodies.push(options.body);
+          if (outcome === "offline") throw new Error("offline");
+          return new Response(null, { status: outcome });
+        },
+        wait: async delay => { waits.push(delay); },
+      });
+      expect(acknowledged).toBe(sequence[terminal] === 204);
+      expect(bodies).toEqual(Array.from({ length: attempts }, () => JSON.stringify(event)));
+      expect(waits).toEqual([500, 1000].slice(0, attempts - 1));
+    }
+  });
+
   it("retries lost acknowledgements, rate limits and server failures with the original UUID", async () => {
     const bodies: string[] = [], waits: number[] = [];
     let attempt = 0;

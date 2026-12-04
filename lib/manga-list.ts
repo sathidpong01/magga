@@ -1,7 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   authors as authorsTable,
@@ -92,46 +92,16 @@ const mangaCardColumns = {
   authorName: sql<
     string | null
   >`coalesce(${authorsTable.name}, ${mangaTable.authorName})`,
+  tags: sql<Array<{ id: string; name: string }>>`coalesce((
+    SELECT json_agg(json_build_object('id', tag.id, 'name', tag.name))
+    FROM public.manga_tags AS link
+    JOIN public.tags AS tag ON tag.id = link.tag_id
+    WHERE link.manga_id = ${mangaTable.id}
+  ), '[]'::json)`,
 };
 
-type MangaCardRow = {
-  id: string;
-  slug: string;
-  title: string;
-  coverImage: string;
-  viewCount: number;
-  averageRating: number;
-  categoryId: string | null;
-  categoryName: string | null;
-  authorName: string | null;
-};
-
-async function attachTagsToMangaRows(rows: MangaCardRow[]) {
-  const mangaIds = rows.map((manga) => manga.id);
-  const tagRows = mangaIds.length
-    ? await db
-        .select({
-          mangaId: mangaTagsTable.mangaId,
-          id: tagsTable.id,
-          name: tagsTable.name,
-        })
-        .from(mangaTagsTable)
-        .innerJoin(tagsTable, eq(tagsTable.id, mangaTagsTable.tagId))
-        .where(inArray(mangaTagsTable.mangaId, mangaIds))
-    : [];
-
-  const tagsByMangaId = new Map<string, Array<{ id: string; name: string }>>();
-  for (const tag of tagRows) {
-    const mangaTags = tagsByMangaId.get(tag.mangaId) ?? [];
-    mangaTags.push({ id: tag.id, name: tag.name });
-    tagsByMangaId.set(tag.mangaId, mangaTags);
-  }
-
-  return rows.map(({ categoryName, ...manga }) => ({
-    ...manga,
-    category: categoryName ? { name: categoryName } : null,
-    tags: tagsByMangaId.get(manga.id) ?? [],
-  }));
+function withCategoryName<T extends { categoryName: string | null }>({ categoryName, ...manga }: T) {
+  return { ...manga, category: categoryName ? { name: categoryName } : null };
 }
 
 // A single bounded public lookup validates restored browser lists after content withdrawal.
@@ -144,8 +114,7 @@ export const getPublicMangaCardsByIds = unstable_cache(
       .leftJoin(authorsTable, eq(authorsTable.id, mangaTable.authorId))
       .leftJoin(categoriesTable, eq(categoriesTable.id, mangaTable.categoryId))
       .where(and(inArray(mangaTable.id, ids), eq(mangaTable.isHidden, false)));
-    const cards = await attachTagsToMangaRows(rows);
-    const byId = new Map(cards.map((card) => [card.id, card]));
+    const byId = new Map(rows.map((row) => [row.id, withCategoryName(row)]));
     return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   },
   ["public-card-restore-v1"],
@@ -180,7 +149,7 @@ export const getRelatedManga = unstable_cache(
       )
       .orderBy(desc(mangaTable.createdAt), desc(mangaTable.id))
       .limit(4);
-    return attachTagsToMangaRows(rows);
+    return rows.map(withCategoryName);
   },
   ["related-manga-v1"],
   { revalidate: 300, tags: ["manga-list"] },
@@ -220,7 +189,7 @@ export const getMangasByCategoryName = unstable_cache(
 
     return {
       name: rows[0].categoryName,
-      mangas: await attachTagsToMangaRows(rows.slice(0, 12)),
+      mangas: rows.slice(0, 12).map(withCategoryName),
       hasMore: rows.length > 12,
     };
   },
@@ -257,7 +226,7 @@ export const getMangasByTagName = unstable_cache(
 
     return {
       name: tagName,
-      mangas: await attachTagsToMangaRows(rows.slice(0, 12)),
+      mangas: rows.slice(0, 12).map(withCategoryName),
       hasMore: rows.length > 12,
     };
   },
@@ -312,118 +281,41 @@ const getCachedMangasWithPagination = unstable_cache(
     if (sort === "updated") orderByClause = desc(mangaTable.updatedAt);
     if (sort === "az") orderByClause = asc(mangaTable.title);
 
-    if (tagNames?.length) {
-      const tagRows = await db
-        .select({ id: tagsTable.id })
-        .from(tagsTable)
-        .where(inArray(tagsTable.name, tagNames));
-      const tagIds = tagRows.map((tag) => tag.id);
-
-      if (!tagIds.length) {
-        return { mangas: [], total: 0, page, totalPages: 0, hasMore: false };
-      }
-
-      const mangaTagRows = await db
-        .selectDistinct({ mangaId: mangaTagsTable.mangaId })
-        .from(mangaTagsTable)
-        .where(inArray(mangaTagsTable.tagId, tagIds));
-      const filteredMangaIds = mangaTagRows.map((row) => row.mangaId);
-
-      if (!filteredMangaIds.length) {
-        return { mangas: [], total: 0, page, totalPages: 0, hasMore: false };
-      }
-      conditions.push(inArray(mangaTable.id, filteredMangaIds));
-    }
+    const matchingMangaIds = tagNames?.length
+      ? db.select({ id: mangaTagsTable.mangaId })
+          .from(mangaTagsTable)
+          .innerJoin(tagsTable, eq(tagsTable.id, mangaTagsTable.tagId))
+          .where(inArray(tagsTable.name, tagNames))
+      : undefined;
+    if (matchingMangaIds) conditions.push(inArray(mangaTable.id, matchingMangaIds));
 
     if (excludeTagIds?.length) {
-      const excludedMangaRows = await db
-        .selectDistinct({ mangaId: mangaTagsTable.mangaId })
-        .from(mangaTagsTable)
-        .where(inArray(mangaTagsTable.tagId, excludeTagIds));
-      const excludedMangaIds = excludedMangaRows.map((row) => row.mangaId);
-
-      if (excludedMangaIds.length) {
-        conditions.push(
-          sql`${mangaTable.id} NOT IN (${sql.join(
-            excludedMangaIds.map((id) => sql`${id}`),
-            sql`, `,
-          )})`,
-        );
-      }
+      conditions.push(notExists(
+        db.select({ id: mangaTagsTable.mangaId })
+          .from(mangaTagsTable)
+          .where(and(eq(mangaTagsTable.mangaId, mangaTable.id), inArray(mangaTagsTable.tagId, excludeTagIds))),
+      ));
     }
 
     const rows = await db
       .select({
-        id: mangaTable.id,
-        slug: mangaTable.slug,
-        title: mangaTable.title,
-        coverImage: mangaTable.coverImage,
-        viewCount: mangaTable.viewCount,
-        averageRating: mangaTable.averageRating,
-        categoryId: mangaTable.categoryId,
-        authorName: sql<
-          string | null
-        >`coalesce(${authorsTable.name}, ${mangaTable.authorName})`,
+        ...mangaCardColumns,
+        category: { id: categoriesTable.id, name: categoriesTable.name },
       })
       .from(mangaTable)
       .leftJoin(authorsTable, eq(authorsTable.id, mangaTable.authorId))
+      .leftJoin(categoriesTable, eq(categoriesTable.id, mangaTable.categoryId))
       .where(and(...conditions))
       .orderBy(orderByClause, desc(mangaTable.id))
       .offset(offset)
       .limit(pageSize + 1);
 
     const hasMore = rows.length > pageSize;
-    const visibleRows = rows.slice(0, pageSize);
-    const mangaIds = visibleRows.map((manga) => manga.id);
-    const categoryIds = [
-      ...new Set(
-        visibleRows
-          .map((manga) => manga.categoryId)
-          .filter((id): id is string => Boolean(id)),
-      ),
-    ];
-
-    const [categoryRows, tagRows] = await Promise.all([
-      categoryIds.length
-        ? db
-            .select({ id: categoriesTable.id, name: categoriesTable.name })
-            .from(categoriesTable)
-            .where(inArray(categoriesTable.id, categoryIds))
-        : Promise.resolve([]),
-      mangaIds.length
-        ? db
-            .select({
-              mangaId: mangaTagsTable.mangaId,
-              id: tagsTable.id,
-              name: tagsTable.name,
-            })
-            .from(mangaTagsTable)
-            .innerJoin(tagsTable, eq(tagsTable.id, mangaTagsTable.tagId))
-            .where(inArray(mangaTagsTable.mangaId, mangaIds))
-        : Promise.resolve([]),
-    ]);
-
-    const categoriesById = new Map(
-      categoryRows.map((category) => [category.id, category]),
-    );
-    const tagsByMangaId = new Map<
-      string,
-      Array<{ id: string; name: string }>
-    >();
-
-    for (const tag of tagRows) {
-      const mangaTags = tagsByMangaId.get(tag.mangaId) ?? [];
-      mangaTags.push({ id: tag.id, name: tag.name });
-      tagsByMangaId.set(tag.mangaId, mangaTags);
+    // Preserve the legacy zero total on any page when the requested tags have no manga.
+    if (offset > 0 && !rows.length && matchingMangaIds && !(await matchingMangaIds.limit(1)).length) {
+      return { mangas: [], total: 0, page, totalPages: 0, hasMore: false };
     }
-
-    const mangas = visibleRows.map((manga) => ({
-      ...manga,
-      category: manga.categoryId
-        ? (categoriesById.get(manga.categoryId) ?? null)
-        : null,
-      tags: tagsByMangaId.get(manga.id) ?? [],
-    }));
+    const mangas = rows.slice(0, pageSize);
     const total = offset + mangas.length + (hasMore ? 1 : 0);
 
     return {
@@ -434,7 +326,7 @@ const getCachedMangasWithPagination = unstable_cache(
       hasMore,
     };
   },
-  ["manga-list-v3"],
+  ["manga-list-v4"],
   { revalidate: 300, tags: ["manga-list"] },
 );
 

@@ -51,12 +51,26 @@ describe('public reply pagination with PostgreSQL ordering and visibility',()=>{
     expect(seen).toHaveLength(43);expect(new Set(seen).size).toBe(43);
     expect(seen).toEqual(Array.from({length:43},(_,index)=>replyId(index+1)));
   });
-  it('supports identical timestamps through the UUID tie breaker',async()=>{
-    await pg.exec(`UPDATE comments SET created_at='2026-10-07T01:00:00.123456Z' WHERE parent_id='${rootId}';`);
-    let cursor:string|null=null;const seen:string[]=[];
-    do{const page=await listCommentReplies({commentId:rootId,cursor,limit:7});seen.push(...page.comments.map(c=>c.id));cursor=page.nextCursor;}while(cursor);
-    expect(seen).toEqual(Array.from({length:43},(_,index)=>replyId(index+1)));
-  });
+  it.each([[1, 43], [2, 3], [7, 43], [20, 5], [21, 1], [50, 2]])(
+    'traverses %i replies per page with groups of up to %i timestamp ties',
+    async (limit, groupSize) => {
+      await pg.query(
+        `UPDATE comments SET created_at = '2026-10-07T01:00:00.123000Z'::timestamptz
+          + ((right(id::text,12)::integer - 1) / $1::integer) * interval '1 microsecond'
+          WHERE parent_id = $2`,
+        [groupSize, rootId],
+      );
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      for (let pageNumber = 1; pageNumber <= Math.ceil(43 / limit); pageNumber++) {
+        const page = await listCommentReplies({ commentId: rootId, cursor, limit });
+        seen.push(...page.comments.map(comment => comment.id));
+        cursor = page.nextCursor;
+        expect(Boolean(cursor)).toBe(seen.length < 43);
+      }
+      expect(seen).toEqual(Array.from({ length: 43 }, (_, index) => replyId(index + 1)));
+    },
+  );
   it('omits private owner fields and hides pending or moderated replies',async()=>{
     await pg.exec(`UPDATE comments SET status='pending' WHERE id='${replyId(1)}'; UPDATE comments SET status='hidden' WHERE id='${replyId(2)}';`);
     const page=await listCommentReplies({commentId:rootId,limit:50});

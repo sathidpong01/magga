@@ -48,13 +48,17 @@ it("preserves the original post date when a published work is scheduled again", 
   expect((await pg.query<{ original_date: boolean; is_hidden: boolean }>("SELECT created_at='2020-01-01'::timestamptz AS original_date,is_hidden FROM manga WHERE slug='published'")).rows[0])
     .toEqual({ original_date: true, is_hidden: false });
 });
-it("preserves the first release date across hide, cancellation, rescheduling and cache retries", async () => {
+it.each([0, 1, 2, 5])("preserves the first release date after rescheduling and %i cache failures", async (failures) => {
   await publishScheduledManga(database, () => true);
   const [first] = (await pg.query<{ created_at: string }>("SELECT created_at::text FROM manga WHERE slug='due'")).rows;
   await pg.exec("UPDATE manga SET is_hidden=true WHERE slug='due'; UPDATE manga SET scheduled_publish_at=now()+interval '1 day',publication_time_zone='UTC' WHERE slug='due'; UPDATE manga SET scheduled_publish_at=null,publication_time_zone=null WHERE slug='due'; UPDATE manga SET scheduled_publish_at=now()-interval '5 seconds',publication_time_zone='UTC' WHERE slug='due'");
-  await publishScheduledManga(database, () => false);
+  for (let attempt = 0; attempt < failures; attempt++) {
+    expect(await publishScheduledManga(database, () => false)).toEqual({ published: 1, cacheRefreshPending: true });
+  }
   await publishScheduledManga(database, () => true);
   expect((await pg.query<{ created_at: string }>("SELECT created_at::text FROM manga WHERE slug='due'")).rows[0].created_at).toBe(first.created_at);
+  expect(await publishScheduledManga(database, () => { throw new Error("Unexpected cache retry"); }))
+    .toEqual({ published: 0, cacheRefreshPending: false });
 });
 it("does not clear a schedule that another admin replaced during cache invalidation", async () => {
   const result = await publishScheduledManga(database, () => {

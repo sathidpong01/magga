@@ -32,6 +32,3 @@ export function SuspendedMangaReader({
     </Suspense>
   );
 }
-
-// NOTE: SuspendedCommentSection has been replaced by ServerCommentSection
-// which is now imported directly in page.tsx for better performance

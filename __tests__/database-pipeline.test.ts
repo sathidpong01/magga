@@ -10,7 +10,12 @@ const frame = (type: string, ...parts: Buffer[]) => {
   return Buffer.concat([Buffer.from(type), int32(body.length + 4), body]);
 };
 
-it("completes concurrent database reads through a pooler that cannot pipeline queries", async () => {
+it.each([
+  [1, 0],
+  [4, 20],
+  [12, 30],
+  [37, 5],
+])("completes %i pooler reads with a %i ms ReadyForQuery delay and no pipelining", async (count, readyDelay) => {
   const sockets = new Set<Socket>();
   let pipelined = false;
   // Model the transaction pooler's protocol boundary: a connection must receive
@@ -28,7 +33,7 @@ it("completes concurrent database reads through a pooler that cannot pipeline qu
         timers.delete(timer);
         busy = false;
         if (!socket.destroyed) socket.write(frame("Z", Buffer.from("I")));
-      }, 30);
+      }, readyDelay);
       timers.add(timer);
     };
     socket.on("close", () => { sockets.delete(socket); for (const timer of timers) clearTimeout(timer); });
@@ -78,7 +83,7 @@ it("completes concurrent database reads through a pooler that cannot pipeline qu
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Missing test socket");
   try {
-    const child = Bun.spawn([process.execPath, "--no-env-file", fileURLToPath(new URL("./helpers/database-pipeline.ts", import.meta.url))], {
+    const child = Bun.spawn([process.execPath, "--no-env-file", fileURLToPath(new URL("./helpers/database-pipeline.ts", import.meta.url)), String(count)], {
       env: {
         ...process.env, DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${address.port}/postgres`,
         POSTGRES_URL: "", POSTGRES_PRISMA_URL: "", POSTGRES_URL_NON_POOLING: "",
@@ -89,7 +94,7 @@ it("completes concurrent database reads through a pooler that cannot pipeline qu
     expect(pipelined).toBe(false);
     expect(stderr).toBe("");
     expect(code).toBe(0);
-    expect(JSON.parse(stdout)).toEqual({ completed: 12 });
+    expect(JSON.parse(stdout)).toEqual({ completed: count });
   } finally {
     for (const socket of sockets) socket.destroy();
     await new Promise<void>(resolve => server.close(() => resolve()));

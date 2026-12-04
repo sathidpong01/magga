@@ -7,22 +7,30 @@ export function normalizeMangaSort(value?: string | null): MangaSort {
   return MANGA_SORTS.includes(value as MangaSort) ? value as MangaSort : "added";
 }
 
-export function normalizeFilterNames(values: readonly string[] = []) {
-  return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort().slice(0, 50);
+function uniqueFilterNames(values: string[]) {
+  return [...new Set(values.filter(Boolean))].sort().slice(0, 50);
+}
+
+function limitFilterText(value: string | undefined, maxLength: number) {
+  return value?.trim().slice(0, maxLength).trimEnd() || undefined;
+}
+
+function normalizeTagNames(values: readonly string[] = []) {
+  return uniqueFilterNames(values.map((value) => limitFilterText(value, 100) ?? ""));
 }
 
 export function normalizeHomeFilters(input: Record<string, string | string[] | undefined>) {
   const first = (key: string) => {
     const value = input[key];
-    return (Array.isArray(value) ? value[0] : value)?.trim();
+    return Array.isArray(value) ? value[0] : value;
   };
   const tags = input.tags;
   return {
-    search: first("search")?.slice(0, 200) || undefined,
-    category: first("category")?.slice(0, 100) || undefined,
-    tags: normalizeFilterNames(Array.isArray(tags) ? tags : tags ? [tags] : []).map((name) => name.slice(0, 100)),
-    sort: normalizeMangaSort(first("sort")),
-    author: first("author")?.slice(0, 100) || undefined,
+    search: limitFilterText(first("search"), 200),
+    category: limitFilterText(first("category"), 100),
+    tags: normalizeTagNames(Array.isArray(tags) ? tags : tags ? [tags] : []),
+    sort: normalizeMangaSort(first("sort")?.trim()),
+    author: limitFilterText(first("author"), 100),
   };
 }
 
@@ -33,14 +41,16 @@ export function normalizeMangaQuery(input: {
   return {
     page: Number.isSafeInteger(input.page) ? Math.min(Math.max(input.page!, 1), 10_000) : 1,
     pageSize: Number.isSafeInteger(input.pageSize) ? Math.min(Math.max(input.pageSize!, 1), 24) : 12,
-    search: input.search?.trim().slice(0, 200) || undefined,
+    search: limitFilterText(input.search, 200),
     categoryId: input.categoryId && input.categoryId !== "all"
       ? UUID_PATTERN.test(input.categoryId) ? input.categoryId.toLowerCase() : EMPTY_CATEGORY_ID
       : undefined,
-    tagNames: normalizeFilterNames(input.tagNames).map((name) => name.slice(0, 100)),
+    tagNames: normalizeTagNames(input.tagNames),
     sort: normalizeMangaSort(input.sort),
-    excludeTagIds: normalizeFilterNames(input.excludeTagIds).filter((id) => UUID_PATTERN.test(id)).map((id) => id.toLowerCase()),
-    author: input.author?.trim().slice(0, 100) || undefined,
+    excludeTagIds: uniqueFilterNames(
+      (input.excludeTagIds ?? []).map((id) => id.trim().toLowerCase()).filter((id) => UUID_PATTERN.test(id)),
+    ),
+    author: limitFilterText(input.author, 100),
   };
 }
 
@@ -72,13 +82,13 @@ export function buildSearchFilterUrl(input: {
   search: string; category: string; sort: string; tagNames: string[]; author?: string | null;
 }) {
   const params = new URLSearchParams();
-  const search = input.search.trim().slice(0, 200);
+  const search = limitFilterText(input.search, 200);
   if (input.author) params.set("author", input.author);
   if (search) params.set("search", search);
   if (input.category && input.category !== "all") params.set("category", input.category);
   const sort = normalizeMangaSort(input.sort);
   if (sort !== "added") params.set("sort", sort);
-  for (const name of normalizeFilterNames(input.tagNames)) params.append("tags", name);
+  for (const name of normalizeTagNames(input.tagNames)) params.append("tags", name);
   return params.size ? `/?${params}` : "/";
 }
 

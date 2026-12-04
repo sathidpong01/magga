@@ -13,6 +13,25 @@ describe("public browsing filter contract", () => {
       .toEqual(normalizeMangaQuery({ tagNames: ["A", "B"], search: "test", sort: "added" }));
   });
 
+  it("is idempotent and permutation-invariant after canonicalizing truncated tags and mixed-case UUIDs", () => {
+    const lower = "abcdef00-0000-4000-8000-000000000000";
+    for (const length of [1, 98, 99, 100, 101, 205]) {
+      const prefix = "x".repeat(length);
+      const tagNames = [`${prefix} one`, `${prefix} two`, prefix, "A,B", "ไทย", "   "];
+      const input = { tagNames, excludeTagIds: [lower, lower.toUpperCase(), "invalid"], search: `${"y".repeat(199)} tail` };
+      const normalized = normalizeMangaQuery(input);
+      expect(normalizeMangaQuery(normalized)).toEqual(normalized);
+      expect(normalizeMangaQuery({ ...input, tagNames: [...tagNames].reverse() })).toEqual(normalized);
+      expect(normalized.excludeTagIds).toEqual([lower]);
+      expect(new Set(normalized.tagNames).size).toBe(normalized.tagNames.length);
+      expect(new URLSearchParams(buildMangaPageQuery({ ...input, page: 1, pageSize: 12 }).toString()).getAll("tags"))
+        .toEqual(normalized.tagNames);
+      expect(normalizeHomeFilters({ tags: tagNames, search: input.search }).tags).toEqual(normalized.tagNames);
+      expect(new URL(buildSearchFilterUrl({ ...input, category: "all", sort: "added" }), "https://example.test").searchParams.getAll("tags"))
+        .toEqual(normalized.tagNames);
+    }
+  });
+
   it("bounds hostile pagination and invalid categories without broadening to all manga", () => {
     const query = normalizeMangaQuery({ page: Number.MAX_SAFE_INTEGER, pageSize: 99999, categoryId: "bad", search: "x".repeat(1000) });
     expect(query.page).toBe(10000);

@@ -7,7 +7,11 @@ import * as relations from "@/db/relations";
 
 // Disposable, in-memory SQL only. Do not import the application DB or env files.
 const client = new PGlite();
-const database = drizzle(client, { schema: { ...schema, ...relations } });
+const queryParameters: unknown[][] = [];
+const database = drizzle(client, {
+  schema: { ...schema, ...relations },
+  logger: { logQuery: (_query, params) => { queryParameters.push(params); } },
+});
 const entries = new Map<string, { value: unknown; tags: string[] }>();
 const refreshedPaths: string[] = [];
 let failTagRefresh = false;
@@ -51,7 +55,7 @@ await client.exec(`
 `);
 
 beforeEach(async () => {
-  entries.clear(); refreshedPaths.length = 0; failTagRefresh = false;
+  entries.clear(); refreshedPaths.length = 0; queryParameters.length = 0; failTagRefresh = false;
   await client.exec("TRUNCATE manga_tags, manga_contributors, manga, categories, tags, authors");
   await client.query("INSERT INTO categories VALUES ($1, $2)", [id(100), "100%ไทย"]);
   await client.query("INSERT INTO tags VALUES ($1, $2)", [id(200), "A,B"]);
@@ -114,6 +118,62 @@ describe("public catalog SQL and cache dependencies", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect((await response.json()).mangas.map((manga: { id: string }) => manga.id)).toEqual([5, 4, 3].map(id));
+  });
+
+  it("keeps query parameters and round trips bounded as the number of tag matches grows", async () => {
+    for (const size of [32, 1024, 4096]) {
+      await client.query(`
+        INSERT INTO manga (id, slug, title, category_id)
+        SELECT md5('catalog-' || i)::uuid, 'catalog-' || i, 'same title', $1
+        FROM generate_series(1, $2::int) i ON CONFLICT (id) DO NOTHING
+      `, [id(100), size]);
+      await client.query(`
+        DELETE FROM manga_tags WHERE manga_id IN (SELECT id FROM manga WHERE slug LIKE 'catalog-%')
+      `);
+      await client.query(`INSERT INTO manga_tags SELECT id, $1 FROM manga WHERE slug LIKE 'catalog-%'`, [id(200)]);
+      entries.clear();
+      queryParameters.length = 0;
+      const result = await getMangasWithPagination(1, 12, undefined, undefined, ["A,B"]);
+      expect(result.mangas).toHaveLength(12);
+      expect(result.hasMore).toBe(true);
+      expect(queryParameters).toHaveLength(1);
+      expect(queryParameters[0]).toHaveLength(3);
+      for (const card of result.mangas) expect(card.tags).toEqual([{ id: id(200), name: "A,B" }]);
+    }
+  });
+
+  it("matches a set model across tag combinations and pages, including empty legacy totals", async () => {
+    const tagNames = ["A,B", "ไทย", "Unused", "missing"];
+    await client.query("INSERT INTO tags VALUES ($1, $2), ($3, $4)", [id(201), tagNames[1], id(202), tagNames[2]]);
+    await client.query("DELETE FROM manga_tags WHERE manga_id IN ($1, $2)", [id(2), id(3)]);
+    await client.query("INSERT INTO manga_tags VALUES ($1,$4),($2,$4),($3,$4)", [id(1), id(2), id(9), id(201)]);
+    const works = Array.from({ length: 9 }, (_, index) => {
+      const work = 9 - index;
+      const tags = [2, 3].includes(work) ? [] : [tagNames[0]];
+      if ([1, 2, 9].includes(work)) tags.push(tagNames[1]);
+      return { id: id(work), hidden: work === 9, tags };
+    });
+
+    for (let mask = 0; mask < 2 ** tagNames.length; mask++) {
+      const include = tagNames.filter((_, index) => (mask & (1 << index)) !== 0);
+      for (const exclude of [[], [id(201)], [id(200), id(201)], [id(202)]]) {
+        const matches = (tags: string[]) => include.length === 0 || tags.some(tag => include.includes(tag));
+        const hasAnyAssociation = works.some(work => matches(work.tags));
+        const visible = works.filter(work => !work.hidden && matches(work.tags) &&
+          !work.tags.some(tag => exclude.includes(id(200 + tagNames.indexOf(tag)))));
+        const pageSize = 3;
+        for (const page of [1, 2, 4]) {
+          const offset = (page - 1) * pageSize;
+          const result = await getMangasWithPagination(page, pageSize, undefined, undefined, include, "added", exclude);
+          const expected = visible.slice(offset, offset + pageSize);
+          const hasMore = visible.length > offset + pageSize;
+          const total = hasAnyAssociation ? offset + expected.length + Number(hasMore) : 0;
+          expect(result.mangas.map(manga => manga.id)).toEqual(expected.map(work => work.id));
+          expect(result).toMatchObject({ page, hasMore, total, totalPages: Math.ceil(total / pageSize) });
+          for (const manga of result.mangas) expect(manga.category).toEqual({ id: id(100), name: "100%ไทย" });
+        }
+      }
+    }
   });
 
   it("rejects invalid UUID filters and unsupported sorts rather than issuing a database error", async () => {

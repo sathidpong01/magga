@@ -40,16 +40,20 @@ afterAll(async () => {
   await pg.close();
 });
 
-it("counts a lost-response retry once even without the original visitor cookie", async () => {
+it.each([1, 2, 5, 8])("counts the same view once across %i cookie-less retries", async (retries) => {
   const first = await POST(request(JSON.stringify({ eventId })), params);
   expect(await first.json()).toEqual({ viewCount: 1, deduplicated: false });
-  const retry = await POST(request(JSON.stringify({ eventId })), params);
-  expect(await retry.json()).toEqual({ viewCount: 1, deduplicated: true });
-  expect(retry.headers.get("Cache-Control")).toBe("private, no-store");
-  expect(info.mock.calls.map(([entry]) => JSON.parse(String(entry)).outcome)).toEqual(["counted", "deduplicated"]);
+  let recoveredCookie = "";
+  for (let attempt = 0; attempt < retries; attempt++) {
+    const retry = await POST(request(JSON.stringify({ eventId })), params);
+    expect(await retry.json()).toEqual({ viewCount: 1, deduplicated: true });
+    expect(retry.headers.get("Cache-Control")).toBe("private, no-store");
+    recoveredCookie = retry.headers.getSetCookie()[0].split(";")[0];
+  }
+  expect(info.mock.calls.map(([entry]) => JSON.parse(String(entry)).outcome))
+    .toEqual(["counted", ...Array.from({ length: retries }, () => "deduplicated")]);
   expect(JSON.stringify(info.mock.calls)).not.toContain(eventId);
   expect(JSON.stringify(info.mock.calls)).not.toContain("magga_vid");
-  const recoveredCookie = retry.headers.getSetCookie()[0].split(";")[0];
   const refresh = request(JSON.stringify({ eventId: crypto.randomUUID() }), recoveredCookie);
   expect(await (await POST(refresh, params)).json()).toEqual({ viewCount: 1, deduplicated: true });
 });
