@@ -2,31 +2,26 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import {
-  Dialog,
-  DialogContent,
-  Button,
-  Typography,
-  Box,
-} from "@mui/material";
+import { Modal, MaggaGlassButton } from "@/app/components/ui/primitives";
 
 export default function AgeVerificationModal() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Check if user has already verified
     try {
       const isVerified = localStorage.getItem("isAgeVerified");
       if (!isVerified) setOpen(true);
     } catch {
-      // Private/in-app browsers may block storage. Still require confirmation.
       setOpen(true);
     }
   }, []);
 
   const handleVerify = () => {
-    try { localStorage.setItem("isAgeVerified", "true"); }
-    catch { /* Confirmation remains valid for this mounted page session. */ }
+    try {
+      localStorage.setItem("isAgeVerified", "true");
+    } catch {
+      /* Confirmation remains valid for this mounted page session. */
+    }
     window.dispatchEvent(new Event("magga-age-verified"));
     setOpen(false);
   };
@@ -36,160 +31,62 @@ export default function AgeVerificationModal() {
   };
 
   return (
-    <Dialog
+    <Modal
       open={open}
-      aria-labelledby="age-verification-title"
-      aria-describedby="age-verification-description"
-      slotProps={{
-        backdrop: {
-          sx: {
-            backdropFilter: "blur(12px)",
-            backgroundColor: "rgba(0, 0, 0, 0.7)",
-          },
-        },
+      disableBackdropClose
+      ariaLabel="ยืนยันอายุ"
+      maxWidth="xs"
+      className="relative max-w-[440px] rounded-2xl border border-amber-600/25 bg-gradient-to-br from-[#1e1e22] to-[#141416] p-8 text-center shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)]"
+    >
+      <div className="absolute top-0 right-0 left-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500/50 to-transparent" />
 
-        paper: {
-          sx: {
-            borderRadius: 1.5,
-            textAlign: "center",
-            p: 4,
-            maxWidth: "440px",
-            background: "linear-gradient(145deg, #1e1e22 0%, #141416 100%)",
-            border: "1px solid rgba(217, 119, 6, 0.2)",
-            boxShadow: "0 20px 40px -12px rgba(0, 0, 0, 0.8)",
-          },
-        }
-      }}>
-      <DialogContent sx={{ p: 0 }}>
-        {/* Header */}
-        <Typography
-          variant="subtitle1"
-          sx={{
-            color: "#f59e0b",
-            fontWeight: 600,
-            mb: 2,
-            fontSize: "1.1rem",
-            textTransform: "uppercase",
-            letterSpacing: "2px",
-          }}
-        >
-          ยืนยันอายุ
-        </Typography>
+      <p className="mb-4 text-[1.1rem] font-semibold tracking-[2px] text-[#f59e0b] uppercase">
+        ยืนยันอายุ
+      </p>
 
-        {/* Age Verification Image */}
-        <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
-          <Image
-            src="/age18ver.webp"
-            alt="Age Verification"
-            width={160}
-            height={140}
-            priority
-            style={{ objectFit: "contain" }}
-          />
-        </Box>
-
-        {/* Main Question */}
-        <Typography
-          id="age-verification-title"
-          variant="h5"
-          sx={{
-            fontWeight: "bold",
-            background: "linear-gradient(135deg, #FBBF24 0%, #F59E0B 50%, #FBBF24 100%)",
-            backgroundClip: "text",
-            WebkitBackgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            mb: 1.5,
-            fontSize: "1.6rem",
-          }}
-        >
-          คุณอายุ 18 ปีขึ้นไปหรือไม่?
-        </Typography>
-
-        {/* Description */}
-        <Typography
-          id="age-verification-description"
-          variant="body2"
-          sx={{
-            color: "rgba(255, 255, 255, 0.6)",
-            mb: 4,
-            px: 2,
-            lineHeight: 1.75,
-            fontSize: "0.9rem",
-          }}
-        >
-          หน้านี้อาจมีเนื้อหาที่ไม่เหมาะสมสำหรับผู้ที่อายุต่ำกว่า 18 ปี
-        </Typography>
-
-        {/* Buttons */}
-        <Box
-          sx={{
-            display: "flex",
-            gap: 2,
-            justifyContent: "center",
-            px: 2,
-          }}
-        >
-          <Button
-            variant="outlined"
-            onClick={handleExit}
-            sx={{
-              borderRadius: 25,
-              py: 1.3,
-              px: 4,
-              fontWeight: 600,
-              textTransform: "none",
-              fontSize: "1rem",
-              color: "rgba(255, 255, 255, 0.7)",
-              borderColor: "rgba(255, 255, 255, 0.2)",
-              backgroundColor: "rgba(255, 255, 255, 0.05)",
-              minWidth: 110,
-              transition: "all 0.3s ease",
-              "&:hover": {
-                borderColor: "rgba(255, 255, 255, 0.4)",
-                backgroundColor: "rgba(255, 255, 255, 0.1)",
-                color: "white",
-              },
-            }}
-          >
-            ไม่ใช่
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleVerify}
-            sx={{
-              borderRadius: 25,
-              py: 1.3,
-              px: 5,
-              fontWeight: 700,
-              textTransform: "none",
-              fontSize: "1rem",
-              background: "linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%)",
-              color: "#0f0f1a",
-              minWidth: 130,
-              boxShadow: "0 2px 8px rgba(251, 191, 36, 0.25)",
-              transition: "all 0.3s ease",
-              "&:hover": {
-                background: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
-                boxShadow: "0 4px 12px rgba(251, 191, 36, 0.35)",
-              },
-            }}
-          >
-            ใช่
-          </Button>
-        </Box>
-
-        {/* Decorative elements */}
-        <Box
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "2px",
-            background: "linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.5), rgba(251, 191, 36, 0.5), transparent)",
-          }}
+      <div className="mb-4 flex justify-center">
+        <Image
+          src="/age18ver.webp"
+          alt="Age Verification"
+          width={160}
+          height={140}
+          priority
+          style={{ objectFit: "contain" }}
         />
-      </DialogContent>
-    </Dialog>
+      </div>
+
+      <h2
+        id="age-verification-title"
+        className="mb-3 bg-gradient-to-br from-[#fbbf24] via-[#f59e0b] to-[#fbbf24] bg-clip-text text-[1.6rem] font-bold text-transparent"
+      >
+        คุณอายุ 18 ปีขึ้นไปหรือไม่?
+      </h2>
+
+      <p
+        id="age-verification-description"
+        className="mb-8 px-2 text-sm leading-[1.75] text-white/60"
+      >
+        หน้านี้อาจมีเนื้อหาที่ไม่เหมาะสมสำหรับผู้ที่อายุต่ำกว่า 18 ปี
+      </p>
+
+      <div className="flex justify-center gap-4 px-2">
+        <MaggaGlassButton
+          tone="neutral"
+          size="lg"
+          onClick={handleExit}
+          className="min-w-[110px] rounded-full px-8 text-base font-semibold"
+        >
+          ไม่ใช่
+        </MaggaGlassButton>
+        <MaggaGlassButton
+          tone="gold"
+          size="lg"
+          onClick={handleVerify}
+          className="min-w-[130px] rounded-full px-10 text-base font-bold"
+        >
+          ใช่
+        </MaggaGlassButton>
+      </div>
+    </Modal>
   );
 }

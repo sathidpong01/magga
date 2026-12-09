@@ -1,7 +1,6 @@
 import { db } from "@/db";
 import { categories as categoriesTable, tags as tagsTable, mangaTags } from "@/db/schema";
-import { asc, eq, inArray } from "drizzle-orm";
-import { Box, Container, Typography } from "@mui/material";
+import { asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
@@ -11,7 +10,6 @@ import StreamingMangaGrid from "@/app/components/features/manga/StreamingMangaGr
 import AuthorHeaderCard from "@/app/components/features/author/AuthorHeaderCard";
 import { HomeSkeleton } from "@/app/components/ui/PageSkeletons";
 import { getAuthorProfile } from "@/lib/manga-list";
-import { maggaColors } from "@/lib/design-tokens";
 import { getPublicAds } from "@/lib/advertisements-server";
 import { EMPTY_CATEGORY_ID, normalizeHomeFilters } from "@/lib/manga-query";
 import ContinueReading from "@/app/components/ui/ContinueReading";
@@ -114,23 +112,23 @@ async function HomeContent({ params }: { params: ReturnType<typeof normalizeHome
   const homePageSize = gridAds.length > 0 ? 11 : 12;
 
   return (
-    <Container maxWidth="xl">
-      <Box sx={{ my: 1 }}>
+    <div className="mx-auto max-w-[1536px] px-4 sm:px-6">
+      <div className="my-2">
         {authorProfile && <AuthorHeaderCard author={authorProfile} />}
         {!authorProfile && (
-          <Box sx={{ mb: 1.5 }}>
-            <Typography component="h1" variant="h6" sx={{ color: maggaColors.textPrimary, fontWeight: 700 }}>
+          <div className="mb-3">
+            <h1 className="text-[1.25rem] font-bold leading-[1.75] text-magga-text">
               การ์ตูน Furry แปลไทย
-            </Typography>
-            <Typography variant="body2" sx={{ color: maggaColors.textSecondary }}>
+            </h1>
+            <p className="text-sm leading-[1.75] text-magga-text-secondary">
               เลือกอ่านเรื่องที่สนใจ ค้นหาตามชื่อ หมวดหมู่ หรือแท็กได้ที่นี่
-            </Typography>
-          </Box>
+            </p>
+          </div>
         )}
 
         {/* Reserve space for SearchFilters to prevent CLS */}
         {!search && !author && !categoryName && !tagNames.length && <ContinueReading />}
-        <Suspense fallback={<Box sx={{ minHeight: 56 }} />}>
+        <Suspense fallback={<div className="min-h-[56px]" />}>
           <SearchFilters categories={categories} tags={tags} />
         </Suspense>
 
@@ -145,7 +143,7 @@ async function HomeContent({ params }: { params: ReturnType<typeof normalizeHome
             pageSize={homePageSize}
           />
         </Suspense>
-      </Box>
-    </Container>
+      </div>
+    </div>
   );
 }

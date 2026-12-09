@@ -5,27 +5,22 @@ import {
   signIn,
   signUp,
   syncClientSession,
+  isValidCallbackUrl,
 } from "@/lib/auth-client";
-import { isValidCallbackUrl } from "@/lib/auth-client";
 import { finalizeEmailRegistration } from "@/lib/register-flow";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { Eye, EyeOff } from "lucide-react";
 import {
-  Box,
-  TextField,
-  Button,
-  Typography,
   Alert,
-  Divider,
-  CircularProgress,
-  IconButton,
-  InputAdornment,
-} from "@mui/material";
-import GoogleIcon from "@mui/icons-material/Google";
-import Visibility from "@mui/icons-material/Visibility";
-import VisibilityOff from "@mui/icons-material/VisibilityOff";
-import { maggaColors } from "@/lib/design-tokens";
+  MaggaGlassButton,
+  Spinner,
+  maggaInputClass,
+  maggaLabelClass,
+} from "@/app/components/ui/primitives";
+import { GoogleBrandIcon } from "@/app/components/ui/icons";
+import { cn } from "@/lib/cn";
 
 function getPasswordStrength(pass: string): number {
   if (!pass) return 0;
@@ -44,18 +39,6 @@ function getStrengthLabel(score: number): { label: string; color: string } {
   return { label: "แข็งแกร่ง", color: "#22c55e" };
 }
 
-const textFieldSx = {
-  "& .MuiInputLabel-root": { color: "#a1a1aa", fontWeight: 500 },
-  "& .MuiOutlinedInput-root": {
-    color: "#f4f4f5",
-    bgcolor: "#101012",
-    borderRadius: "10px",
-    "& fieldset": { borderColor: "rgba(255, 255, 255, 0.08)" },
-    "&:hover fieldset": { borderColor: "rgba(255, 255, 255, 0.16)" },
-    "&.Mui-focused fieldset": { borderColor: "#d97706", boxShadow: "0 0 0 1px rgba(217, 119, 6, 0.25)" },
-  },
-};
-
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,26 +51,33 @@ function RegisterForm() {
     confirmPassword: "",
   });
   const [error, setError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof typeof formData, string>>>({});
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof typeof formData, string>>
+  >({});
   const formRef = useRef<HTMLFormElement>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const strengthScore = getPasswordStrength(formData.password);
-  const { label: strengthLabel, color: strengthColor } = getStrengthLabel(strengthScore);
+  const { label: strengthLabel, color: strengthColor } =
+    getStrengthLabel(strengthScore);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
     const nextErrors: Partial<Record<keyof typeof formData, string>> = {};
-    if (formData.password.length < 8) nextErrors.password = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
-    if (formData.password !== formData.confirmPassword) nextErrors.confirmPassword = "รหัสผ่านไม่ตรงกัน";
+    if (formData.password.length < 8)
+      nextErrors.password = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
+    if (formData.password !== formData.confirmPassword)
+      nextErrors.confirmPassword = "รหัสผ่านไม่ตรงกัน";
     setFieldErrors(nextErrors);
     const firstInvalid = Object.keys(nextErrors)[0];
     if (firstInvalid) {
-      formRef.current?.querySelector<HTMLInputElement>(`input[name="${firstInvalid}"]`)?.focus();
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`input[name="${firstInvalid}"]`)
+        ?.focus();
       return;
     }
 
@@ -124,252 +114,278 @@ function RegisterForm() {
   };
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        bgcolor: maggaColors.background,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        py: 4,
-        px: 2,
-      }}
-    >
-      <Box
-        sx={{
-          width: "100%",
-          maxWidth: 440,
-          bgcolor: "#16171a",
-          backgroundImage: "none !important",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: "14px",
-          boxShadow: "0 24px 60px rgba(0,0,0,0.75)",
-          overflow: "hidden",
-        }}
-      >
+    <div className="flex min-h-screen items-center justify-center bg-[#141416] px-4 py-8">
+      <div className="w-full max-w-[440px] overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#16171a] shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
         {/* Header */}
-        <Box sx={{ pt: 4, pb: 2, px: 4, textAlign: "center" }}>
-          <Box sx={{ display: "flex", justifyContent: "center", mb: 2.5 }}>
+        <div className="px-8 pt-8 pb-4 text-center">
+          <div className="mb-5 flex justify-center">
             <Image
               src="/logo.svg"
               alt="MAGGA"
               width={100}
               height={32}
               style={{ width: "auto", height: "32px" }}
-              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = "none";
+              }}
             />
-          </Box>
-          <Typography
-            variant="h5"
-            component="h1"
-            sx={{
-              fontWeight: 700,
-              mb: 0.5,
-              letterSpacing: "normal",
-              color: "#f4f4f5",
-            }}>
+          </div>
+          <h1 className="mb-1 text-2xl font-bold text-magga-text">
             ยินดีต้อนรับสู่ MAGGA
-          </Typography>
-          <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+          </h1>
+          <p className="text-sm text-magga-text-secondary">
             สร้างบัญชีใหม่เพื่อเริ่มต้นใช้งาน
-          </Typography>
-        </Box>
+          </p>
+        </div>
 
         {/* Form */}
-        <Box sx={{ px: 4, pb: 4 }}>
+        <div className="px-8 pb-8">
           {error && (
-            <Alert
-              severity="error"
-              sx={{ mb: 2, borderRadius: "10px", bgcolor: "rgba(239,68,68,0.12)", color: "#fca5a5", "& .MuiAlert-icon": { color: "#ef4444" } }}
-            >
+            <Alert severity="error" className="mb-4 rounded-[10px]">
               {error}
             </Alert>
           )}
 
-          <Box component="form" ref={formRef} onSubmit={handleSubmit}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="ชื่อผู้ใช้"
-              autoComplete="username"
-              autoFocus
-              name="username"
-              error={Boolean(fieldErrors.username)}
-              helperText={fieldErrors.username}
-              value={formData.username}
-              onChange={(e) => { setFormData({ ...formData, username: e.target.value }); setFieldErrors((prev) => ({ ...prev, username: undefined })); }}
-              sx={textFieldSx}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="อีเมล"
-              type="email"
-              autoComplete="email"
-              name="email"
-              error={Boolean(fieldErrors.email)}
-              helperText={fieldErrors.email}
-              value={formData.email}
-              onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setFieldErrors((prev) => ({ ...prev, email: undefined })); }}
-              sx={textFieldSx}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="รหัสผ่าน"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              name="password"
-              error={Boolean(fieldErrors.password)}
-              helperText={fieldErrors.password}
-              value={formData.password}
-              onChange={(e) => { setFormData({ ...formData, password: e.target.value }); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
-              sx={textFieldSx}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPassword(!showPassword)}
-                        edge="end"
-                        aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-                        aria-pressed={showPassword}
-                        sx={{ color: "#71717a" }}
-                      >
-                        {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }
-              }}
-            />
-
-            {/* Password Strength Meter */}
-            {formData.password && (
-              <Box sx={{ mt: 1, mb: 1 }}>
-                <Box sx={{ display: "flex", gap: 0.5, mb: 0.5 }}>
-                  {[0, 1, 2, 3].map((i) => (
-                    <Box
-                      key={i}
-                      sx={{
-                        height: 3,
-                        flex: 1,
-                        borderRadius: 1,
-                        bgcolor: strengthScore > i ? strengthColor : "#404040",
-                        transition: "background-color 0.3s ease",
-                      }}
-                    />
-                  ))}
-                </Box>
-                {strengthLabel && (
-                  <Typography variant="caption" sx={{ color: strengthColor, fontWeight: 500 }}>
-                    ความปลอดภัย: {strengthLabel}
-                  </Typography>
+          <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="register-username" className={maggaLabelClass}>
+                ชื่อผู้ใช้
+              </label>
+              <input
+                id="register-username"
+                required
+                autoComplete="username"
+                autoFocus
+                name="username"
+                aria-invalid={Boolean(fieldErrors.username)}
+                value={formData.username}
+                onChange={(e) => {
+                  setFormData({ ...formData, username: e.target.value });
+                  setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                }}
+                className={cn(
+                  maggaInputClass,
+                  "min-h-[46px] bg-[#101012]",
+                  fieldErrors.username && "border-red-500/70 focus:border-red-500",
                 )}
-              </Box>
-            )}
+              />
+              {fieldErrors.username && (
+                <p className="mt-1 text-xs text-red-400">
+                  {fieldErrors.username}
+                </p>
+              )}
+            </div>
 
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              label="ยืนยันรหัสผ่าน"
-              type={showConfirm ? "text" : "password"}
-              autoComplete="new-password"
-              name="confirmPassword"
-              error={Boolean(fieldErrors.confirmPassword)}
-              helperText={fieldErrors.confirmPassword}
-              value={formData.confirmPassword}
-              onChange={(e) => { setFormData({ ...formData, confirmPassword: e.target.value }); setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined })); }}
-              sx={textFieldSx}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowConfirm(!showConfirm)}
-                        edge="end"
-                        aria-label={showConfirm ? "ซ่อนรหัสผ่านยืนยัน" : "แสดงรหัสผ่านยืนยัน"}
-                        aria-pressed={showConfirm}
-                        sx={{ color: "#71717a" }}
-                      >
-                        {showConfirm ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }
-              }}
-            />
+            <div>
+              <label htmlFor="register-email" className={maggaLabelClass}>
+                อีเมล
+              </label>
+              <input
+                id="register-email"
+                required
+                type="email"
+                autoComplete="email"
+                name="email"
+                aria-invalid={Boolean(fieldErrors.email)}
+                value={formData.email}
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }}
+                className={cn(
+                  maggaInputClass,
+                  "min-h-[46px] bg-[#101012]",
+                  fieldErrors.email && "border-red-500/70 focus:border-red-500",
+                )}
+              />
+              {fieldErrors.email && (
+                <p className="mt-1 text-xs text-red-400">{fieldErrors.email}</p>
+              )}
+            </div>
 
-            <Button
+            <div>
+              <label htmlFor="register-password" className={maggaLabelClass}>
+                รหัสผ่าน
+              </label>
+              <div className="relative">
+                <input
+                  id="register-password"
+                  required
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  name="password"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  value={formData.password}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      password: undefined,
+                    }));
+                  }}
+                  className={cn(
+                    maggaInputClass,
+                    "min-h-[46px] bg-[#101012] pr-11",
+                    fieldErrors.password && "border-red-500/70 focus:border-red-500",
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                  aria-pressed={showPassword}
+                  className="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-magga-text-muted transition hover:bg-white/[0.06] hover:text-magga-text"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p className="mt-1 text-xs text-red-400">
+                  {fieldErrors.password}
+                </p>
+              )}
+
+              {/* Password Strength Meter */}
+              {formData.password && (
+                <div className="mt-2">
+                  <div className="mb-1 flex gap-1">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="h-[3px] flex-1 rounded-sm transition-colors duration-300"
+                        style={{
+                          backgroundColor:
+                            strengthScore > i ? strengthColor : "#404040",
+                        }}
+                      />
+                    ))}
+                  </div>
+                  {strengthLabel && (
+                    <span
+                      className="text-xs font-medium"
+                      style={{ color: strengthColor }}
+                    >
+                      ความปลอดภัย: {strengthLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="register-confirm-password"
+                className={maggaLabelClass}
+              >
+                ยืนยันรหัสผ่าน
+              </label>
+              <div className="relative">
+                <input
+                  id="register-confirm-password"
+                  required
+                  type={showConfirm ? "text" : "password"}
+                  autoComplete="new-password"
+                  name="confirmPassword"
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                  value={formData.confirmPassword}
+                  onChange={(e) => {
+                    setFormData({
+                      ...formData,
+                      confirmPassword: e.target.value,
+                    });
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      confirmPassword: undefined,
+                    }));
+                  }}
+                  className={cn(
+                    maggaInputClass,
+                    "min-h-[46px] bg-[#101012] pr-11",
+                    fieldErrors.confirmPassword &&
+                      "border-red-500/70 focus:border-red-500",
+                  )}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(!showConfirm)}
+                  aria-label={
+                    showConfirm ? "ซ่อนรหัสผ่านยืนยัน" : "แสดงรหัสผ่านยืนยัน"
+                  }
+                  aria-pressed={showConfirm}
+                  className="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-magga-text-muted transition hover:bg-white/[0.06] hover:text-magga-text"
+                >
+                  {showConfirm ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {fieldErrors.confirmPassword && (
+                <p className="mt-1 text-xs text-red-400">
+                  {fieldErrors.confirmPassword}
+                </p>
+              )}
+            </div>
+
+            <MaggaGlassButton
               type="submit"
-              fullWidth
-              variant="contained"
+              tone="gold"
+              material="tinted"
+              size="lg"
               disabled={loading}
-              sx={{
-                mt: 2.5,
-                mb: 1.5,
-                py: 1.1,
-                background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
-                color: "#0f0f14",
-                fontWeight: 700,
-                fontSize: "0.95rem",
-                borderRadius: "10px",
-                letterSpacing: 0,
-                boxShadow: "0 2px 10px rgba(217, 119, 6, 0.2)",
-                textTransform: "none",
-                "&:hover": {
-                  background: "linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)",
-                  boxShadow: "0 4px 16px rgba(217, 119, 6, 0.35)",
-                },
-                "&.Mui-disabled": { bgcolor: "rgba(217, 119, 6, 0.4)", color: "rgba(0, 0, 0, 0.5)" },
-              }}
+              className="mt-2 w-full rounded-[10px] font-bold"
             >
-              {loading ? <CircularProgress size={22} sx={{ color: "#000" }} /> : "สมัครสมาชิก"}
-            </Button>
-          </Box>
+              {loading ? (
+                <Spinner size={20} className="text-[#141416]" />
+              ) : (
+                "สมัครสมาชิก"
+              )}
+            </MaggaGlassButton>
+          </form>
 
-          <Divider sx={{ my: 2, borderColor: "rgba(255, 255, 255, 0.08)", "& .MuiDivider-wrapper": { color: maggaColors.textSecondary, fontSize: "0.8rem" } }}>
-            หรือ
-          </Divider>
+          <div className="my-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-white/[0.08]" />
+            <span className="text-xs text-magga-text-secondary">หรือ</span>
+            <div className="h-px flex-1 bg-white/[0.08]" />
+          </div>
 
-          <Button
-            fullWidth
-            variant="outlined"
-            startIcon={<GoogleIcon sx={{ fontSize: 20 }} />}
+          <MaggaGlassButton
+            tone="neutral"
+            material="tinted"
+            size="lg"
+            icon={<GoogleBrandIcon className="h-5 w-5" />}
+            iconPosition="start"
             onClick={() => {
-              void signIn.social({ provider: "google", callbackURL: callbackUrl });
+              void signIn.social({
+                provider: "google",
+                callbackURL: callbackUrl,
+              });
             }}
             disabled={loading}
-            sx={{
-              py: 1.05,
-              color: "#f4f4f5",
-              borderColor: "rgba(255, 255, 255, 0.1)",
-              borderRadius: "10px",
-              fontWeight: 600,
-              fontSize: "0.92rem",
-              bgcolor: "rgba(255,255,255,0.03)",
-              textTransform: "none",
-              "&:hover": { borderColor: "rgba(255, 255, 255, 0.2)", bgcolor: "rgba(255, 255, 255, 0.06)" },
-            }}
+            className="w-full rounded-[10px]"
           >
             {loading ? "กำลังดำเนินการ..." : "ดำเนินการผ่าน Google"}
-          </Button>
+          </MaggaGlassButton>
 
-          <Box sx={{ textAlign: "center", mt: 3, pt: 2, borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
-            <Typography variant="body2" sx={{ color: "#a1a1aa" }}>
+          <div className="mt-6 border-t border-white/[0.08] pt-4 text-center">
+            <p className="text-sm text-magga-text-secondary">
               มีบัญชีอยู่แล้ว?{" "}
-              <Link href={`/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`} style={{ color: "#f59e0b", textDecoration: "none", fontWeight: 600 }}>
+              <Link
+                href={`/auth/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+                className="font-semibold text-magga-gold-hover no-underline hover:underline"
+              >
                 เข้าสู่ระบบ
               </Link>
-            </Typography>
-          </Box>
-        </Box>
-      </Box>
-    </Box>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -377,9 +393,9 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <Box sx={{ minHeight: "100vh", bgcolor: maggaColors.background, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <CircularProgress sx={{ color: maggaColors.archiveGold }} />
-        </Box>
+        <div className="flex min-h-screen items-center justify-center bg-[#141416]">
+          <Spinner size={32} />
+        </div>
       }
     >
       <RegisterForm />

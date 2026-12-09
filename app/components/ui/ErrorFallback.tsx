@@ -1,8 +1,7 @@
 "use client";
 
-import { Box, Typography, Button } from "@mui/material";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 
 interface ErrorFallbackProps {
   error?: Error;
@@ -18,87 +17,37 @@ export default function ErrorFallback({
   description = "ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง",
 }: ErrorFallbackProps) {
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        py: 10,
-        px: 3,
-        textAlign: "center",
-        minHeight: 400,
-      }}
-    >
-      <Box
-        sx={{
-          width: 120,
-          height: 120,
-          borderRadius: "50%",
-          bgcolor: "rgba(239, 68, 68, 0.1)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          mb: 3,
-        }}
-      >
-        <ErrorOutlineIcon
-          sx={{
-            fontSize: 60,
-            color: "#ef4444",
-          }}
-        />
-      </Box>
+    <div className="flex min-h-[400px] flex-col items-center justify-center px-6 py-20 text-center">
+      <div className="mb-6 flex h-[120px] w-[120px] items-center justify-center rounded-full bg-red-500/10">
+        <AlertCircle aria-hidden="true" className="h-[60px] w-[60px] text-[#ef4444]" />
+      </div>
 
-      <Typography
-        variant="h5"
-        sx={{
-          fontWeight: 600,
-          color: "#ef4444",
-          mb: 1
-        }}>
+      <h2 className="mb-2 text-2xl font-semibold text-[#ef4444]">
         {title}
-      </Typography>
+      </h2>
 
-      <Typography
-        variant="body1"
-        sx={{
-          color: "text.secondary",
-          mb: 1,
-          maxWidth: 400
-        }}>
+      <p className="mb-2 max-w-[400px] text-base text-magga-text-secondary">
         {description}
-      </Typography>
+      </p>
 
       {error && process.env.NODE_ENV === "development" && (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.disabled",
-            mb: 3,
-            fontFamily: "monospace",
-            maxWidth: 500,
-            wordBreak: "break-all",
-          }}
-        >
+        <p className="mb-6 max-w-[500px] break-all font-mono text-xs text-magga-text-muted">
           {error.message}
-        </Typography>
+        </p>
       )}
 
       {reset && (
-        <Button
-          variant="contained"
+        <MaggaGlassButton
+          tone="danger"
+          size="md"
           onClick={reset}
-          startIcon={<RefreshIcon />}
-          sx={{
-            bgcolor: "#ef4444",
-            "&:hover": { bgcolor: "#dc2626" },
-            mt: 2,
-          }}
+          icon={<RefreshCw className="h-4 w-4" />}
+          iconPosition="start"
+          className="mt-4 rounded-[10px]"
         >
           ลองใหม่
-        </Button>
+        </MaggaGlassButton>
       )}
-    </Box>
+    </div>
   );
 }

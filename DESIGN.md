@@ -124,7 +124,7 @@ The current muted text value is documented as observed, not certified for all re
 
 ## Typography
 
-The public interface uses Ekkamai Vibe with a sans-serif fallback. `app/fonts.ts` loads one local variable WOFF2 through `next/font/local`, weights 100–700, width 75–125%, slant 0–10°. Both MUI themes use `--font-magga` through `maggaThemeTypography`. Use 400 for prose, 500 for card titles and labels, 600 for badges/table headers, and 700 for page headings and primary confirmations. Never request 800/900 from this family. Keep technical identifiers monospace.
+The public interface uses Ekkamai Vibe with a sans-serif fallback. `app/fonts.ts` loads one local variable WOFF2 through `next/font/local`, weights 100–700, width 75–125%, slant 0–10°. Global styling applies `--font-magga` via Tailwind CSS v4 `@theme` tokens in `app/globals.css`. Use 400 for prose, 500 for card titles and labels, 600 for badges/table headers, and 700 for page headings and primary confirmations. Never request 800/900 from this family. Keep technical identifiers monospace.
 
 The frontmatter captures the current manga title, author, category label, and author heading sizes. Other headings follow their existing MUI variants and component-specific responsive sizes. The homepage deliberately uses a compact `h6` visual variant for its semantic `h1`; do not replace it with an oversized marketing hero.
 
@@ -180,7 +180,7 @@ Fields use light text and gold focus borders. Validation, pending states, visibl
 
 ### Stability and responsive behavior
 
-Use the existing spacing scale and responsive layout rather than a new page grid. Reserve dimensions for dynamic content; skeletons should match rendered content. Fixed widgets such as Cookie Consent use MUI Portal. Verify that text enlargement does not hide essential actions. Keep manga art centered and responsive in the vertical reader.
+Use the existing spacing scale and responsive layout rather than a new page grid. Reserve dimensions for dynamic content; skeletons should match rendered content. Fixed widgets such as Cookie Consent use `<Portal>` from `@/app/components/ui/primitives`. Verify that text enlargement does not hide essential actions. Keep manga art centered and responsive in the vertical reader.
 
 Reader pages fill the viewport below the `lg` breakpoint (1200px), with square corners. Leave 8px between pages below `sm` (600px), and 12px from `sm` on tablets and desktop; reader loading placeholders use the same spacing. From `lg`, keep pages centered at a maximum width of 1000px. Metadata and end-of-work comments retain container padding; page numbers remain in the floating reading-progress bar only.
 

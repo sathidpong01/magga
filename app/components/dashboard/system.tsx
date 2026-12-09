@@ -1,14 +1,7 @@
 import Link from "next/link";
-import {
-  alpha,
-  Box,
-  Button,
-  Paper,
-  Stack,
-  Typography,
-} from "@mui/material";
-import type { PaperProps, SxProps, Theme } from "@mui/material";
+import type { HTMLAttributes, ReactNode } from "react";
 import { maggaColors } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 export const dashboardTokens = {
   bg: maggaColors.background,
@@ -38,153 +31,38 @@ export const dashboardRadii = {
   badge: "9999px",
 };
 
-export const dashboardSurfaceSx: SxProps<Theme> = {
-  bgcolor: dashboardTokens.surface,
-  color: dashboardTokens.text,
-  borderRadius: dashboardRadii.surface,
-  border: `1px solid ${dashboardTokens.border}`,
-  boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.35)",
-};
+export const dashboardSurfaceClass =
+  "rounded-[14px] border border-white/[0.08] bg-[#1e1e22] text-[#f4f4f5] shadow-[0_4px_20px_-2px_rgba(0,0,0,0.35)]";
 
-export const dashboardInsetSurfaceSx: SxProps<Theme> = {
-  bgcolor: dashboardTokens.surfaceAlt,
-  borderRadius: dashboardRadii.inset,
-  border: `1px solid ${dashboardTokens.border}`,
-};
+export const dashboardInsetSurfaceClass =
+  "rounded-[12px] border border-white/[0.08] bg-[#24242a] text-[#f4f4f5]";
 
-export const dashboardTextFieldSx: SxProps<Theme> = {
-  "& .MuiInputLabel-root": {
-    color: dashboardTokens.textMuted,
-    fontWeight: 600,
-  },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: dashboardTokens.accent,
-  },
-  "& .MuiOutlinedInput-root": {
-    borderRadius: dashboardRadii.field,
-    bgcolor: dashboardTokens.surfaceMuted,
-    color: dashboardTokens.text,
-    "& fieldset": {
-      borderColor: dashboardTokens.border,
-    },
-    "&:hover fieldset": {
-      borderColor: dashboardTokens.borderStrong,
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: dashboardTokens.accent,
-    },
-  },
-  "& .MuiFilledInput-root": {
-    borderRadius: dashboardRadii.field,
-    bgcolor: alpha(dashboardTokens.text, 0.04),
-    color: dashboardTokens.text,
-    "&:before, &:after": {
-      display: "none",
-    },
-    "&:hover": {
-      bgcolor: alpha(dashboardTokens.text, 0.06),
-    },
-    "&.Mui-focused": {
-      bgcolor: alpha(dashboardTokens.text, 0.07),
-      boxShadow: `0 0 0 1px ${alpha(dashboardTokens.accent, 0.55)}`,
-    },
-  },
-  "& .MuiFormHelperText-root": {
-    color: dashboardTokens.textSoft,
-    ml: 0,
-  },
-};
+export const dashboardTextFieldClass =
+  "w-full rounded-[10px] border border-white/[0.08] bg-[#17181c] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#71717a] outline-none transition hover:border-white/[0.14] focus:border-[#d97706] focus:ring-1 focus:ring-[#d97706]/40 disabled:cursor-not-allowed disabled:opacity-50";
 
-export const dashboardSelectSx: SxProps<Theme> = {
-  borderRadius: dashboardRadii.field,
-  bgcolor: dashboardTokens.surfaceMuted,
-  color: dashboardTokens.text,
-  "& .MuiOutlinedInput-notchedOutline": {
-    borderColor: dashboardTokens.border,
-  },
-  "&:hover .MuiOutlinedInput-notchedOutline": {
-    borderColor: dashboardTokens.borderStrong,
-  },
-  "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-    borderColor: dashboardTokens.accent,
-  },
-};
+export const dashboardSelectClass =
+  "w-full rounded-[10px] border border-white/[0.08] bg-[#17181c] px-3.5 py-2.5 text-sm text-[#f4f4f5] outline-none transition hover:border-white/[0.14] focus:border-[#d97706] focus:ring-1 focus:ring-[#d97706]/40 disabled:cursor-not-allowed disabled:opacity-50";
 
-export const dashboardPrimaryButtonSx: SxProps<Theme> = {
-  bgcolor: dashboardTokens.accent,
-  color: "#120d00",
-  fontWeight: 700,
-  borderRadius: dashboardRadii.button,
-  px: 2.25,
-  boxShadow: "0 10px 28px rgba(251,191,36,0.18)",
-  "&:hover": {
-    bgcolor: dashboardTokens.accentStrong,
-  },
-};
+export const dashboardPrimaryButtonClass =
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-gradient-to-br from-[#f59e0b] to-[#d97706] px-4.5 py-2 text-sm font-bold text-[#120d00] shadow-[0_10px_28px_rgba(251,191,36,0.18)] transition hover:from-[#fbbf24] hover:to-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-45";
 
-export const dashboardSecondaryButtonSx: SxProps<Theme> = {
-  color: dashboardTokens.text,
-  borderColor: dashboardTokens.borderStrong,
-  bgcolor: alpha(dashboardTokens.text, 0.02),
-  borderRadius: dashboardRadii.button,
-  fontWeight: 600,
-  "&:hover": {
-    borderColor: alpha(dashboardTokens.accent, 0.5),
-    color: dashboardTokens.accent,
-    bgcolor: alpha(dashboardTokens.accent, 0.08),
-  },
-};
+export const dashboardSecondaryButtonClass =
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-white/[0.14] bg-white/[0.02] px-4 py-2 text-sm font-semibold text-[#f4f4f5] transition hover:border-[#d97706]/50 hover:bg-[#d97706]/10 hover:text-[#d97706] disabled:cursor-not-allowed disabled:opacity-45";
 
-export const dashboardGhostButtonSx: SxProps<Theme> = {
-  color: dashboardTokens.textMuted,
-  borderRadius: dashboardRadii.button,
-  fontWeight: 500,
-  "&:hover": {
-    color: dashboardTokens.text,
-    bgcolor: alpha(dashboardTokens.text, 0.06),
-  },
-};
+export const dashboardGhostButtonClass =
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] px-3.5 py-2 text-sm font-medium text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5] disabled:cursor-not-allowed disabled:opacity-45";
 
-export const dashboardDangerButtonSx: SxProps<Theme> = {
-  bgcolor: dashboardTokens.danger,
-  color: "#fff",
-  borderRadius: dashboardRadii.button,
-  fontWeight: 700,
-  "&:hover": {
-    bgcolor: "#dc2626",
-  },
-};
+export const dashboardDangerButtonClass =
+  "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#ef4444] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#dc2626] disabled:cursor-not-allowed disabled:opacity-45";
 
-export const dashboardDialogPaperSx: SxProps<Theme> = {
-  ...dashboardSurfaceSx,
-  borderRadius: dashboardRadii.surface,
-  backgroundImage: "none",
-};
+export const dashboardTableContainerClass =
+  "overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#1e1e22] text-[#f4f4f5]";
 
-export const dashboardTableContainerSx: SxProps<Theme> = {
-  ...dashboardSurfaceSx,
-  overflow: "hidden",
-  backgroundImage: "none",
-  boxShadow: "none",
-};
+export const dashboardTableHeadCellClass =
+  "border-b border-white/[0.08] bg-white/[0.02] px-3 py-3 text-left text-[0.78rem] font-semibold tracking-[0.02em] text-[#a1a1aa]";
 
-export const dashboardTableHeadCellSx: SxProps<Theme> = {
-  color: dashboardTokens.textMuted,
-  fontWeight: 600,
-  fontSize: "0.78rem",
-  letterSpacing: "0.02em",
-  borderBottom: `1px solid ${dashboardTokens.border}`,
-  bgcolor: alpha(dashboardTokens.text, 0.02),
-};
-
-export const dashboardTableRowSx: SxProps<Theme> = {
-  "& td": {
-    borderBottom: `1px solid ${alpha(dashboardTokens.text, 0.05)}`,
-  },
-  "&:hover": {
-    bgcolor: alpha(dashboardTokens.text, 0.02),
-  },
-};
+export const dashboardTableRowClass =
+  "border-b border-white/[0.05] transition-colors hover:bg-white/[0.02]";
 
 type HeaderAction = {
   href?: string;
@@ -199,132 +77,75 @@ export function DashboardPageHeader({
   description,
   action,
   children,
-  sx,
+  className,
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
   action?: HeaderAction;
-  children?: React.ReactNode;
-  sx?: SxProps<Theme>;
+  children?: ReactNode;
+  className?: string;
 }) {
+  const actionBtnClass =
+    action?.variant === "outlined"
+      ? dashboardSecondaryButtonClass
+      : action?.variant === "text"
+        ? dashboardGhostButtonClass
+        : dashboardPrimaryButtonClass;
+
   const actionNode = action ? (
     action.href ? (
-      <Link href={action.href} prefetch={false} style={{ textDecoration: "none" }}>
-        <Button
-          variant={action.variant ?? "contained"}
-          sx={
-            action.variant === "outlined"
-              ? dashboardSecondaryButtonSx
-              : action.variant === "text"
-                ? dashboardGhostButtonSx
-                : dashboardPrimaryButtonSx
-          }
-        >
-          {action.label}
-        </Button>
+      <Link href={action.href} prefetch={false} className={cn(actionBtnClass, "no-underline")}>
+        {action.label}
       </Link>
     ) : (
-      <Button
-        onClick={action.onClick}
-        variant={action.variant ?? "contained"}
-        sx={
-          action.variant === "outlined"
-            ? dashboardSecondaryButtonSx
-            : action.variant === "text"
-              ? dashboardGhostButtonSx
-              : dashboardPrimaryButtonSx
-        }
-      >
+      <button type="button" onClick={action.onClick} className={actionBtnClass}>
         {action.label}
-      </Button>
+      </button>
     )
   ) : null;
 
   return (
-    <Stack
-      direction={{ xs: "column", md: "row" }}
-      spacing={2}
-      sx={[
-        {
-          justifyContent: "space-between",
-          alignItems: { xs: "flex-start", md: "flex-end" },
-          mb: 3.5,
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
+    <div
+      className={cn(
+        "mb-7 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end",
+        className
+      )}
     >
-      <Box>
+      <div>
         {eyebrow ? (
-          <Typography
-            sx={{
-              color: dashboardTokens.accent,
-              fontSize: "0.78rem",
-              fontWeight: 700,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              mb: 0.5,
-            }}
-          >
+          <p className="mb-1 text-[0.78rem] font-bold tracking-[0.06em] text-[#d97706] uppercase">
             {eyebrow}
-          </Typography>
+          </p>
         ) : null}
-        <Typography
-          variant="h4"
-          component="h1"
-          sx={{
-            color: dashboardTokens.text,
-            fontWeight: 700,
-            letterSpacing: "normal",
-            lineHeight: 1.75,
-          }}
-        >
+        <h1 className="text-[1.75rem] leading-[1.75] font-bold text-[#f4f4f5] sm:text-[2.125rem]">
           {title}
-        </Typography>
+        </h1>
         {description ? (
-          <Typography
-            sx={{
-              mt: 0.75,
-              color: dashboardTokens.textMuted,
-              maxWidth: 720,
-              fontSize: "0.9rem",
-              lineHeight: 1.75,
-            }}
-          >
+          <p className="mt-1.5 max-w-[720px] text-[0.9rem] leading-[1.75] text-[#a1a1aa]">
             {description}
-          </Typography>
+          </p>
         ) : null}
-      </Box>
+      </div>
       {children || actionNode ? (
-        <Stack
-          direction="row"
-          spacing={1.25}
-          useFlexGap
-          sx={{
-            alignItems: "center",
-            flexWrap: "wrap"
-          }}>
+        <div className="flex flex-wrap items-center gap-2.5">
           {children}
           {actionNode}
-        </Stack>
+        </div>
       ) : null}
-    </Stack>
+    </div>
   );
 }
 
 export function DashboardSurface({
   children,
-  sx,
+  className,
   ...props
-}: PaperProps) {
+}: HTMLAttributes<HTMLDivElement>) {
   return (
-    <Paper
-      elevation={0}
-      sx={[dashboardSurfaceSx, { p: 3 }, sx] as SxProps<Theme>}
-      {...props}
-    >
+    <div className={cn(dashboardSurfaceClass, "p-6", className)} {...props}>
       {children}
-    </Paper>
+    </div>
   );
 }
 
@@ -336,20 +157,12 @@ export function DashboardSectionTitle({
   description?: string;
 }) {
   return (
-    <Box sx={{ mb: 2 }}>
-      <Typography
-        variant="h6"
-        component="h2"
-        sx={{ color: dashboardTokens.text, fontWeight: 700, mb: 0.25, fontSize: "1.05rem" }}
-      >
-        {title}
-      </Typography>
+    <div className="mb-4">
+      <h2 className="mb-0.5 text-[1.05rem] font-bold text-[#f4f4f5]">{title}</h2>
       {description ? (
-        <Typography sx={{ color: dashboardTokens.textSoft, fontSize: "0.85rem", lineHeight: 1.75 }}>
-          {description}
-        </Typography>
+        <p className="text-[0.85rem] leading-[1.75] text-[#9ca3af]">{description}</p>
       ) : null}
-    </Box>
+    </div>
   );
 }
 
@@ -361,84 +174,55 @@ export function DashboardStat({
   compact = false,
 }: {
   label: string;
-  value: React.ReactNode;
-  icon: React.ReactNode;
+  value: ReactNode;
+  icon: ReactNode;
   href?: string;
   compact?: boolean;
 }) {
   const content = (
     <DashboardSurface
-      sx={{
-        p: compact ? 1.5 : 2.5,
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        transition: "transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease",
-        "&:hover": href
-          ? {
-              transform: "translateY(-2px)",
-              borderColor: alpha(dashboardTokens.accent, 0.35),
-              boxShadow: "0 6px 20px -4px rgba(0, 0, 0, 0.4)",
-            }
-          : undefined,
-      }}
+      className={cn(
+        "flex h-full flex-col justify-between transition duration-200",
+        compact ? "p-3" : "p-5",
+        href && "hover:-translate-y-0.5 hover:border-[#d97706]/35 hover:shadow-[0_6px_20px_-4px_rgba(0,0,0,0.4)]"
+      )}
     >
-      <Stack
-        direction="row"
-        sx={{
-          alignItems: "center",
-          justifyContent: "space-between",
-          mb: compact ? 0.75 : 1.5,
-        }}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2",
+          compact ? "mb-1.5" : "mb-3"
+        )}
       >
-        <Typography
-          sx={{
-            color: dashboardTokens.textMuted,
-            fontSize: compact ? "0.78rem" : "0.85rem",
-            fontWeight: 500,
-            letterSpacing: "0.01em",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
+        <span
+          className={cn(
+            "truncate font-medium tracking-[0.01em] text-[#a1a1aa]",
+            compact ? "text-[0.78rem]" : "text-[0.85rem]"
+          )}
         >
           {label}
-        </Typography>
-        <Box
-          sx={{
-            width: compact ? 30 : 36,
-            height: compact ? 30 : 36,
-            borderRadius: dashboardRadii.field,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor: dashboardTokens.accentSoft,
-            color: dashboardTokens.accent,
-            flexShrink: 0,
-            "& svg": { fontSize: compact ? 18 : 22 },
-          }}
+        </span>
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center rounded-[10px] bg-[#d97706]/12 text-[#d97706]",
+            compact ? "h-[30px] w-[30px] [&_svg]:h-[18px] [&_svg]:w-[18px]" : "h-9 w-9 [&_svg]:h-[22px] [&_svg]:w-[22px]"
+          )}
         >
           {icon}
-        </Box>
-      </Stack>
-      <Typography
-        sx={{
-          color: dashboardTokens.text,
-          fontSize: compact ? { xs: "1.35rem", md: "1.5rem" } : { xs: "1.75rem", md: "2rem" },
-          fontWeight: 700,
-          lineHeight: 1.75,
-          letterSpacing: "normal",
-          fontVariantNumeric: "tabular-nums",
-        }}
+        </span>
+      </div>
+      <div
+        className={cn(
+          "leading-[1.75] font-bold text-[#f4f4f5] tabular-nums",
+          compact ? "text-[1.35rem] md:text-[1.5rem]" : "text-[1.75rem] md:text-[2rem]"
+        )}
       >
         {typeof value === "number" ? value.toLocaleString() : value}
-      </Typography>
+      </div>
     </DashboardSurface>
   );
 
   return href ? (
-    <Link href={href} prefetch={false} style={{ textDecoration: "none", display: "block", height: "100%" }}>
+    <Link href={href} prefetch={false} className="block h-full no-underline">
       {content}
     </Link>
   ) : (
@@ -453,37 +237,13 @@ export function DashboardEmptyState({
 }: {
   title: string;
   description: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
 }) {
   return (
-    <DashboardSurface
-      sx={{
-        py: 7,
-        px: { xs: 3, md: 5 },
-        textAlign: "center",
-      }}
-    >
-      <Typography
-        variant="h6"
-        sx={{ color: dashboardTokens.text, fontWeight: 600, mb: 1 }}
-      >
-        {title}
-      </Typography>
-      <Typography
-        sx={{
-          color: dashboardTokens.textMuted,
-          maxWidth: 520,
-          mx: "auto",
-          lineHeight: 1.75,
-        }}
-      >
-        {description}
-      </Typography>
-      {action ? (
-        <Box sx={{ mt: 3, display: "flex", justifyContent: "center" }}>
-          {action}
-        </Box>
-      ) : null}
+    <DashboardSurface className="px-6 py-14 text-center md:px-10">
+      <h3 className="mb-2 text-lg font-semibold text-[#f4f4f5]">{title}</h3>
+      <p className="mx-auto max-w-[520px] leading-[1.75] text-[#a1a1aa]">{description}</p>
+      {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
     </DashboardSurface>
   );
 }
@@ -494,93 +254,58 @@ export function DashboardStatusBadge({
   status: string | null | undefined;
 }) {
   const normalized = (status || "").toUpperCase();
-  const statusMap: Record<
-    string,
-    { label: string; color: string; background: string; border: string }
-  > = {
+  const statusMap: Record<string, { label: string; className: string }> = {
     PENDING: {
       label: "รอตรวจ",
-      color: dashboardTokens.accent,
-      background: alpha(dashboardTokens.accent, 0.12),
-      border: alpha(dashboardTokens.accent, 0.28),
+      className: "border-[#d97706]/30 bg-[#d97706]/12 text-[#d97706]",
     },
     UNDER_REVIEW: {
       label: "กำลังตรวจ",
-      color: dashboardTokens.warning,
-      background: alpha(dashboardTokens.warning, 0.12),
-      border: alpha(dashboardTokens.warning, 0.28),
+      className: "border-[#f59e0b]/30 bg-[#f59e0b]/12 text-[#f59e0b]",
     },
     APPROVED: {
       label: "อนุมัติแล้ว",
-      color: dashboardTokens.success,
-      background: alpha(dashboardTokens.success, 0.12),
-      border: alpha(dashboardTokens.success, 0.28),
+      className: "border-[#10b981]/30 bg-[#10b981]/12 text-[#10b981]",
     },
     REJECTED: {
       label: "ไม่ผ่าน",
-      color: dashboardTokens.danger,
-      background: alpha(dashboardTokens.danger, 0.12),
-      border: alpha(dashboardTokens.danger, 0.28),
+      className: "border-[#ef4444]/30 bg-[#ef4444]/12 text-[#ef4444]",
     },
     ACTIVE: {
       label: "เปิดใช้งาน",
-      color: dashboardTokens.success,
-      background: alpha(dashboardTokens.success, 0.12),
-      border: alpha(dashboardTokens.success, 0.28),
+      className: "border-[#10b981]/30 bg-[#10b981]/12 text-[#10b981]",
     },
     INACTIVE: {
       label: "ปิดใช้งาน",
-      color: dashboardTokens.textMuted,
-      background: alpha(dashboardTokens.text, 0.06),
-      border: alpha(dashboardTokens.text, 0.12),
+      className: "border-white/12 bg-white/[0.06] text-[#a1a1aa]",
     },
     HIDDEN: {
       label: "ซ่อนอยู่",
-      color: dashboardTokens.textMuted,
-      background: alpha(dashboardTokens.text, 0.06),
-      border: alpha(dashboardTokens.text, 0.12),
+      className: "border-white/12 bg-white/[0.06] text-[#a1a1aa]",
     },
     PUBLISHED: {
       label: "เผยแพร่แล้ว",
-      color: dashboardTokens.info,
-      background: alpha(dashboardTokens.info, 0.12),
-      border: alpha(dashboardTokens.info, 0.28),
+      className: "border-[#38bdf8]/30 bg-[#38bdf8]/12 text-[#38bdf8]",
     },
     BANNED: {
       label: "ระงับอยู่",
-      color: dashboardTokens.danger,
-      background: alpha(dashboardTokens.danger, 0.12),
-      border: alpha(dashboardTokens.danger, 0.28),
+      className: "border-[#ef4444]/30 bg-[#ef4444]/12 text-[#ef4444]",
     },
   };
 
   const config = statusMap[normalized] || {
     label: status || "ไม่ทราบสถานะ",
-    color: dashboardTokens.textMuted,
-    background: alpha(dashboardTokens.text, 0.06),
-    border: alpha(dashboardTokens.text, 0.12),
+    className: "border-white/12 bg-white/[0.06] text-[#a1a1aa]",
   };
 
   return (
-    <Box
-      component="span"
-      sx={{
-        display: "inline-flex",
-        alignItems: "center",
-        px: 1.25,
-        py: 0.55,
-        borderRadius: dashboardRadii.badge,
-        fontSize: "0.75rem",
-        fontWeight: 600,
-        lineHeight: 1.75,
-        color: config.color,
-        bgcolor: config.background,
-        border: `1px solid ${config.border}`,
-        letterSpacing: "0.01em",
-        whiteSpace: "nowrap",
-      }}
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs leading-[1.75] font-semibold tracking-[0.01em] whitespace-nowrap",
+        config.className
+      )}
     >
       {config.label}
-    </Box>
+    </span>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Box, Button, Typography } from "@mui/material";
-import { maggaColors } from "@/lib/design-tokens";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 import { readingEntries, type ReadingEntry } from "@/lib/reader-storage";
 
 export default function ContinueReading() {
@@ -16,7 +16,7 @@ export default function ContinueReading() {
             value.page < value.totalPages - 1 &&
             typeof value.title === "string" &&
             typeof value.slug === "string" &&
-            /^[^/?#]+$/.test(value.slug),
+            /^[^/?#]+$/.test(value.slug)
         )
         .sort((a, b) => b.timestamp - a.timestamp)[0];
       setEntry(latest);
@@ -26,35 +26,33 @@ export default function ContinueReading() {
     }
   }, []);
   return (
-    <Box className="magga-continue-slot">
+    <div className="magga-continue-slot">
       {entry && (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1.5,
-            height: 72,
-            borderBottom: `1px solid ${maggaColors.border}`,
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" noWrap>
+        <div className="flex h-[72px] items-center gap-3 border-b border-white/[0.08]">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-magga-text">
               อ่านต่อ: {entry.title}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            </p>
+            <p className="text-xs text-magga-text-secondary">
               ค้างไว้หน้า {entry.page + 1}/{entry.totalPages}
-            </Typography>
-          </Box>
-          <Button
-            component={Link}
-            href={`/${encodeURIComponent(entry.slug!)}#reader-resume`}
-            prefetch={false}
-            sx={{ minHeight: 44, flexShrink: 0 }}
+            </p>
+          </div>
+          <MaggaGlassButton
+            asChild
+            tone="gold"
+            size="md"
+            className="!h-[44px] shrink-0 rounded-[10px]"
           >
-            อ่านต่อ
-          </Button>
-        </Box>
+            <Link
+              href={`/${encodeURIComponent(entry.slug!)}#reader-resume`}
+              prefetch={false}
+              className="no-underline"
+            >
+              อ่านต่อ
+            </Link>
+          </MaggaGlassButton>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

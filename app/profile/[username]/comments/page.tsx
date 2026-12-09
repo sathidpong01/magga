@@ -1,24 +1,16 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import {
-  Box,
-  Container,
-  Typography,
-  Breadcrumbs,
-  CircularProgress,
-  Button,
-  Chip,
-} from "@mui/material";
 import Link from "next/link";
 import Image from "next/image";
+import { ChevronDown, ChevronRight, Home, MessageCircle } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { useParams, useRouter } from "next/navigation";
-import { maggaColors } from "@/lib/design-tokens";
-import HomeIcon from "@mui/icons-material/Home";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import {
+  Chip,
+  MaggaGlassButton,
+  Spinner,
+} from "@/app/components/ui/primitives";
 
 interface CommentWithManga {
   id: string;
@@ -47,7 +39,11 @@ function formatTime(dateStr: string) {
   if (diffMins < 60) return `${diffMins} นาทีที่แล้ว`;
   if (diffHours < 24) return `${diffHours} ชั่วโมงที่แล้ว`;
   if (diffDays < 7) return `${diffDays} วันที่แล้ว`;
-  return date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString("th-TH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export default function MyCommentsPage() {
@@ -66,7 +62,8 @@ export default function MyCommentsPage() {
     session?.user?.username === username || session?.user?.id === username;
 
   const fetchComments = useCallback(async (p: number) => {
-    if (p === 1) setLoading(true); else setLoadingMore(true);
+    if (p === 1) setLoading(true);
+    else setLoadingMore(true);
     try {
       const res = await fetch(`/api/user/my-comments?page=${p}`);
       if (!res.ok) return;
@@ -94,100 +91,82 @@ export default function MyCommentsPage() {
         router.push(`/profile/${username}`);
         return;
       }
-      fetchComments(1);
+      void fetchComments(1);
     }
   }, [fetchComments, isOwnProfile, isPending, router, session, username]);
 
   if (isPending || loading) {
     return (
-      <Container maxWidth="md" sx={{ py: 6, display: "flex", justifyContent: "center" }}>
-        <CircularProgress sx={{ color: maggaColors.archiveGold }} />
-      </Container>
+      <div className="mx-auto flex w-full max-w-[900px] justify-center px-4 py-12">
+        <Spinner size={32} />
+      </div>
     );
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+    <div className="mx-auto w-full max-w-[900px] px-4 py-6 md:px-6 md:py-10">
       {/* Breadcrumb */}
-      <Breadcrumbs
-        separator={<NavigateNextIcon fontSize="small" sx={{ color: maggaColors.textMuted }} />}
-        sx={{ mb: 3 }}
-      >
-        <Link href="/" style={{ display: "flex", alignItems: "center", color: maggaColors.archiveGold, textDecoration: "none", fontSize: "0.875rem" }}>
-          <HomeIcon sx={{ fontSize: 16, mr: 0.5 }} />
-          หน้าแรก
-        </Link>
-        <Link href={`/profile/${username}`} style={{ color: maggaColors.archiveGold, textDecoration: "none", fontSize: "0.875rem" }}>
-          ฉัน
-        </Link>
-        <Typography sx={{ color: "#fafafa", fontSize: "0.875rem" }}>ความคิดเห็น</Typography>
-      </Breadcrumbs>
+      <nav aria-label="breadcrumb" className="mb-6">
+        <ol className="flex flex-wrap items-center gap-1.5 text-sm">
+          <li>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-magga-gold no-underline hover:text-magga-gold-hover"
+            >
+              <Home className="h-4 w-4" />
+              <span>หน้าแรก</span>
+            </Link>
+          </li>
+          <li aria-hidden="true" className="text-magga-text-muted">
+            <ChevronRight className="h-4 w-4" />
+          </li>
+          <li>
+            <Link
+              href={`/profile/${username}`}
+              className="text-magga-gold no-underline hover:text-magga-gold-hover"
+            >
+              ฉัน
+            </Link>
+          </li>
+          <li aria-hidden="true" className="text-magga-text-muted">
+            <ChevronRight className="h-4 w-4" />
+          </li>
+          <li aria-current="page" className="text-[#fafafa]">
+            ความคิดเห็น
+          </li>
+        </ol>
+      </nav>
 
-      <Box
-        sx={{
-          mb: 4,
-          borderRadius: 2.5,
-          border: `1px solid ${maggaColors.border}`,
-          bgcolor: maggaColors.surfaceAlt,
-          px: { xs: 2.5, md: 3 },
-          py: { xs: 2.5, md: 3 },
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-        }}
-      >
-        <Box
-          sx={{
-            width: 46,
-            height: 46,
-            borderRadius: 2,
-            bgcolor: "rgba(251,191,36,0.1)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <ChatBubbleOutlineIcon sx={{ color: maggaColors.archiveGold, fontSize: 24 }} />
-        </Box>
-        <Box>
-          <Typography component="h1" variant="h5" sx={{
-            fontWeight: 700
-          }}>ความคิดเห็นของฉัน</Typography>
-          <Typography variant="body2" sx={{ color: maggaColors.textSecondary }}>
+      <div className="mb-8 flex items-center gap-3 rounded-[14px] border border-white/[0.08] bg-[#24242a] px-5 py-5 md:px-6 md:py-6">
+        <div className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-magga-gold">
+          <MessageCircle className="h-6 w-6" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-magga-text">
+            ความคิดเห็นของฉัน
+          </h1>
+          <p className="text-sm text-magga-text-secondary">
             {comments.length} ความคิดเห็น{hasMore ? "+" : ""}
-          </Typography>
-        </Box>
-      </Box>
+          </p>
+        </div>
+      </div>
 
       {comments.length === 0 ? (
-        <Box sx={{ py: 6, textAlign: "center" }}>
-          <ChatBubbleOutlineIcon sx={{ color: "#404040", fontSize: 48, mb: 2 }} />
-          <Typography sx={{ color: "#a3a3a3" }}>ยังไม่มีความคิดเห็น</Typography>
-        </Box>
+        <div className="py-12 text-center">
+          <MessageCircle className="mx-auto mb-4 h-12 w-12 text-[#404040]" />
+          <p className="text-[#a3a3a3]">ยังไม่มีความคิดเห็น</p>
+        </div>
       ) : (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+        <div className="flex flex-col gap-3">
           {comments.map((comment) => (
-            <Box
+            <Link
               key={comment.id}
-              component={Link}
               href={comment.manga ? `/${comment.manga.slug}` : "/"}
-              sx={{
-                display: "flex",
-                gap: 2,
-                p: 2,
-                bgcolor: maggaColors.surfaceAlt,
-                borderRadius: 2,
-                border: `1px solid ${maggaColors.border}`,
-                textDecoration: "none",
-                color: "inherit",
-                "&:hover": { borderColor: "rgba(251,191,36,0.32)", bgcolor: "#1b1b1b" },
-                transition: "border-color 0.15s ease, background-color 0.15s ease",
-              }}
+              className="flex gap-4 rounded-xl border border-white/[0.08] bg-[#24242a] p-4 text-inherit no-underline transition hover:border-amber-400/35 hover:bg-[#1b1b1b]"
             >
               {/* Manga cover */}
               {comment.manga && (
-                <Box sx={{ width: 48, height: 68, flexShrink: 0, borderRadius: 1, overflow: "hidden", position: "relative" }}>
+                <div className="relative h-[68px] w-[48px] shrink-0 overflow-hidden rounded">
                   <Image
                     src={comment.manga.coverImage}
                     alt={comment.manga.title}
@@ -195,66 +174,61 @@ export default function MyCommentsPage() {
                     style={{ objectFit: "cover" }}
                     sizes="48px"
                   />
-                </Box>
+                </div>
               )}
 
-              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <div className="min-w-0 flex-1">
                 {comment.manga && (
-                  <Typography variant="caption" sx={{ color: maggaColors.archiveGold, display: "block", mb: 0.25 }}>
+                  <p className="mb-0.5 text-xs text-magga-gold">
                     {comment.manga.title}
-                    {comment.imageIndex !== null && ` • หน้า ${comment.imageIndex + 1}`}
-                  </Typography>
+                    {comment.imageIndex !== null &&
+                      ` • หน้า ${comment.imageIndex + 1}`}
+                  </p>
                 )}
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: "rgba(255,255,255,0.9)",
-                    display: "-webkit-box",
-                    WebkitLineClamp: 3,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                    wordBreak: "break-word",
-                    mb: 1,
-                  }}
-                >
+                <p className="mb-2 line-clamp-3 break-words text-sm text-white/90">
                   {comment.content}
-                </Typography>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: "#737373" }}>
+                </p>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-[#737373]">
                     {formatTime(comment.createdAt)}
-                  </Typography>
+                  </span>
                   {comment.voteScore !== 0 && (
                     <Chip
                       label={`${comment.voteScore > 0 ? "+" : ""}${comment.voteScore}`}
-                      size="small"
-                      sx={{
-                        height: 18,
-                        fontSize: "0.75rem",
-                        bgcolor: comment.voteScore > 0 ? "rgba(74,222,128,0.1)" : "rgba(248,113,113,0.1)",
-                        color: comment.voteScore > 0 ? "#4ade80" : "#f87171",
-                      }}
+                      tone={comment.voteScore > 0 ? "emerald" : "danger"}
+                      size="sm"
+                      className="min-h-[20px] px-2 text-[0.75rem]"
                     />
                   )}
-                </Box>
-              </Box>
-            </Box>
+                </div>
+              </div>
+            </Link>
           ))}
-        </Box>
+        </div>
       )}
 
       {hasMore && (
-        <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
-          <Button
-            variant="outlined"
-            onClick={() => fetchComments(page + 1)}
+        <div className="mt-6 flex justify-center">
+          <MaggaGlassButton
+            tone="neutral"
+            material="tinted"
+            size="md"
+            onClick={() => void fetchComments(page + 1)}
             disabled={loadingMore}
-            startIcon={loadingMore ? <CircularProgress size={16} /> : <ExpandMoreIcon />}
-            sx={{ borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.7)", "&:hover": { borderColor: "rgba(255,255,255,0.4)" } }}
+            icon={
+              loadingMore ? (
+                <Spinner size={16} />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )
+            }
+            iconPosition="start"
+            className="rounded-[10px]"
           >
             {loadingMore ? "กำลังโหลด..." : "โหลดเพิ่มเติม"}
-          </Button>
-        </Box>
+          </MaggaGlassButton>
+        </div>
       )}
-    </Container>
+    </div>
   );
 }

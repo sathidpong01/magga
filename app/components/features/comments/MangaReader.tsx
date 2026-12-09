@@ -2,10 +2,9 @@
 
 import { useRef, useEffect, useState, forwardRef, useMemo } from "react";
 import Image from "next/image";
-import { Box, Button, Typography } from "@mui/material";
 import { readingEntries } from "@/lib/reader-storage";
 import ReadingProgress from "@/app/components/ui/ReadingProgress";
-import { maggaColors, maggaLayout } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 // Page data can be string (legacy) or object with dimensions (new)
 interface PageData {
@@ -44,7 +43,7 @@ export default function MangaReader({
         pageRefs.current[page]?.scrollIntoView({
           block: "start",
           behavior: "instant",
-        }),
+        })
       );
     } catch {
       /* Reading still works without storage. */
@@ -72,7 +71,7 @@ export default function MangaReader({
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             const index = pageRefs.current.indexOf(
-              entry.target as HTMLDivElement,
+              entry.target as HTMLDivElement
             );
             if (index !== -1) {
               setCurrentPage(index);
@@ -80,7 +79,7 @@ export default function MangaReader({
           }
         });
       },
-      { rootMargin: "-40% 0px -40% 0px", threshold: 0 },
+      { rootMargin: "-40% 0px -40% 0px", threshold: 0 }
     );
 
     pageRefs.current.forEach((ref) => {
@@ -91,7 +90,7 @@ export default function MangaReader({
   }, [pages.length]);
 
   return (
-    <Box data-magga-reader="" sx={{ position: "relative" }}>
+    <div data-magga-reader="" className="relative">
       {/* Reading Progress Indicator */}
       <ReadingProgress
         mangaId={mangaId}
@@ -103,14 +102,7 @@ export default function MangaReader({
         pageRefs={pageRefs}
       />
 
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: maggaLayout.reader.gap,
-        }}
-      >
+      <div className="flex flex-col items-center gap-2 sm:gap-3">
         {normalizedPages.map((pageData, index) => (
           <ReaderPage
             key={`${index}:${pageData.url}`}
@@ -122,8 +114,8 @@ export default function MangaReader({
             imageIndex={index}
           />
         ))}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }
 
@@ -148,49 +140,29 @@ const ReaderPage = forwardRef<HTMLDivElement, ReaderPageProps>(
     }, [pageData.url, attempt]);
 
     return (
-      <Box
+      <div
         ref={ref}
         id={`reader-page-${imageIndex}`}
-        sx={{
-          position: "relative",
-          width: "100%",
-          maxWidth: maggaLayout.reader.maxWidth,
-          lineHeight: 0,
-          scrollMarginTop: "72px",
-        }}
+        className="relative w-full max-w-none scroll-mt-[72px] leading-none lg:max-w-[1000px]"
       >
         {/* Image with Skeleton Loading */}
-        <Box
-          sx={{
-            position: "relative",
-            ...(imageFailed && {
-              aspectRatio: `${pageData.width || 900} / ${pageData.height || 1273}`,
-            }),
-          }}
+        <div
+          className="relative"
+          style={
+            imageFailed
+              ? {
+                  aspectRatio: `${pageData.width || 900} / ${pageData.height || 1273}`,
+                }
+              : undefined
+          }
         >
           {/* Skeleton Placeholder - stays behind until image loads */}
-          <Box
-            sx={{
-              position: "absolute",
-              inset: 0,
-              bgcolor: maggaColors.surface,
-              overflow: "hidden",
-              opacity: imageLoading ? 1 : 0,
-              transition: "opacity 0.3s ease-in-out",
-              pointerEvents: "none",
-              zIndex: 0,
-              "&::after": {
-                content: '""',
-                position: "absolute",
-                inset: 0,
-                background: `linear-gradient(90deg, transparent, ${maggaColors.borderSubtle}, transparent)`,
-                animation: "shimmer 1.5s infinite",
-              },
-              "@keyframes shimmer": {
-                "0%": { transform: "translateX(-100%)" },
-                "100%": { transform: "translateX(100%)" },
-              },
-            }}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#1e1e22] transition-opacity duration-300 ease-in-out after:absolute after:inset-0 after:animate-[shimmer_1.5s_infinite] after:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.05),transparent)] after:content-['']",
+              imageLoading ? "opacity-100" : "opacity-0"
+            )}
           />
           <Image
             key={`${pageData.url}:${attempt}`}
@@ -220,38 +192,28 @@ const ReaderPage = forwardRef<HTMLDivElement, ReaderPageProps>(
             }}
           />
           {imageFailed && (
-            <Box
+            <div
               role="alert"
-              sx={{
-                position: "absolute",
-                inset: 0,
-                bgcolor: maggaColors.surface,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 1,
-                lineHeight: 1.75,
-                p: 2,
-              }}
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#1e1e22] p-4 leading-[1.75]"
             >
-              <Typography color="text.secondary">
+              <p className="text-magga-text-secondary">
                 โหลดภาพหน้า {imageIndex + 1} ไม่สำเร็จ
-              </Typography>
-              <Button
+              </p>
+              <button
+                type="button"
                 onClick={() => {
                   setImageFailed(false);
                   setImageLoading(true);
                   setAttempt((value) => value + 1);
                 }}
-                sx={{ minHeight: 44 }}
+                className="min-h-[44px] cursor-pointer rounded-lg border border-magga-gold/40 bg-magga-gold/15 px-4 py-2 text-sm font-semibold text-magga-gold-hover transition hover:bg-magga-gold/25"
               >
                 โหลดภาพนี้อีกครั้ง
-              </Button>
-            </Box>
+              </button>
+            </div>
           )}
-        </Box>
-      </Box>
+        </div>
+      </div>
     );
-  },
+  }
 );

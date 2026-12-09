@@ -1,19 +1,18 @@
 import AdminListControls from "@/app/components/dashboard/AdminListControls";
-import { adminPageQuery,type AdminSearchParams } from "@/lib/admin-pagination";
+import { adminPageQuery, type AdminSearchParams } from "@/lib/admin-pagination";
 import { readAdminUsers } from "@/lib/admin-lists";
 import { requireAdminPage } from "@/lib/auth-helpers";
 import type { Metadata } from "next";
-
-
 import UserManager from "./UserManager";
-import { Box } from "@mui/material";
-
 import DirectoryListHeader from "@/app/components/dashboard/DirectoryListHeader";
-import { userSorts,userStatuses } from "@/app/components/dashboard/directory-list-layout";
+import {
+  userSorts,
+  userStatuses,
+} from "@/app/components/dashboard/directory-list-layout";
 
-export const dynamic="force-dynamic";
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata={
+export const metadata: Metadata = {
   title: "จัดการผู้ใช้ - MAGGA",
   description: "จัดการผู้ใช้และสิทธิ์บน MAGGA",
   openGraph: {
@@ -28,23 +27,17 @@ export const metadata: Metadata={
 
 export default async function UsersPage({
   searchParams,
-}: { searchParams?: Promise<AdminSearchParams> }={}) {
+}: { searchParams?: Promise<AdminSearchParams> } = {}) {
   await requireAdminPage();
-  const query=adminPageQuery(await searchParams);
-  const result=await readAdminUsers(query);
-  const users=result.items;
-
+  const query = adminPageQuery(await searchParams);
+  const result = await readAdminUsers(query);
+  const users = result.items;
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 2.5,
-      }}
-    >
+    <div className="flex flex-col gap-5">
       <DirectoryListHeader kind="users" count={users.length} />
-      <AdminListControls compactSpacing
+      <AdminListControls
+        compactSpacing
         query={query}
         hasMore={result.hasMore}
         count={users.length}
@@ -52,6 +45,6 @@ export default async function UsersPage({
         statuses={userStatuses}
       />
       <UserManager initialUsers={users as any} />
-    </Box>
+    </div>
   );
 }

@@ -1,77 +1,55 @@
-import { Skeleton, Box } from "@mui/material";
-import { maggaColors, maggaTypography } from "@/lib/design-tokens";
+import { Skeleton } from "@/app/components/ui/primitives";
+import { maggaTypography } from "@/lib/design-tokens";
 
 export default function MangaCardSkeleton() {
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      {/* 3:4 Cover Skeleton */}
-      <Box
-        sx={{
-          aspectRatio: "3/4",
-          position: "relative",
-          borderRadius: "10px",
-          overflow: "hidden",
-          bgcolor: maggaColors.surface,
-          border: "1px solid",
-          borderColor: maggaColors.border,
-          boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-        }}
-      >
+    <div className="flex h-full flex-col">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] border border-white/[0.08] bg-[#1e1e22] shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
         <Skeleton
           variant="rectangular"
           width="100%"
           height="100%"
-          animation="wave"
-          sx={{ bgcolor: "rgba(255, 255, 255, 0.05)" }}
+          className="rounded-none bg-white/[0.05]"
         />
-        {/* Category Chip Skeleton on top right */}
         <Skeleton
           variant="rounded"
           width={56}
           height={28}
-          sx={{
-            position: "absolute",
-            top: 10,
-            right: 10,
-            borderRadius: "6px",
-            bgcolor: "rgba(255, 255, 255, 0.08)",
-          }}
+          className="absolute top-2.5 right-2.5 rounded-[6px] bg-white/[0.08]"
         />
-      </Box>
+      </div>
 
-      {/* Details Below Cover Skeleton */}
-      <Box sx={{ pt: 1, px: 0.25, pb: 0.5, display: "flex", flexDirection: "column", gap: 0.35 }}>
-        {/* Title Line */}
+      <div className="flex flex-col gap-1 px-0.5 pt-2 pb-1">
         <Skeleton
           variant="text"
           width="85%"
           height={maggaTypography.cardTitleHeight}
-          sx={{ bgcolor: "rgba(255, 255, 255, 0.08)" }}
+          className="bg-white/[0.08]"
         />
-        {/* Author Line */}
         <Skeleton
           variant="text"
           width="45%"
           height={maggaTypography.cardAuthorHeight}
-          sx={{ bgcolor: "rgba(255, 255, 255, 0.05)" }}
+          className="bg-white/[0.05]"
         />
-
-        {/* Stats Skeleton */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mt: 0.15, minHeight: maggaTypography.cardStatsHeight }}>
+        <div
+          className="mt-0.5 flex items-center gap-2"
+          style={{ minHeight: maggaTypography.cardStatsHeight }}
+        >
           <Skeleton
             variant="text"
             width={35}
             height={maggaTypography.cardStatsHeight}
-            sx={{ bgcolor: "rgba(217, 119, 6, 0.15)" }}
+            className="bg-[#d97706]/15"
           />
           <Skeleton
             variant="text"
             width={45}
             height={maggaTypography.cardStatsHeight}
-            sx={{ bgcolor: "rgba(255, 255, 255, 0.06)" }}
+            className="bg-white/[0.06]"
           />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   );
 }

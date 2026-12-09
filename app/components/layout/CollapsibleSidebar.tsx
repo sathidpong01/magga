@@ -1,27 +1,12 @@
 "use client";
 
-import { useState, useEffect, ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Box,
-  IconButton,
-  Typography,
-  Tooltip,
-  Divider,
-  Avatar,
-  Drawer,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, LogOut, Menu, X } from "lucide-react";
 import { signOutAndSync } from "@/lib/auth-client";
-import { dashboardTokens } from "@/app/components/dashboard/system";
-import { maggaColors } from "@/lib/design-tokens";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import MenuIcon from "@mui/icons-material/Menu";
-import CloseIcon from "@mui/icons-material/Close";
-import LogoutIcon from "@mui/icons-material/Logout";
+import { cn } from "@/lib/cn";
+import { Avatar, Divider, Portal, Tooltip } from "@/app/components/ui/primitives";
 import { useToast } from "@/app/contexts/ToastContext";
 
 export interface SidebarItem {
@@ -34,7 +19,7 @@ interface CollapsibleSidebarProps {
   title: string;
   items: SidebarItem[];
   bottomItems?: SidebarItem[];
-  storageKey?: string; // For localStorage persistence
+  storageKey?: string;
   session?: {
     user?: {
       name?: string | null;
@@ -62,22 +47,42 @@ export default function CollapsibleSidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const [isMobile, setIsMobile] = useState(false);
 
-  // Load collapsed state from localStorage
+  // Load collapsed state and track mobile breakpoint (matches Tailwind md: 768px)
   useEffect(() => {
     setMounted(true);
     const stored = localStorage.getItem(storageKey);
     if (stored !== null) {
       setIsCollapsed(stored === "true");
     }
+
+    const mq = window.matchMedia("(max-width: 767.95px)");
+    setIsMobile(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, [storageKey]);
 
   // Close mobile drawer on navigation
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  // Lock body scroll and close on Escape when mobile drawer is open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const toggleSidebar = () => {
     const newState = !isCollapsed;
@@ -108,463 +113,272 @@ export default function CollapsibleSidebar({
   // Prevent hydration mismatch
   if (!mounted) {
     return (
-      <Box
-        sx={{
-          width: { xs: 0, md: EXPANDED_WIDTH + 24 },
-          flexShrink: 0,
-          minHeight: { xs: 0, md: "100vh" },
-          bgcolor: dashboardTokens.bg,
-        }}
+      <div
+        aria-hidden="true"
+        className="hidden min-h-screen w-[296px] shrink-0 bg-[#141416] md:block"
       />
     );
   }
 
   const sidebarWidth = isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH;
+  const showExpanded = isMobile || !isCollapsed;
 
-  // Sidebar inner content (shared between desktop and mobile)
   const sidebarContent = (
-    <Box
-      component="aside"
-      sx={{
+    <aside
+      style={{
         width: isMobile ? EXPANDED_WIDTH : sidebarWidth,
         minWidth: isMobile ? EXPANDED_WIDTH : sidebarWidth,
-        height: isMobile ? "100%" : "calc(100vh - 24px)",
-        bgcolor: "#16171a",
-        border: isMobile ? "none" : `1px solid ${dashboardTokens.border}`,
-        borderRadius: isMobile ? 0 : "12px",
-        boxShadow: isMobile ? "none" : "0 8px 32px rgba(0, 0, 0, 0.35)",
-        backdropFilter: "blur(18px)",
-        display: "flex",
-        flexDirection: "column",
-        transition: "width 0.2s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-        overflow: "hidden",
-        p: 1.5,
       }}
+      className={cn(
+        "flex flex-col overflow-hidden bg-[#16171a] p-3 backdrop-blur-[18px] transition-[width,min-width] duration-200 ease-out",
+        isMobile
+          ? "h-full"
+          : "h-[calc(100vh-24px)] rounded-[12px] border border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.35)]"
+      )}
     >
       {/* Header */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: (isMobile || !isCollapsed) ? "space-between" : "center",
-          mb: 1,
-          px: (isMobile || !isCollapsed) ? 0.75 : 0,
-          minHeight: 52,
-        }}
+      <div
+        className={cn(
+          "mb-2 flex min-h-[52px] items-center",
+          showExpanded ? "justify-between px-1.5" : "justify-center px-0"
+        )}
       >
-        {(isMobile || !isCollapsed) && (
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: 700,
-              color: dashboardTokens.text,
-              fontSize: "1.05rem",
-              letterSpacing: "normal",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-            }}
-          >
+        {showExpanded && (
+          <h2 className="overflow-hidden text-[1.05rem] font-bold whitespace-nowrap text-[#f4f4f5]">
             {title}
-          </Typography>
+          </h2>
         )}
         {isMobile ? (
-          <IconButton
+          <button
+            type="button"
             onClick={() => setMobileOpen(false)}
-            size="small"
-            sx={{
-              color: "#a1a1aa",
-              bgcolor: "rgba(255,255,255,0.04)",
-              "&:hover": { bgcolor: "rgba(255,255,255,0.08)", color: "#fff" },
-              width: 32,
-              height: 32,
-              borderRadius: "8px",
-            }}
+            aria-label="ปิดเมนู"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/[0.04] text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-white"
           >
-            <CloseIcon fontSize="small" />
-          </IconButton>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         ) : (
-          <Tooltip title={isCollapsed ? "ขยาย" : "ย่อ"} placement="right">
-            <IconButton
+          <Tooltip title={isCollapsed ? "ขยาย" : "ย่อ"}>
+            <button
+              type="button"
               onClick={toggleSidebar}
-              size="small"
-              sx={{
-                color: "#a1a1aa",
-                bgcolor: "rgba(255,255,255,0.04)",
-                "&:hover": { bgcolor: "rgba(255,255,255,0.08)", color: "#fff" },
-                width: 32,
-                height: 32,
-                borderRadius: "8px",
-              }}
+              aria-label={isCollapsed ? "ขยายแถบด้านข้าง" : "ย่อแถบด้านข้าง"}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/[0.04] text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-white"
             >
               {isCollapsed ? (
-                <ChevronRightIcon fontSize="small" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <ChevronLeftIcon fontSize="small" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               )}
-            </IconButton>
+            </button>
           </Tooltip>
         )}
-      </Box>
+      </div>
 
-      <Divider sx={{ borderColor: dashboardTokens.border, mb: 1 }} />
+      <Divider className="mb-2" />
 
       {/* Main Menu Items - scrollable */}
-      <Box
-        component="nav"
-        sx={{
-          flex: 1,
-          py: 0.5,
-          px: 0.25,
-          display: "flex",
-          flexDirection: "column",
-          gap: 0.5,
-          overflowY: "auto",
-          overflowX: "hidden",
-        }}
-      >
+      <nav className="flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-0.5 py-1">
         {items.map((item) => {
           const active = isActive(item.href);
-          const showExpanded = isMobile || !isCollapsed;
-          const content = (
-            <Box
-              component={Link}
+          const linkEl = (
+            <Link
               href={item.href}
               prefetch={false}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-                px: showExpanded ? 1.75 : 0,
-                py: 1.1,
-                borderRadius: "10px",
-                textDecoration: "none",
-                justifyContent: showExpanded ? "flex-start" : "center",
-                bgcolor: active ? "rgba(217, 119, 6, 0.12)" : "transparent",
-                transition: "all 0.15s ease",
-                "&:hover": {
-                  bgcolor: active
-                    ? "rgba(217, 119, 6, 0.18)"
-                    : "rgba(255,255,255,0.04)",
-                },
-              }}
+              className={cn(
+                "flex items-center gap-3 rounded-[10px] py-[9px] no-underline transition duration-150",
+                showExpanded ? "justify-start px-3.5" : "justify-center px-0",
+                active
+                  ? "bg-[#d97706]/[0.12] hover:bg-[#d97706]/[0.18]"
+                  : "bg-transparent hover:bg-white/[0.04]"
+              )}
             >
-              <Box
-                sx={{
-                  color: active ? dashboardTokens.accent : dashboardTokens.textMuted,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minWidth: 24,
-                  "& svg": { fontSize: 20 },
-                }}
+              <span
+                className={cn(
+                  "flex min-w-[24px] items-center justify-center [&_svg]:h-5 [&_svg]:w-5",
+                  active ? "text-[#d97706]" : "text-[#a1a1aa]"
+                )}
               >
                 {item.icon}
-              </Box>
+              </span>
               {showExpanded && (
-                <Typography
-                  sx={{
-                    fontSize: "0.875rem",
-                    fontWeight: active ? 600 : 500,
-                    color: active ? dashboardTokens.text : "#d4d4d4",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
+                <span
+                  className={cn(
+                    "truncate text-sm",
+                    active
+                      ? "font-semibold text-[#f4f4f5]"
+                      : "font-medium text-[#d4d4d4]"
+                  )}
                 >
                   {item.text}
-                </Typography>
+                </span>
               )}
-            </Box>
+            </Link>
           );
 
-          return (!isMobile && isCollapsed) ? (
-            <Tooltip
-              key={item.href}
-              title={item.text}
-              placement="right"
-              arrow
-            >
-              {content}
+          return !isMobile && isCollapsed ? (
+            <Tooltip key={item.href} title={item.text} className="w-full block">
+              <div className="w-full">{linkEl}</div>
             </Tooltip>
           ) : (
-            <Box key={item.href}>{content}</Box>
+            <div key={item.href}>{linkEl}</div>
           );
         })}
-      </Box>
+      </nav>
 
-      {/* Bottom Items - sticky at bottom */}
+      {/* Bottom Items */}
       {bottomItems.length > 0 && (
-        <Box
-          sx={{
-            px: (isMobile || !isCollapsed) ? 1.5 : 1,
-            pb: 1,
-            pt: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 0.5,
-            borderTop: `1px solid ${dashboardTokens.border}`,
-            mt: "auto",
-          }}
+        <div
+          className={cn(
+            "mt-auto flex flex-col gap-1 border-t border-white/[0.08] pt-2 pb-2",
+            showExpanded ? "px-3" : "px-2"
+          )}
         >
           {bottomItems.map((item) => {
-            const showExpanded = isMobile || !isCollapsed;
-            const content = (
-              <Box
-                component={Link}
+            const linkEl = (
+              <Link
                 href={item.href}
                 prefetch={false}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  px: showExpanded ? 1.75 : 0,
-                  py: 1,
-                  borderRadius: "10px",
-                  textDecoration: "none",
-                  justifyContent: showExpanded ? "flex-start" : "center",
-                  color: dashboardTokens.accent,
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: "rgba(217, 119, 6, 0.1)",
-                  },
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    minWidth: 24,
-                    "& svg": { fontSize: 20 },
-                  }}
-                >
-                  {item.icon}
-                </Box>
-                {showExpanded && (
-                  <Typography
-                    sx={{
-                      fontSize: "0.875rem",
-                      fontWeight: 600,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {item.text}
-                  </Typography>
+                className={cn(
+                  "flex items-center gap-3 rounded-[10px] py-2 text-[#d97706] no-underline transition duration-150 hover:bg-[#d97706]/10",
+                  showExpanded ? "justify-start px-3.5" : "justify-center px-0"
                 )}
-              </Box>
+              >
+                <span className="flex min-w-[24px] items-center justify-center [&_svg]:h-5 [&_svg]:w-5">
+                  {item.icon}
+                </span>
+                {showExpanded && (
+                  <span className="text-sm font-semibold whitespace-nowrap">
+                    {item.text}
+                  </span>
+                )}
+              </Link>
             );
 
-            return (!isMobile && isCollapsed) ? (
+            return !isMobile && isCollapsed ? (
               <Tooltip
                 key={item.href}
                 title={item.text}
-                placement="right"
-                arrow
+                className="w-full block"
               >
-                {content}
+                <div className="w-full">{linkEl}</div>
               </Tooltip>
             ) : (
-              <Box key={item.href}>{content}</Box>
+              <div key={item.href}>{linkEl}</div>
             );
           })}
-        </Box>
+        </div>
       )}
 
-      <Divider sx={{ borderColor: dashboardTokens.border }} />
+      <Divider />
 
       {/* User Section & Sign Out */}
-      <Box sx={{ p: (isMobile || !isCollapsed) ? 1.5 : 1 }}>
-        {(
-          <Box
-            sx={{
-              display: "flex",
-              minHeight: 40,
-              alignItems: "center",
-              gap: 1.5,
-              mb: 1.25,
-              px: (isMobile || !isCollapsed) ? 0.5 : 0,
-              justifyContent: (isMobile || !isCollapsed) ? "flex-start" : "center",
-            }}
-          >
-            {session?.user && <><Avatar
-              src={session.user.image || undefined}
-              alt={session.user.name || "User"}
-              sx={{ width: 34, height: 34, bgcolor: dashboardTokens.accent, color: "#000", fontWeight: 700, fontSize: "0.9rem" }}
-            >
-              {session.user.name?.[0]?.toUpperCase()}
-            </Avatar>
-            {(isMobile || !isCollapsed) && (
-              <Box sx={{ overflow: "hidden", flex: 1 }}>
-                <Typography
-                  component="span"
-                  sx={{
-                    fontSize: "0.85rem",
-                    fontWeight: 600,
-                    color: dashboardTokens.text,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {session.user.name}
-                </Typography>
-                <Typography
-                  sx={{
-                    fontSize: "0.75rem",
-                    color: dashboardTokens.textMuted,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                >
-                  {session.user.email}
-                </Typography>
-                {banned && (
-                  <Box
-                    sx={{
-                      mt: 0.5,
-                      px: 1,
-                      py: 0.25,
-                      bgcolor: "rgba(239, 68, 68, 0.12)",
-                      border: "1px solid rgba(239, 68, 68, 0.24)",
-                      borderRadius: "6px",
-                      display: "inline-block",
-                    }}
-                  >
-                    <Typography
-                      sx={{
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        color: "#ef4444",
-                      }}
-                    >
+      <div className={cn(showExpanded ? "p-3" : "p-2")}>
+        <div
+          className={cn(
+            "mb-2.5 flex min-h-[40px] items-center gap-3",
+            showExpanded ? "justify-start px-1" : "justify-center px-0"
+          )}
+        >
+          {session?.user && (
+            <>
+              <Avatar
+                src={session.user.image || undefined}
+                alt={session.user.name || "User"}
+                size={34}
+                className="bg-[#d97706] font-bold text-[#141416]"
+              >
+                {session.user.name?.[0]?.toUpperCase()}
+              </Avatar>
+              {showExpanded && (
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <span className="block truncate text-[0.85rem] font-semibold text-[#f4f4f5]">
+                    {session.user.name}
+                  </span>
+                  <p className="truncate text-xs text-[#a1a1aa]">
+                    {session.user.email}
+                  </p>
+                  {banned && (
+                    <span className="mt-1 inline-block rounded-md border border-red-500/25 bg-red-500/12 px-2 py-0.5 text-xs font-semibold text-[#ef4444]">
                       ระงับการใช้งาน
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-            )}</>}
-          </Box>
-        )}
+                    </span>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
         {/* Sign Out Button */}
-        {(!isMobile && isCollapsed) ? (
-          <Tooltip title="ออกจากระบบ" placement="right" arrow>
-            <IconButton
+        {!isMobile && isCollapsed ? (
+          <Tooltip title="ออกจากระบบ" className="block w-full">
+            <button
+              type="button"
               onClick={handleSignOut}
-              sx={{
-                width: "100%",
-                color: maggaColors.dangerRedText,
-                bgcolor: "rgba(239, 68, 68, 0.08)",
-                borderRadius: "10px",
-                "&:hover": { bgcolor: "rgba(239, 68, 68, 0.15)" },
-              }}
+              aria-label="ออกจากระบบ"
+              className="inline-flex h-10 w-full cursor-pointer items-center justify-center rounded-[10px] bg-red-500/[0.08] text-[#f87171] transition hover:bg-red-500/15"
             >
-              <LogoutIcon fontSize="small" />
-            </IconButton>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
           </Tooltip>
         ) : (
-          <Box
-            component="button"
+          <button
+            type="button"
             onClick={handleSignOut}
-            sx={{
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              px: 1.5,
-              py: 1.1,
-              border: "none",
-              borderRadius: "10px",
-              bgcolor: "rgba(239, 68, 68, 0.08)",
-              color: maggaColors.dangerRedText,
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-              "&:hover": { bgcolor: "rgba(239, 68, 68, 0.15)" },
-            }}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-[10px] bg-red-500/[0.08] px-3 py-[9px] text-sm font-semibold text-[#f87171] transition hover:bg-red-500/15"
           >
-            <LogoutIcon sx={{ fontSize: 20 }} />
-            <Typography sx={{ fontSize: "0.875rem", fontWeight: 600 }}>
-              ออกจากระบบ
-            </Typography>
-          </Box>
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>ออกจากระบบ</span>
+          </button>
         )}
-      </Box>
-    </Box>
+      </div>
+    </aside>
   );
 
-  // Mobile: Drawer + hamburger button
+  // Mobile: Top bar + Drawer via Portal
   if (isMobile) {
     return (
       <>
-        {/* Mobile top bar */}
-        <Box
-          sx={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 56,
-            bgcolor: "rgba(20,20,20,0.96)",
-            borderBottom: `1px solid ${dashboardTokens.border}`,
-            backdropFilter: "blur(18px)",
-            display: "flex",
-            alignItems: "center",
-            px: 2,
-            zIndex: 1200,
-          }}
-        >
-          <IconButton
+        <header className="fixed inset-x-0 top-0 z-[1200] flex h-14 items-center border-b border-white/[0.08] bg-[#141414]/95 px-4 backdrop-blur-[18px]">
+          <button
+            type="button"
             onClick={() => setMobileOpen(true)}
-            sx={{ color: "#fafafa", mr: 1.5 }}
             aria-label="เปิดเมนู"
+            className="mr-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#fafafa] transition hover:bg-white/[0.08]"
           >
-            <MenuIcon />
-          </IconButton>
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: 700,
-              color: dashboardTokens.text,
-              fontSize: "1rem",
-            }}
-          >
-            {title}
-          </Typography>
-        </Box>
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <span className="text-base font-bold text-[#f4f4f5]">{title}</span>
+        </header>
 
-        {/* Mobile Drawer */}
-        <Drawer
-          open={mobileOpen}
-          onClose={() => setMobileOpen(false)}
-          slotProps={{
-            paper: {
-              sx: {
-                bgcolor: "#141414",
-                width: EXPANDED_WIDTH,
-                borderRight: `1px solid ${dashboardTokens.border}`,
-              },
-            }
-          }}
-        >
-          {sidebarContent}
-        </Drawer>
+        {mobileOpen && (
+          <Portal>
+            <div
+              role="presentation"
+              className="fixed inset-0 z-[1300] flex bg-black/65 backdrop-blur-xs animate-fade-in"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setMobileOpen(false);
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                className="h-full w-[272px] border-r border-white/[0.08] bg-[#141414] shadow-2xl"
+              >
+                {sidebarContent}
+              </div>
+            </div>
+          </Portal>
+        )}
       </>
     );
   }
 
   // Desktop: sticky sidebar
   return (
-    <Box
-      sx={{
-        height: "100vh",
-        flexShrink: 0,
-        position: "sticky",
-        top: 0,
-        zIndex: 100,
-        p: 1.5,
-      }}
-    >
+    <div className="sticky top-0 z-[100] h-screen shrink-0 p-3">
       {sidebarContent}
-    </Box>
+    </div>
   );
 }

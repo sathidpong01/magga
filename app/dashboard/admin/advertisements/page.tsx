@@ -2,29 +2,54 @@
 
 import AdvertisementsLoading from "./loading";
 
-import { useState,useEffect,useCallback,useRef } from "react";
-import { Box,Typography,Button,Paper,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,IconButton,Switch,Dialog,DialogTitle,DialogContent,DialogActions,TextField,Select,MenuItem,FormControl,InputLabel,Chip,Alert,CircularProgress,Card,Skeleton,Pagination,useMediaQuery,useTheme,Tooltip,FormControlLabel } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import { adCtr,getAdvertisementLinks,maxAdvertisementLinks,normalizeAdvertisementLink } from "@/lib/advertisements";
-import { maggaColors } from "@/lib/design-tokens";
+import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  CloudUpload,
+  Copy,
+  RefreshCw,
+} from "lucide-react";
+import {
+  adCtr,
+  getAdvertisementLinks,
+  maxAdvertisementLinks,
+  normalizeAdvertisementLink,
+} from "@/lib/advertisements";
 import { advertisementsColumns } from "@/app/components/dashboard/moderation-list-layout";
 import Image from "next/image";
 import { authFetch } from "@/lib/auth-fetch";
-import { dashboardTokens,dashboardRadii,dashboardPrimaryButtonSx } from "@/app/components/dashboard/system";
+import { cn } from "@/lib/cn";
+import {
+  dashboardTableContainerClass,
+  dashboardTableHeadCellClass,
+  dashboardTableRowClass,
+} from "@/app/components/dashboard/system";
+import {
+  Alert,
+  Chip,
+  MaggaGlassButton,
+  Modal,
+  Pagination,
+  Skeleton,
+  Spinner,
+  Tooltip,
+  maggaGhostBtnClass,
+  maggaIconButtonClass,
+  maggaInputClass,
+  maggaLabelClass,
+  maggaSelectClass,
+} from "@/app/components/ui/primitives";
 
 interface Advertisement {
   id: string;
   type: string;
   title: string;
   imageUrl: string;
-  linkUrl: string|null;
-  linkUrls?: string[]|null;
-  content: string|null;
+  linkUrl: string | null;
+  linkUrls?: string[] | null;
+  content: string | null;
   placement: string;
   repeatCount: number;
   isActive: boolean;
@@ -33,113 +58,64 @@ interface Advertisement {
   clicks: number;
 }
 
-const PLACEMENTS=[
-  { value: "grid",label: "แทรกในกริด" },
-  { value: "header",label: "ใต้หัวเว็บ" },
-  { value: "footer",label: "เหนือท้ายเว็บ" },
-  { value: "manga-end",label: "ท้ายตอน" },
-  { value: "floating",label: "ปุ่มลอย" },
-  { value: "modal",label: "โมดัล" },
+const PLACEMENTS = [
+  { value: "grid", label: "แทรกในกริด" },
+  { value: "header", label: "ใต้หัวเว็บ" },
+  { value: "footer", label: "เหนือท้ายเว็บ" },
+  { value: "manga-end", label: "ท้ายตอน" },
+  { value: "floating", label: "ปุ่มลอย" },
+  { value: "modal", label: "โมดัล" },
 ];
 
-const TYPES=[
-  { value: "affiliate",label: "ลิงก์แนะนำ" },
-  { value: "promptpay",label: "พร้อมเพย์" },
+const TYPES = [
+  { value: "affiliate", label: "ลิงก์แนะนำ" },
+  { value: "promptpay", label: "พร้อมเพย์" },
 ];
 
-const adDialogFieldSx={
-  "& .MuiOutlinedInput-root": {
-    bgcolor: "rgba(255,255,255,0.025)",
-    borderRadius: 1.25,
-    color: "#fafafa",
-    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.03)",
-    "& fieldset": {
-      borderColor: "rgba(255,255,255,0.08)",
-    },
-    "&:hover fieldset": {
-      borderColor: "rgba(255,255,255,0.16)",
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: dashboardTokens.accent,
-      boxShadow: `0 0 0 1px ${dashboardTokens.accentSoft}`,
-    },
-    "& .MuiSelect-icon": {
-      color: "rgba(255,255,255,0.7)",
-    },
-    "& .MuiSelect-select": {
-      color: "#fafafa !important",
-      WebkitTextFillColor: "#fafafa",
-      fontWeight: 700,
-    },
-    "& .MuiSelect-select.MuiSelect-outlined": {
-      color: "#fafafa !important",
-      WebkitTextFillColor: "#fafafa",
-    },
-    "& .MuiOutlinedInput-input": {
-      color: "#fafafa !important",
-      WebkitTextFillColor: "#fafafa",
-    },
-  },
-  "& .MuiInputLabel-root": {
-    color: "#bcbcbc",
-    fontWeight: 700,
-    textTransform: "none",
-    fontSize: "0.75rem",
-    letterSpacing: "0.01em",
-  },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: "#f7d27a",
-  },
-  "& .MuiFormHelperText-root": {
-    mx: 0.25,
-    mt: 0.85,
-    color: maggaColors.textSecondary,
-    fontWeight: 600,
-    fontSize: "0.68rem",
-  },
-};
-
-const adDialogPanelSx={
-  bgcolor: "rgba(255,255,255,0.02)",
-  border: "1px solid rgba(255,255,255,0.06)",
-  borderRadius: 1.5,
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.025)",
-};
-
-const adDialogSelectMenuProps={
-  slotProps: {
-    paper: {
-      sx: {
-        mt: 0.75,
-        bgcolor: dashboardTokens.surfaceAlt,
-        color: "#ececec",
-        border: `1px solid ${dashboardTokens.border}`,
-        borderRadius: 1.25,
-        backgroundImage: "none",
-        boxShadow: "0 18px 50px rgba(0,0,0,0.42)",
-        "& .MuiMenuItem-root": {
-          fontWeight: 700,
-          fontSize: "0.9rem",
-          color: "#d4d4d4",
-          minHeight: 42,
-          textTransform: "none",
-          "&:hover": {
-            bgcolor: "rgba(255,255,255,0.05)",
-            color: "#fafafa",
-          },
-          "&.Mui-selected": {
-            bgcolor: dashboardTokens.accentSoft,
-            color: dashboardTokens.accentStrong,
-          },
-          "&.Mui-selected:hover": {
-            bgcolor: "rgba(217, 119, 6, 0.22)",
-            color: dashboardTokens.accentStrong,
-          },
-        },
-      },
-    },
-  },
-};
+function ToggleSwitch({
+  checked,
+  disabled,
+  onChange,
+  ariaLabel,
+  size = "md",
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+  ariaLabel?: string;
+  size?: "sm" | "md";
+}) {
+  const isSm = size === "sm";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-45",
+        isSm ? "h-5 w-9" : "h-6 w-11",
+        checked
+          ? "border-[#f59e0b]/60 bg-[#d97706]"
+          : "border-white/15 bg-white/10"
+      )}
+    >
+      <span
+        className={cn(
+          "pointer-events-none inline-block rounded-full bg-[#f4f4f5] shadow transition-transform",
+          isSm ? "h-3.5 w-3.5" : "h-4 w-4",
+          checked
+            ? isSm
+              ? "translate-x-[18px]"
+              : "translate-x-[22px]"
+            : "translate-x-[3px]"
+        )}
+      />
+    </button>
+  );
+}
 
 // Placement Preview Component - แสดงตัวอย่างตรงกับของจริง (ไม่แสดง title)
 function PlacementPreview({
@@ -150,32 +126,16 @@ function PlacementPreview({
   imageUrl?: string;
   title?: string;
 }) {
-  const previewImage=imageUrl||null;
+  const previewImage = imageUrl || null;
 
-  const renderPreview=() => {
-    switch(placement) {
-      // Grid: เหมือน MangaCard - รูปเต็มเฟรม height 400px
+  const renderPreview = () => {
+    switch (placement) {
       case "grid":
         return (
-          <Box sx={{ display: "flex",gap: 1,justifyContent: "center" }}>
-            <Skeleton
-              variant="rectangular"
-              width={70}
-              height={100}
-              sx={{ borderRadius: 0.5 }}
-            />
-            <Card
-              sx={{
-                width: 70,
-                height: 100,
-                bgcolor: "#1e1e22",
-                borderRadius: "8px",
-                overflow: "hidden",
-                position: "relative",
-                border: "1px solid rgba(255,255,255,0.08)",
-              }}
-            >
-              {previewImage? (
+          <div className="flex justify-center gap-2">
+            <Skeleton variant="rectangular" width={70} height={100} className="rounded" />
+            <div className="relative h-[100px] w-[70px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#1e1e22]">
+              {previewImage ? (
                 <Image
                   src={previewImage}
                   alt=""
@@ -183,399 +143,171 @@ function PlacementPreview({
                   sizes="70px"
                   style={{ objectFit: "cover" }}
                 />
-              ):(
-                <Box
-                  sx={{
-                    height: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    bgcolor: "#24242a",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.secondary",
-                      fontSize: 8,
-                    }}
-                  >
-                    AD
-                  </Typography>
-                </Box>
+              ) : (
+                <div className="flex h-full items-center justify-center bg-[#24242a]">
+                  <span className="text-[8px] text-[#a1a1aa]">AD</span>
+                </div>
               )}
-            </Card>
-            <Skeleton
-              variant="rectangular"
-              width={70}
-              height={100}
-              sx={{ borderRadius: 0.5 }}
-            />
-          </Box>
+            </div>
+            <Skeleton variant="rectangular" width={70} height={100} className="rounded" />
+          </div>
         );
 
-      // Header: รูปแนวนอน auto-ratio max-height 150px ไม่มีกรอบ
       case "header":
         return (
-          <Box sx={{ width: "100%" }}>
-            <Skeleton
-              variant="rectangular"
-              height={30}
-              sx={{ mb: 1,borderRadius: 0.5 }}
-            />
-            <Box
-              sx={{
-                bgcolor: "transparent",
-                display: "flex",
-                justifyContent: "center",
-                mb: 1,
-              }}
-            >
-              {previewImage? (
-                <Box
-                  component="img"
+          <div className="w-full">
+            <Skeleton variant="rectangular" height={30} className="mb-2 rounded" />
+            <div className="mb-2 flex justify-center bg-transparent">
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={previewImage}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "auto",
-                    maxHeight: 60,
-                    objectFit: "contain",
-                    borderRadius: 0.5,
-                  }}
+                  className="h-auto max-h-[60px] w-full rounded object-contain"
                 />
-              ):(
-                <Skeleton
-                  variant="rectangular"
-                  width="100%"
-                  height={50}
-                  sx={{ borderRadius: 0.5 }}
-                />
+              ) : (
+                <Skeleton variant="rectangular" width="100%" height={50} className="rounded" />
               )}
-            </Box>
-            <Skeleton
-              variant="rectangular"
-              height={80}
-              sx={{ borderRadius: 0.5 }}
-            />
-          </Box>
+            </div>
+            <Skeleton variant="rectangular" height={80} className="rounded" />
+          </div>
         );
 
-      // Footer: เหมือน Header
       case "footer":
         return (
-          <Box sx={{ width: "100%" }}>
-            <Skeleton
-              variant="rectangular"
-              height={80}
-              sx={{ mb: 1,borderRadius: 0.5 }}
-            />
-            <Box
-              sx={{
-                bgcolor: "transparent",
-                display: "flex",
-                justifyContent: "center",
-                mb: 1,
-              }}
-            >
-              {previewImage? (
-                <Box
-                  component="img"
+          <div className="w-full">
+            <Skeleton variant="rectangular" height={80} className="mb-2 rounded" />
+            <div className="mb-2 flex justify-center bg-transparent">
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={previewImage}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "auto",
-                    maxHeight: 60,
-                    objectFit: "contain",
-                    borderRadius: 0.5,
-                  }}
+                  className="h-auto max-h-[60px] w-full rounded object-contain"
                 />
-              ):(
-                <Skeleton
-                  variant="rectangular"
-                  width="100%"
-                  height={50}
-                  sx={{ borderRadius: 0.5 }}
-                />
+              ) : (
+                <Skeleton variant="rectangular" width="100%" height={50} className="rounded" />
               )}
-            </Box>
-            <Skeleton
-              variant="rectangular"
-              height={25}
-              sx={{ borderRadius: 0.5 }}
-            />
-          </Box>
+            </div>
+            <Skeleton variant="rectangular" height={25} className="rounded" />
+          </div>
         );
 
-      // Manga-end: เหมือน Header/Footer
       case "manga-end":
         return (
-          <Box sx={{ width: "100%" }}>
-            <Skeleton
-              variant="rectangular"
-              height={60}
-              sx={{ mb: 1,borderRadius: 0.5 }}
-            />
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                display: "block",
-                textAlign: "center",
-                mb: 1,
-              }}
-            >
-              จบตอน
-            </Typography>
-            <Box
-              sx={{
-                bgcolor: "transparent",
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              {previewImage? (
-                <Box
-                  component="img"
+          <div className="w-full">
+            <Skeleton variant="rectangular" height={60} className="mb-2 rounded" />
+            <p className="mb-2 text-center text-xs text-[#a1a1aa]">จบตอน</p>
+            <div className="flex justify-center bg-transparent">
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={previewImage}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "auto",
-                    maxHeight: 60,
-                    objectFit: "contain",
-                    borderRadius: 0.5,
-                  }}
+                  className="h-auto max-h-[60px] w-full rounded object-contain"
                 />
-              ):(
-                <Skeleton
-                  variant="rectangular"
-                  width="80%"
-                  height={50}
-                  sx={{ borderRadius: 0.5 }}
-                />
+              ) : (
+                <Skeleton variant="rectangular" width="80%" height={50} className="rounded" />
               )}
-            </Box>
-          </Box>
+            </div>
+          </div>
         );
 
-      // Floating: รูปแนวตั้ง max-width 200px ไม่แสดง title
       case "floating":
         return (
-          <Box
-            sx={{
-              width: "100%",
-              height: 160,
-              position: "relative",
-              bgcolor: "#1e1e22",
-              borderRadius: "10px",
-            }}
-          >
+          <div className="relative h-[160px] w-full rounded-[10px] bg-[#1e1e22]">
             <Skeleton
               variant="rectangular"
-              sx={{
-                position: "absolute",
-                top: 8,
-                left: 8,
-                right: 8,
-                height: 80,
-                borderRadius: "8px",
-              }}
+              className="absolute top-2 right-2 left-2 h-[80px] rounded-lg"
             />
-            <Paper
-              sx={{
-                position: "absolute",
-                bottom: 8,
-                right: 8,
-                width: 80,
-                bgcolor: "#24242a",
-                borderRadius: "8px",
-                overflow: "hidden",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-                border: "1px solid rgba(255,255,255,0.08)",
-              }}
-            >
-              {previewImage? (
-                <Box
-                  component="img"
+            <div className="absolute right-2 bottom-2 w-[80px] overflow-hidden rounded-lg border border-white/[0.08] bg-[#24242a] shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={previewImage}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "auto",
-                    display: "block",
-                  }}
+                  className="block h-auto w-full"
                 />
-              ):(
+              ) : (
                 <Skeleton variant="rectangular" width="100%" height={100} />
               )}
-            </Paper>
-          </Box>
+            </div>
+          </div>
         );
 
-      // Modal: รูป flexible ไม่แสดง title
       case "modal":
         return (
-          <Box
-            sx={{
-              width: "100%",
-              height: 160,
-              position: "relative",
-              bgcolor: "rgba(0,0,0,0.6)",
-              borderRadius: 0.5,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Paper
-              sx={{
-                maxWidth: 120,
-                bgcolor: "transparent",
-                borderRadius: 1,
-                overflow: "hidden",
-                boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
-              }}
-            >
-              {previewImage? (
-                <Box
-                  component="img"
+          <div className="relative flex h-[160px] w-full items-center justify-center rounded bg-black/60">
+            <div className="max-w-[120px] overflow-hidden rounded-lg bg-transparent shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
+              {previewImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={previewImage}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "auto",
-                    maxHeight: 120,
-                    display: "block",
-                  }}
+                  className="block h-auto max-h-[120px] w-full"
                 />
-              ):(
+              ) : (
                 <Skeleton variant="rectangular" width={120} height={90} />
               )}
-            </Paper>
-          </Box>
+            </div>
+          </div>
         );
 
       default:
-        return (
-          <Typography
-            sx={{
-              color: "text.secondary",
-            }}
-          >
-            เลือกตำแหน่ง
-          </Typography>
-        );
+        return <p className="text-sm text-[#a1a1aa]">เลือกตำแหน่ง</p>;
     }
   };
 
   return (
-    <Box
-      sx={{
-        p: 2.25,
-        bgcolor: "rgba(255,255,255,0.02)",
-        borderRadius: 1.5,
-        border: "1px solid rgba(255,255,255,0.06)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.025)",
-      }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: 1,
-          mb: 1.5,
-        }}
-      >
-        <Typography
-          variant="caption"
-          sx={{
-            display: "block",
-            fontWeight: 600,
-            textTransform: "none",
-            letterSpacing: "0",
-            color: dashboardTokens.accentStrong,
-          }}
-        >
-          ตัวอย่างสด
-        </Typography>
+    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.025)]">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold text-[#f59e0b]">ตัวอย่างสด</span>
         <Chip
-          size="small"
+          size="sm"
+          tone="gold"
           label={
-            PLACEMENTS.find((p) => p.value===placement)?.label||
+            PLACEMENTS.find((p) => p.value === placement)?.label ||
             "เลือกตำแหน่ง"
           }
-          sx={{
-            height: 24,
-            bgcolor: dashboardTokens.accentSoft,
-            color: dashboardTokens.accentStrong,
-            border: `1px solid ${dashboardTokens.accentSoft}`,
-            fontWeight: 600,
-            borderRadius: 0.75,
-          }}
+          className="min-h-[24px] rounded-md px-2 text-[0.72rem]"
         />
-      </Box>
-      <Box
-        sx={{
-          p: 1.25,
-          bgcolor: "rgba(0,0,0,0.22)",
-          borderRadius: 1.25,
-          border: "1px solid rgba(255,255,255,0.04)",
-        }}
-      >
+      </div>
+      <div className="rounded-[10px] border border-white/[0.04] bg-black/25 p-2.5">
         {renderPreview()}
-      </Box>
-      <Typography
-        variant="caption"
-        sx={{
-          mt: 1.5,
-          display: "block",
-          fontSize: 10,
-          fontWeight: 600,
-          color: maggaColors.textSecondary,
-          textTransform: "none",
-          letterSpacing: "0",
-          lineHeight: 1.75,
-        }}
-      >
+      </div>
+      <p className="mt-3 text-[10px] leading-[1.75] font-semibold text-[#a1a1aa]">
         * ชื่อโฆษณาใช้สำหรับจัดการภายในเท่านั้น ผู้ใช้จะไม่เห็นข้อความนี้
-      </Typography>
-    </Box>
+      </p>
+    </div>
   );
 }
 
-const ITEMS_PER_PAGE=10;
-
 export default function AdvertisementsPage() {
-  const theme=useTheme();
-  const isMobile=useMediaQuery(theme.breakpoints.down("md"));
-  const [ads,setAds]=useState<Advertisement[]>([]);
-  const [dialogOpen,setDialogOpen]=useState(false);
-  const [editingAd,setEditingAd]=useState<Advertisement|null>(null);
-  const [error,setError]=useState<string|null>(null);
-  const [uploading,setUploading]=useState(false);
-  const [previewUrl,setPreviewUrl]=useState<string|null>(null);
-  const [page,setPage]=useState(1);
-  const [hasMore,setHasMore]=useState(false),
-    [query,setQuery]=useState("");
-  const activeRequest=useRef<AbortController|null>(null);
-  const [search,setSearch]=useState("");
-  const [statusFilter,setStatusFilter]=useState("all");
-  const [placementFilter,setPlacementFilter]=useState("all");
-  const [deviceFilter,setDeviceFilter]=useState("all");
-  const [saving,setSaving]=useState(false);
-  const [linkErrors,setLinkErrors]=useState<Record<number,string>>({});
-  const [busyId,setBusyId]=useState<string|null>(null);
-  const [loading,setLoading]=useState(true);
-  const fileInputRef=useRef<HTMLInputElement>(null);
+  const [ads, setAds] = useState<Advertisement[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingAd, setEditingAd] = useState<Advertisement | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [query, setQuery] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [placementFilter, setPlacementFilter] = useState("all");
+  const [deviceFilter, setDeviceFilter] = useState("all");
+  const [saving, setSaving] = useState(false);
+  const [linkErrors, setLinkErrors] = useState<Record<number, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Delete confirmation modal
-  const [deleteDialogOpen,setDeleteDialogOpen]=useState(false);
-  const [deletingAd,setDeletingAd]=useState<Advertisement|null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingAd, setDeletingAd] = useState<Advertisement | null>(null);
 
-  const [formData,setFormData]=useState({
+  const [formData, setFormData] = useState({
     type: "affiliate",
     title: "",
     imageUrl: "",
@@ -587,58 +319,62 @@ export default function AdvertisementsPage() {
     targetDevice: "all",
   });
 
-  const fetchAds=useCallback(async () => {
+  const fetchAds = useCallback(async () => {
     activeRequest.current?.abort();
-    const controller=new AbortController();
-    activeRequest.current=controller;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setLoading(true);
     setError(null);
     try {
-      const res=await authFetch(
-        `/api/advertisements?${new URLSearchParams({ all: "true",paged: "true",page: String(page),search: query,status: statusFilter,placement: placementFilter,device: deviceFilter })}`,
-        { signal: controller.signal },
+      const res = await authFetch(
+        `/api/advertisements?${new URLSearchParams({
+          all: "true",
+          paged: "true",
+          page: String(page),
+          search: query,
+          status: statusFilter,
+          placement: placementFilter,
+          device: deviceFilter,
+        })}`,
+        { signal: controller.signal }
       );
-      if(!res.ok) throw new Error("โหลดโฆษณาไม่สำเร็จ");
-      const data=await res.json();
-      if(!controller.signal.aborted) {
+      if (!res.ok) throw new Error("โหลดโฆษณาไม่สำเร็จ");
+      const data = await res.json();
+      if (!controller.signal.aborted) {
         setAds(data.items);
         setHasMore(data.hasMore);
       }
-    } catch(err) {
-      if(!controller.signal.aborted)
+    } catch {
+      if (!controller.signal.aborted)
         setError("โหลดโฆษณาไม่สำเร็จ กรุณาลองอีกครั้ง");
     } finally {
-      if(!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  },[page,query,statusFilter,placementFilter,deviceFilter]);
+  }, [page, query, statusFilter, placementFilter, deviceFilter]);
 
   useEffect(() => {
     fetchAds();
-  },[fetchAds]);
+  }, [fetchAds]);
 
   useEffect(() => {
-    const timer=setTimeout(() => {
+    const timer = setTimeout(() => {
       setQuery(search.trim());
       setPage(1);
-    },400);
+    }, 400);
     return () => clearTimeout(timer);
-  },[search]);
-  useEffect(() => () => activeRequest.current?.abort(),[]);
+  }, [search]);
 
-  // Pagination
-  const filteredAds=ads;
-  const totalPages=page+(hasMore? 1:0);
-  const paginatedAds=ads;
-  useEffect(() => setPage(1),[statusFilter,placementFilter,deviceFilter]);
+  useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const handlePageChange=(_: React.ChangeEvent<unknown>,newPage: number) => {
-    setPage(newPage);
-  };
+  const filteredAds = ads;
+  const totalPages = page + (hasMore ? 1 : 0);
+  const paginatedAds = ads;
+  useEffect(() => setPage(1), [statusFilter, placementFilter, deviceFilter]);
 
-  const handleOpenDialog=(ad?: Advertisement) => {
+  const handleOpenDialog = (ad?: Advertisement) => {
     setLinkErrors({});
     setError(null);
-    if(ad) {
+    if (ad) {
       setEditingAd(ad);
       setFormData({
         type: ad.type,
@@ -646,12 +382,12 @@ export default function AdvertisementsPage() {
         imageUrl: ad.imageUrl,
         linkUrls: getAdvertisementLinks(ad).length
           ? getAdvertisementLinks(ad)
-          :[""],
-        content: ad.content||"",
+          : [""],
+        content: ad.content || "",
         placement: ad.placement,
-        repeatCount: ad.repeatCount||1,
+        repeatCount: ad.repeatCount || 1,
         isActive: ad.isActive,
-        targetDevice: ad.targetDevice||"all",
+        targetDevice: ad.targetDevice || "all",
       });
       setPreviewUrl(ad.imageUrl);
     } else {
@@ -672,15 +408,15 @@ export default function AdvertisementsPage() {
     setDialogOpen(true);
   };
 
-  const handleCloseDialog=() => {
-    if(saving||uploading) return;
+  const handleCloseDialog = () => {
+    if (saving || uploading) return;
     setDialogOpen(false);
     setEditingAd(null);
     setError(null);
     setPreviewUrl(null);
   };
 
-  const handleDuplicate=(ad: Advertisement) => {
+  const handleDuplicate = (ad: Advertisement) => {
     handleOpenDialog(ad);
     setEditingAd(null);
     setFormData((current) => ({
@@ -690,93 +426,89 @@ export default function AdvertisementsPage() {
     }));
   };
 
-  const handleFileSelect=async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file=e.target.files?.[0];
-    if(!file) return;
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    // Show local preview immediately
     setPreviewUrl(null);
-
-    // Upload to R2
     setUploading(true);
     setError(null);
 
     try {
-      const formDataUpload=new FormData();
-      formDataUpload.append("file",file);
+      const formDataUpload = new FormData();
+      formDataUpload.append("file", file);
 
-      const res=await authFetch("/api/advertisements/upload",{
+      const res = await authFetch("/api/advertisements/upload", {
         method: "POST",
         body: formDataUpload,
       });
 
-      // Check if response is JSON
-      const contentType=res.headers.get("content-type");
-      if(!contentType||!contentType.includes("application/json")) {
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
         throw new Error("เซสชันหมดอายุ กรุณารีเฟรชหน้าแล้วลองใหม่");
       }
 
-      const data=await res.json();
+      const data = await res.json();
 
-      if(!res.ok) {
-        throw new Error(data.error||data.debug||"Upload failed");
+      if (!res.ok) {
+        throw new Error(data.error || data.debug || "Upload failed");
       }
 
-      setFormData((prev) => ({ ...prev,imageUrl: data.imageUrl }));
+      setFormData((prev) => ({ ...prev, imageUrl: data.imageUrl }));
       setPreviewUrl(data.imageUrl);
-    } catch(err) {
-      setError(err instanceof Error? err.message:"Upload failed");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
       setPreviewUrl(null);
     } finally {
       setUploading(false);
     }
   };
 
-  const handleSubmit=async () => {
-    if(saving||uploading) return;
-    if(!formData.imageUrl) {
+  const handleSubmit = async () => {
+    if (saving || uploading) return;
+    if (!formData.imageUrl) {
       setError("กรุณาอัพโหลดรูปภาพ");
       return;
     }
 
-    const linkUrls=formData.linkUrls
+    const linkUrls = formData.linkUrls
       .map((link) => link.trim())
       .filter(Boolean);
-    const invalidLinks: Record<number,string>={};
-    formData.linkUrls.forEach((link,index) => {
-      if(link.trim()&&!normalizeAdvertisementLink(link))
-        invalidLinks[index]=
+    const invalidLinks: Record<number, string> = {};
+    formData.linkUrls.forEach((link, index) => {
+      if (link.trim() && !normalizeAdvertisementLink(link))
+        invalidLinks[index] =
           "ใช้ URL ที่ขึ้นต้นด้วย https:// หรือ http:// และไม่มีช่องว่าง";
     });
     setLinkErrors(invalidLinks);
-    if(Object.keys(invalidLinks).length) {
+    if (Object.keys(invalidLinks).length) {
       setError("กรุณาตรวจสอบลิงก์ปลายทางก่อนบันทึก");
       return;
     }
     setError(null);
     setSaving(true);
     try {
-      const url=editingAd
+      const url = editingAd
         ? `/api/advertisements/${editingAd.id}`
-        :"/api/advertisements";
-      const method=editingAd? "PATCH":"POST";
+        : "/api/advertisements";
+      const method = editingAd ? "PATCH" : "POST";
 
-      const res=await authFetch(url,{
+      const res = await authFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData,linkUrls }),
+        body: JSON.stringify({ ...formData, linkUrls }),
       });
 
-      if(!res.ok) {
-        const data=await res.json();
-        throw new Error(data.error||"บันทึกโฆษณาไม่สำเร็จ");
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "บันทึกโฆษณาไม่สำเร็จ");
       }
       setDialogOpen(false);
       setError(null);
       fetchAds();
-    } catch(err) {
+    } catch (err) {
       setError(
-        err instanceof Error? err.message:"เกิดข้อผิดพลาดในการบันทึก",
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาดในการบันทึก"
       );
       console.error(err);
     } finally {
@@ -784,17 +516,17 @@ export default function AdvertisementsPage() {
     }
   };
 
-  const handleToggleActive=async (ad: Advertisement) => {
+  const handleToggleActive = async (ad: Advertisement) => {
     setBusyId(ad.id);
     try {
-      const res=await authFetch(`/api/advertisements/${ad.id}`,{
+      const res = await authFetch(`/api/advertisements/${ad.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: !ad.isActive }),
       });
-      if(!res.ok) throw new Error("เปลี่ยนสถานะไม่สำเร็จ");
+      if (!res.ok) throw new Error("เปลี่ยนสถานะไม่สำเร็จ");
       fetchAds();
-    } catch(err) {
+    } catch (err) {
       console.error(err);
       setError("เปลี่ยนสถานะโฆษณาไม่สำเร็จ");
     } finally {
@@ -802,27 +534,27 @@ export default function AdvertisementsPage() {
     }
   };
 
-  const handleOpenDeleteDialog=(ad: Advertisement) => {
+  const handleOpenDeleteDialog = (ad: Advertisement) => {
     setDeletingAd(ad);
     setDeleteDialogOpen(true);
   };
 
-  const handleCloseDeleteDialog=() => {
+  const handleCloseDeleteDialog = () => {
     setDeleteDialogOpen(false);
     setDeletingAd(null);
   };
 
-  const handleConfirmDelete=async () => {
-    if(!deletingAd) return;
+  const handleConfirmDelete = async () => {
+    if (!deletingAd) return;
     setBusyId(deletingAd.id);
     try {
-      const res=await authFetch(`/api/advertisements/${deletingAd.id}`,{
+      const res = await authFetch(`/api/advertisements/${deletingAd.id}`, {
         method: "DELETE",
       });
-      if(!res.ok) throw new Error("ลบโฆษณาไม่สำเร็จ");
+      if (!res.ok) throw new Error("ลบโฆษณาไม่สำเร็จ");
       fetchAds();
       handleCloseDeleteDialog();
-    } catch(err) {
+    } catch (err) {
       console.error(err);
       setError("ลบโฆษณาไม่สำเร็จ");
     } finally {
@@ -830,685 +562,436 @@ export default function AdvertisementsPage() {
     }
   };
 
-  if(loading) return <AdvertisementsLoading />;
+  if (loading) return <AdvertisementsLoading />;
 
   return (
-    <Box>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 4,
-          gap: 1,
-          flexWrap: "wrap",
-        }}
-      >
-        <Typography
-          variant="h4"
-          component="h1"
-          sx={{
-            fontWeight: 700,
-            letterSpacing: "normal",
-            color: "#fafafa",
-            textTransform: "none",
-          }}
-        >
+    <div>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[1.75rem] leading-[1.75] font-bold text-[#f4f4f5] sm:text-[2.125rem]">
           จัดการโฆษณา
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
+        </h1>
+        <MaggaGlassButton
+          tone="gold"
+          icon={<Plus className="h-4 w-4" />}
+          iconPosition="start"
           onClick={() => handleOpenDialog()}
-          size={isMobile? "small":"medium"}
-          sx={{
-            ...dashboardPrimaryButtonSx,
-            borderRadius: dashboardRadii.button,
-            px: 3,
-            height: 44,
-            textTransform: "none",
-            letterSpacing: "0",
-          }}
+          className="h-[44px] rounded-[10px] px-5"
         >
-          {isMobile? "เพิ่ม":"สร้างโฆษณา"}
-        </Button>
-      </Box>
+          <span className="md:hidden">เพิ่ม</span>
+          <span className="hidden md:inline">สร้างโฆษณา</span>
+        </MaggaGlassButton>
+      </div>
 
-      {error&&!dialogOpen&&(
-        <Alert severity="error" sx={{ mb: 2 }}>
+      {error && !dialogOpen && (
+        <Alert severity="error" className="mb-4">
           {error}
         </Alert>
       )}
-      <Box
-        sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 1.5,
-          mb: 2,
-          minHeight: 56,
-        }}
-      >
+
+      <div className="mb-4 flex min-h-[56px] flex-wrap items-center gap-3">
         <Tooltip title="รีเฟรชโฆษณาและสถิติ">
-          <IconButton
+          <button
+            type="button"
             aria-label="รีเฟรชโฆษณาและสถิติ"
             onClick={fetchAds}
             disabled={loading}
+            className={cn(
+              maggaIconButtonClass,
+              "h-[44px] w-[44px] border border-white/[0.08] bg-[#1e1e22]"
+            )}
           >
-            {loading? <CircularProgress size={20} />:<RefreshIcon />}
-          </IconButton>
+            {loading ? (
+              <Spinner size={18} />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+          </button>
         </Tooltip>
-        <TextField
-          label="ค้นหาโฆษณา"
+
+        <input
+          type="text"
+          aria-label="ค้นหาโฆษณา"
+          placeholder="ค้นหาโฆษณา"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          size="small"
-          sx={{ flex: "1 1 200px" }}
+          className={cn(maggaInputClass, "min-w-[200px] flex-1")}
         />
-        <FormControl size="small" sx={{ minWidth: 145 }}>
-          <InputLabel id="ad-status-filter-label">สถานะ</InputLabel>
-          <Select
-            labelId="ad-status-filter-label"
-            label="สถานะ"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <MenuItem value="all">ทุกสถานะ</MenuItem>
-            <MenuItem value="active">เปิดใช้งาน</MenuItem>
-            <MenuItem value="draft">ฉบับร่าง</MenuItem>
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 145 }}>
-          <InputLabel id="ad-placement-filter-label">ตำแหน่ง</InputLabel>
-          <Select
-            labelId="ad-placement-filter-label"
-            label="ตำแหน่ง"
-            value={placementFilter}
-            onChange={(e) => setPlacementFilter(e.target.value)}
-          >
-            <MenuItem value="all">ทุกตำแหน่ง</MenuItem>
-            {PLACEMENTS.map((item) => (
-              <MenuItem key={item.value} value={item.value}>
-                {item.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 145 }}>
-          <InputLabel id="ad-device-filter-label">อุปกรณ์</InputLabel>
-          <Select
-            labelId="ad-device-filter-label"
-            label="อุปกรณ์"
-            value={deviceFilter}
-            onChange={(e) => setDeviceFilter(e.target.value)}
-          >
-            <MenuItem value="all">ทุกอุปกรณ์</MenuItem>
-            <MenuItem value="mobile">มือถือ</MenuItem>
-            <MenuItem value="desktop">Desktop</MenuItem>
-          </Select>
-        </FormControl>
-      </Box>
-      {/* Mobile: Card layout */}
-      {isMobile? (
-        <Box sx={{ display: "flex",flexDirection: "column",gap: 1.5 }}>
-          {paginatedAds.map((ad) => (
-            <Paper
-              key={ad.id}
-              sx={{
-                bgcolor: dashboardTokens.surface,
-                border: "1px solid rgba(255,255,255,0.06)",
-                borderRadius: 1.25,
-                overflow: "hidden",
-              }}
-            >
-              <Box sx={{ display: "flex",gap: 1.5,p: 1.5 }}>
-                <Box
-                  sx={{
-                    width: 64,
-                    height: 64,
-                    position: "relative",
-                    borderRadius: 0.5,
-                    overflow: "hidden",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Image
-                    src={ad.imageUrl}
-                    alt={ad.title}
-                    fill
-                    sizes="64px"
-                    style={{ objectFit: "cover" }}
-                  />
-                </Box>
-                <Box sx={{ flex: 1,minWidth: 0 }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 600,
-                      color: "#fafafa",
-                      mb: 0.5,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {ad.title}
-                  </Typography>
-                  <Box
-                    sx={{ display: "flex",gap: 0.5,flexWrap: "wrap",mb: 1 }}
-                  >
-                    <Chip
-                      label={
-                        TYPES.find((t) => t.value===ad.type)?.label||ad.type
-                      }
-                      size="small"
-                      sx={{ height: 20,fontSize: "0.75rem" }}
-                    />
-                    <Chip
-                      label={
-                        PLACEMENTS.find((p) => p.value===ad.placement)
-                          ?.label||ad.placement
-                      }
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                      sx={{ height: 20,fontSize: "0.75rem" }}
-                    />
-                  </Box>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <Switch
-                      slotProps={{ input: { "aria-label": `เปิดใช้งานโฆษณา ${ad.title}` } }}
-                      checked={ad.isActive}
-                      disabled={busyId===ad.id}
-                      onChange={() => handleToggleActive(ad)}
-                      size="small"
-                    />
-                    <Box>
-                      <Tooltip title="ทำสำเนา">
-                        <IconButton
-                          aria-label="ทำสำเนา"
-                          size="small"
-                          onClick={() => handleDuplicate(ad)}
-                        >
-                          <ContentCopyIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <IconButton
-                        aria-label={`แก้ไขโฆษณา ${ad.title}`}
-                        onClick={() => handleOpenDialog(ad)}
-                        size="small"
-                      >
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                      <IconButton
-                        aria-label={`ลบโฆษณา ${ad.title}`}
-                        onClick={() => handleOpenDeleteDialog(ad)}
-                        size="small"
-                        color="error"
-                      >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Box>
-                  </Box>
-                  <Typography
-                    variant="caption"
-                    sx={{ display: "block",color: maggaColors.textSecondary }}
-                  >
-                    {ad.isActive? "เปิดใช้งาน":"ฉบับร่าง"} ·{" "}
-                    {ad.targetDevice==="mobile"
-                      ? "มือถือ"
-                      :ad.targetDevice==="desktop"
-                        ? "Desktop"
-                        :"ทุกอุปกรณ์"}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ display: "block",color: maggaColors.textSecondary }}
-                  >
-                    เห็น {(ad.impressions||0).toLocaleString()} · คลิก{" "}
-                    {(ad.clicks||0).toLocaleString()} · CTR{" "}
-                    {adCtr(ad.impressions||0,ad.clicks||0)}%
-                  </Typography>
-                </Box>
-              </Box>
-            </Paper>
-          ))}
-          {filteredAds.length===0&&(
-            <Box
-              sx={{
-                py: 8,
-                textAlign: "center",
-                bgcolor: dashboardTokens.surface,
-                borderRadius: 1.25,
-                border: "1px solid rgba(255,255,255,0.06)",
-              }}
-            >
-              <Typography
-                sx={{
-                  fontWeight: 700,
-                  color: maggaColors.textSecondary,
-                  textTransform: "none",
-                  letterSpacing: "0",
-                }}
-              >
-                ไม่พบโฆษณา
-              </Typography>
-            </Box>
-          )}
-        </Box>
-      ):(
-        /* Desktop: Table layout */
-        <TableContainer
-          component={Paper}
-          sx={{
-            bgcolor: dashboardTokens.surface,
-            borderRadius: 1.25,
-            border: "1px solid rgba(255,255,255,0.06)",
-            boxShadow: "none",
-            backgroundImage: "none",
-            overflow: "auto",
-          }}
+
+        <select
+          id="ad-status-filter"
+          aria-label="สถานะ"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
         >
-          <Table sx={{ tableLayout: "fixed",minWidth: 920,"& td": { overflowWrap: "anywhere" } }}>
-            <colgroup>{advertisementsColumns.map((width,index) => <col key={index} style={{ width }} />)}</colgroup>
-            <TableHead>
-              <TableRow sx={{ bgcolor: "rgba(255,255,255,0.02)" }}>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  เฟรม
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  ชื่อ
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  ประเภท
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  ตำแหน่ง
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  เปิดใช้งาน
-                </TableCell>
-                <TableCell
-                  align="right"
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
-                  จัดการ
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {paginatedAds.map((ad) => (
-                <TableRow key={ad.id}>
-                  <TableCell>
-                    <Box
-                      sx={{
-                        width: 60,
-                        height: 60,
-                        position: "relative",
-                        borderRadius: 0.5,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <Image
-                        src={ad.imageUrl}
-                        alt={ad.title}
-                        fill
-                        sizes="60px"
-                        style={{ objectFit: "cover" }}
-                      />
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    {ad.title}
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        display: "block",
-                        color: maggaColors.textSecondary,
-                      }}
-                    >
-                      {ad.isActive? "เปิดใช้งาน":"ฉบับร่าง"} ·{" "}
-                      {ad.targetDevice==="mobile"
-                        ? "มือถือ"
-                        :ad.targetDevice==="desktop"
-                          ? "Desktop"
-                          :"ทุกอุปกรณ์"}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        display: "block",
-                        color: maggaColors.textSecondary,
-                      }}
-                    >
-                      เห็น {(ad.impressions||0).toLocaleString()} · คลิก{" "}
-                      {(ad.clicks||0).toLocaleString()} · CTR{" "}
-                      {adCtr(ad.impressions||0,ad.clicks||0)}%
-                    </Typography>
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={
-                        TYPES.find((t) => t.value===ad.type)?.label||ad.type
-                      }
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={
-                        PLACEMENTS.find((p) => p.value===ad.placement)
-                          ?.label||ad.placement
-                      }
-                      size="small"
-                      sx={{
-                        fontWeight: 600,
-                        fontSize: "0.75rem",
-                        borderRadius: dashboardRadii.compact,
-                        bgcolor: dashboardTokens.accentSoft,
-                        color: dashboardTokens.accentStrong,
-                        border: `1px solid ${dashboardTokens.accentSoft}`,
-                        textTransform: "none",
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Switch
-                      slotProps={{ input: { "aria-label": `เปิดใช้งานโฆษณา ${ad.title}` } }}
-                      checked={ad.isActive}
-                      disabled={busyId===ad.id}
-                      onChange={() => handleToggleActive(ad)}
-                      sx={{
-                        "& .MuiSwitch-switchBase.Mui-checked": {
-                          color: dashboardTokens.accentStrong,
-                        },
-                        "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                          { bgcolor: dashboardTokens.accent },
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+          <option value="all">ทุกสถานะ</option>
+          <option value="active">เปิดใช้งาน</option>
+          <option value="draft">ฉบับร่าง</option>
+        </select>
+
+        <select
+          id="ad-placement-filter"
+          aria-label="ตำแหน่ง"
+          value={placementFilter}
+          onChange={(e) => setPlacementFilter(e.target.value)}
+          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
+        >
+          <option value="all">ทุกตำแหน่ง</option>
+          {PLACEMENTS.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          id="ad-device-filter"
+          aria-label="อุปกรณ์"
+          value={deviceFilter}
+          onChange={(e) => setDeviceFilter(e.target.value)}
+          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
+        >
+          <option value="all">ทุกอุปกรณ์</option>
+          <option value="mobile">มือถือ</option>
+          <option value="desktop">Desktop</option>
+        </select>
+      </div>
+
+      {/* Mobile: Card layout */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {paginatedAds.map((ad) => (
+          <div
+            key={ad.id}
+            className="overflow-hidden rounded-[10px] border border-white/[0.06] bg-[#1e1e22]"
+          >
+            <div className="flex gap-3 p-3">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded">
+                <Image
+                  src={ad.imageUrl}
+                  alt={ad.title}
+                  fill
+                  sizes="64px"
+                  style={{ objectFit: "cover" }}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="mb-1 truncate text-sm font-semibold text-[#f4f4f5]">
+                  {ad.title}
+                </p>
+                <div className="mb-2 flex flex-wrap gap-1">
+                  <Chip
+                    label={
+                      TYPES.find((t) => t.value === ad.type)?.label || ad.type
+                    }
+                    size="sm"
+                    className="min-h-[22px] px-2 text-[0.72rem]"
+                  />
+                  <Chip
+                    label={
+                      PLACEMENTS.find((p) => p.value === ad.placement)?.label ||
+                      ad.placement
+                    }
+                    tone="gold"
+                    size="sm"
+                    className="min-h-[22px] px-2 text-[0.72rem]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <ToggleSwitch
+                    size="sm"
+                    ariaLabel={`เปิดใช้งานโฆษณา ${ad.title}`}
+                    checked={ad.isActive}
+                    disabled={busyId === ad.id}
+                    onChange={() => handleToggleActive(ad)}
+                  />
+                  <div className="flex items-center gap-0.5">
                     <Tooltip title="ทำสำเนา">
-                      <IconButton
+                      <button
+                        type="button"
                         aria-label="ทำสำเนา"
                         onClick={() => handleDuplicate(ad)}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-[#f4f4f5]"
                       >
-                        <ContentCopyIcon fontSize="small" />
-                      </IconButton>
+                        <Copy className="h-4 w-4" />
+                      </button>
                     </Tooltip>
-                    <IconButton
+                    <button
+                      type="button"
                       aria-label={`แก้ไขโฆษณา ${ad.title}`}
                       onClick={() => handleOpenDialog(ad)}
-                      sx={{
-                        color: dashboardTokens.textMuted,
-                        "&:hover": { color: dashboardTokens.accent },
-                      }}
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-[#d97706]"
                     >
-                      <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       aria-label={`ลบโฆษณา ${ad.title}`}
                       onClick={() => handleOpenDeleteDialog(ad)}
-                      sx={{
-                        color: dashboardTokens.textMuted,
-                        "&:hover": { color: "#ef4444" },
-                      }}
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#ef4444] transition hover:bg-red-500/15"
                     >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filteredAds.length===0&&(
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                    <Typography
-                      sx={{
-                        color: "text.secondary",
-                      }}
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                <p className="mt-1 text-xs text-[#a1a1aa]">
+                  {ad.isActive ? "เปิดใช้งาน" : "ฉบับร่าง"} ·{" "}
+                  {ad.targetDevice === "mobile"
+                    ? "มือถือ"
+                    : ad.targetDevice === "desktop"
+                      ? "Desktop"
+                      : "ทุกอุปกรณ์"}
+                </p>
+                <p className="text-xs text-[#a1a1aa]">
+                  เห็น {(ad.impressions || 0).toLocaleString()} · คลิก{" "}
+                  {(ad.clicks || 0).toLocaleString()} · CTR{" "}
+                  {adCtr(ad.impressions || 0, ad.clicks || 0)}%
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+        {filteredAds.length === 0 && (
+          <div className="rounded-[10px] border border-white/[0.06] bg-[#1e1e22] py-16 text-center">
+            <p className="font-bold text-[#a1a1aa]">ไม่พบโฆษณา</p>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop: Table layout */}
+      <div
+        className={cn(
+          dashboardTableContainerClass,
+          "hidden overflow-x-auto md:block"
+        )}
+      >
+        <table className="w-full min-w-[920px] table-fixed border-collapse [&_td]:[overflow-wrap:anywhere]">
+          <colgroup>
+            {advertisementsColumns.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr className="bg-white/[0.02]">
+              <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
+                เฟรม
+              </th>
+              <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
+                ชื่อ
+              </th>
+              <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
+                ประเภท
+              </th>
+              <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
+                ตำแหน่ง
+              </th>
+              <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
+                เปิดใช้งาน
+              </th>
+              <th
+                className={cn(
+                  dashboardTableHeadCellClass,
+                  "px-4 py-4 text-right"
+                )}
+              >
+                จัดการ
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {paginatedAds.map((ad) => (
+              <tr key={ad.id} className={dashboardTableRowClass}>
+                <td className="px-4 py-3">
+                  <div className="relative h-[60px] w-[60px] overflow-hidden rounded">
+                    <Image
+                      src={ad.imageUrl}
+                      alt={ad.title}
+                      fill
+                      sizes="60px"
+                      style={{ objectFit: "cover" }}
+                    />
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-sm font-medium text-[#f4f4f5]">
+                  <div>{ad.title}</div>
+                  <div className="text-xs text-[#a1a1aa]">
+                    {ad.isActive ? "เปิดใช้งาน" : "ฉบับร่าง"} ·{" "}
+                    {ad.targetDevice === "mobile"
+                      ? "มือถือ"
+                      : ad.targetDevice === "desktop"
+                        ? "Desktop"
+                        : "ทุกอุปกรณ์"}
+                  </div>
+                  <div className="text-xs text-[#a1a1aa]">
+                    เห็น {(ad.impressions || 0).toLocaleString()} · คลิก{" "}
+                    {(ad.clicks || 0).toLocaleString()} · CTR{" "}
+                    {adCtr(ad.impressions || 0, ad.clicks || 0)}%
+                  </div>
+                </td>
+                <td className="px-4 py-3">
+                  <Chip
+                    label={
+                      TYPES.find((t) => t.value === ad.type)?.label || ad.type
+                    }
+                    size="sm"
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <Chip
+                    label={
+                      PLACEMENTS.find((p) => p.value === ad.placement)?.label ||
+                      ad.placement
+                    }
+                    tone="gold"
+                    size="sm"
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <ToggleSwitch
+                    ariaLabel={`เปิดใช้งานโฆษณา ${ad.title}`}
+                    checked={ad.isActive}
+                    disabled={busyId === ad.id}
+                    onChange={() => handleToggleActive(ad)}
+                  />
+                </td>
+                <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <div className="inline-flex items-center justify-end gap-1">
+                    <Tooltip title="ทำสำเนา">
+                      <button
+                        type="button"
+                        aria-label="ทำสำเนา"
+                        onClick={() => handleDuplicate(ad)}
+                        className={maggaIconButtonClass}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                    </Tooltip>
+                    <button
+                      type="button"
+                      aria-label={`แก้ไขโฆษณา ${ad.title}`}
+                      onClick={() => handleOpenDialog(ad)}
+                      className={cn(
+                        maggaIconButtonClass,
+                        "hover:text-[#d97706]"
+                      )}
                     >
-                      ไม่พบโฆษณา
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`ลบโฆษณา ${ad.title}`}
+                      onClick={() => handleOpenDeleteDialog(ad)}
+                      className={cn(
+                        maggaIconButtonClass,
+                        "hover:bg-red-500/10 hover:text-[#ef4444]"
+                      )}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {filteredAds.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-[#a1a1aa]">
+                  ไม่พบโฆษณา
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* Pagination */}
-      {totalPages>1&&(
-        <Box sx={{ display: "flex",justifyContent: "center",mt: 4 }}>
+      {totalPages > 1 && (
+        <div className="mt-8 flex justify-center">
           <Pagination
             count={totalPages}
             page={page}
-            onChange={handlePageChange}
-            sx={{
-              "& .MuiPaginationItem-root": {
-                color: dashboardTokens.textMuted,
-                fontWeight: 700,
-              },
-              "& .Mui-selected": {
-                bgcolor: `${dashboardTokens.accent} !important`,
-                color: "#0f0f14 !important",
-              },
-            }}
+            onChange={(newPage) => setPage(newPage)}
           />
-        </Box>
+        </div>
       )}
 
-      {/* Add/Edit Dialog - Split Layout */}
-      <Dialog
+      {/* Add/Edit Modal - Split Layout */}
+      <Modal
         open={dialogOpen}
         onClose={handleCloseDialog}
-        maxWidth="md"
-        fullWidth
-        fullScreen={isMobile}
-        slotProps={{
-          paper: {
-            sx: {
-              bgcolor: dashboardTokens.surface,
-              color: "#fafafa",
-              borderRadius: isMobile? 0:1.25,
-              border: isMobile? "none":"1px solid rgba(255,255,255,0.08)",
-              backgroundImage: "none",
-              boxShadow: "none",
-            },
-          },
-        }}
-      >
-        <DialogTitle
-          sx={{
-            fontWeight: 700,
-            textTransform: "none",
-            letterSpacing: "0",
-            borderBottom: "1px solid rgba(255,255,255,0.06)",
-          }}
-        >
-          <Box sx={{ display: "flex",flexDirection: "column",gap: 0.35 }}>
-            <Typography
-              sx={{
-                color: dashboardTokens.accentStrong,
-                fontSize: "0.75rem",
-                fontWeight: 600,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-              }}
-            >
+        maxWidth="lg"
+        disableBackdropClose={saving || uploading}
+        title={
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-semibold tracking-[0.08em] text-[#f59e0b] uppercase">
               Ad Workspace
-            </Typography>
-            <Typography
-              component="span"
-              sx={{
-                fontWeight: 600,
-                fontSize: { xs: "1.2rem",md: "1.35rem" },
-                color: "#fafafa",
-              }}
-            >
-              {editingAd? "แก้ไขโฆษณา":"เพิ่มโฆษณาใหม่"}
-            </Typography>
-            <Typography
-              component="span"
-              sx={{ color: maggaColors.textSecondary,fontWeight: 600,fontSize: "0.78rem" }}
-            >
+            </span>
+            <span className="text-lg font-semibold text-[#f4f4f5] md:text-xl">
+              {editingAd ? "แก้ไขโฆษณา" : "เพิ่มโฆษณาใหม่"}
+            </span>
+            <span className="text-xs font-medium text-[#a1a1aa]">
               จัดรูปภาพ ลิงก์ และตำแหน่งให้พร้อมใช้งานจากฟอร์มเดียว
-            </Typography>
-          </Box>
-        </DialogTitle>
-        <DialogContent sx={{ px: { xs: 2,md: 3 },py: { xs: 2,md: 2.5 } }}>
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: { xs: "column",md: "row" },
-              gap: 2.25,
-              mt: 0.5,
-            }}
-          >
+            </span>
+          </div>
+        }
+      >
+        <div className="px-4 py-4 md:px-6 md:py-5">
+          <div className="flex flex-col gap-5 md:flex-row">
             {/* Left: Form */}
-            <Box
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                ...adDialogPanelSx,
-                p: { xs: 1.5,md: 2 },
-              }}
-            >
-              <Box sx={{ mb: 2 }}>
-                <Typography
-                  component="h3"
-                  sx={{
-                    color: "#fafafa",
-                    fontWeight: 600,
-                    fontSize: "0.95rem",
-                  }}
-                >
+            <div className="min-w-0 flex-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 md:p-5">
+              <div className="mb-4">
+                <h3 className="text-[0.95rem] font-semibold text-[#f4f4f5]">
                   รายละเอียดโฆษณา
-                </Typography>
-                <Typography
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontWeight: 600,
-                    fontSize: "0.75rem",
-                    mt: 0.35,
-                  }}
-                >
+                </h3>
+                <p className="mt-0.5 text-xs font-medium text-[#a1a1aa]">
                   กำหนดชนิด ชื่อ ภาพปลายทาง และการวางตำแหน่งให้ชัดก่อนบันทึก
-                </Typography>
-              </Box>
-              {error&&(
-                <Alert
-                  severity="error"
-                  sx={{
-                    mb: 2,
-                    borderRadius: 1.25,
-                    bgcolor: "rgba(127,29,29,0.28)",
-                    color: "#fecaca",
-                    border: "1px solid rgba(239,68,68,0.22)",
-                  }}
-                >
+                </p>
+              </div>
+
+              {error && (
+                <Alert severity="error" className="mb-4">
                   {error}
                 </Alert>
               )}
 
-              <FormControl fullWidth sx={{ mb: 2 }}>
-                <InputLabel id="ad-editor-type-label" sx={adDialogFieldSx["& .MuiInputLabel-root"]}>
+              <div className="mb-4">
+                <label htmlFor="ad-editor-type" className={maggaLabelClass}>
                   ประเภท
-                </InputLabel>
-                <Select
-                  labelId="ad-editor-type-label"
+                </label>
+                <select
+                  id="ad-editor-type"
                   value={formData.type}
-                  label="ประเภท"
                   onChange={(e) =>
-                    setFormData({ ...formData,type: e.target.value })
+                    setFormData({ ...formData, type: e.target.value })
                   }
-                  sx={adDialogFieldSx}
-                  MenuProps={adDialogSelectMenuProps}
+                  className={maggaSelectClass}
                 >
                   {TYPES.map((t) => (
-                    <MenuItem key={t.value} value={t.value}>
+                    <option key={t.value} value={t.value}>
                       {t.label}
-                    </MenuItem>
+                    </option>
                   ))}
-                </Select>
-              </FormControl>
+                </select>
+              </div>
 
-              <TextField
-                fullWidth
-                label="ชื่อโฆษณา"
-                value={formData.title}
-                onChange={(e) =>
-                  setFormData({ ...formData,title: e.target.value })
-                }
-                sx={{ mb: 2,...adDialogFieldSx }}
-                helperText="ใช้สำหรับจัดการภายใน ผู้ใช้จะไม่เห็นข้อความนี้"
-              />
+              <div className="mb-4">
+                <label htmlFor="ad-editor-title" className={maggaLabelClass}>
+                  ชื่อโฆษณา
+                </label>
+                <input
+                  id="ad-editor-title"
+                  type="text"
+                  value={formData.title}
+                  onChange={(e) =>
+                    setFormData({ ...formData, title: e.target.value })
+                  }
+                  className={maggaInputClass}
+                />
+                <p className="mt-1.5 text-[0.7rem] font-medium text-[#a1a1aa]">
+                  ใช้สำหรับจัดการภายใน ผู้ใช้จะไม่เห็นข้อความนี้
+                </p>
+              </div>
 
               {/* File Upload */}
-              <Box sx={{ mb: 2 }}>
+              <div className="mb-4">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1516,245 +999,200 @@ export default function AdvertisementsPage() {
                   hidden
                   onChange={handleFileSelect}
                 />
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  startIcon={
-                    uploading? (
-                      <CircularProgress
-                        size={20}
-                        sx={{ color: dashboardTokens.accent }}
-                      />
-                    ):(
-                      <CloudUploadIcon />
-                    )
-                  }
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  sx={{
-                    py: 1.8,
-                    borderRadius: 1.25,
-                    border: "1px dashed rgba(255,255,255,0.16)",
-                    bgcolor: "rgba(255,255,255,0.02)",
-                    color: formData.imageUrl? "#f7d27a":"#d4d4d4",
-                    fontWeight: 600,
-                    textTransform: "none",
-                    letterSpacing: "0",
-                    justifyContent: "flex-start",
-                    px: 2,
-                    gap: 1,
-                    "&:hover": {
-                      border: "1px dashed rgba(251,191,36,0.5)",
-                      color: "#fbbf24",
-                      bgcolor: "rgba(251,191,36,0.05)",
-                    },
-                  }}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-start gap-2.5 rounded-[10px] border border-dashed border-white/15 bg-white/[0.02] px-4 py-3.5 text-sm font-semibold transition hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/5 hover:text-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-50",
+                    formData.imageUrl ? "text-[#f59e0b]" : "text-[#d4d4d4]"
+                  )}
                 >
-                  {uploading
-                    ? "กำลังอัปโหลด..."
-                    :formData.imageUrl
-                      ? "เปลี่ยนรูป"
-                      :"อัปโหลดรูป"}
-                </Button>
-                {formData.imageUrl&&(
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      mt: 1,
-                      display: "block",
-                      color: "#86efac",
-                      fontWeight: 600,
-                      textTransform: "none",
-                      fontSize: "0.75rem",
-                    }}
-                  >
+                  {uploading ? (
+                    <Spinner size={18} />
+                  ) : (
+                    <CloudUpload className="h-5 w-5 shrink-0" />
+                  )}
+                  <span>
+                    {uploading
+                      ? "กำลังอัปโหลด..."
+                      : formData.imageUrl
+                        ? "เปลี่ยนรูป"
+                        : "อัปโหลดรูป"}
+                  </span>
+                </button>
+                {formData.imageUrl && (
+                  <p className="mt-2 text-xs font-semibold text-[#10b981]">
                     ✓ อัปโหลดรูปเรียบร้อย
-                  </Typography>
+                  </p>
                 )}
-              </Box>
+              </div>
 
-              <Box
-                component="fieldset"
-                sx={{ border: 0,p: 0,m: 0,mb: 2,minWidth: 0 }}
-              >
-                <Typography
-                  component="legend"
-                  sx={{
-                    color: maggaColors.textPrimary,
-                    fontWeight: 700,
-                    fontSize: "0.875rem",
-                    mb: 1,
-                  }}
-                >
+              <fieldset className="m-0 mb-4 min-w-0 border-0 p-0">
+                <legend className="mb-1 text-sm font-bold text-[#f4f4f5]">
                   ลิงก์ปลายทาง
-                </Typography>
-                <Typography
-                  id="ad-links-help"
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.75rem",
-                    mb: 2,
-                  }}
-                >
+                </legend>
+                <p id="ad-links-help" className="mb-3 text-xs text-[#a1a1aa]">
                   สุ่มเลือก 1 ลิงก์เมื่อโหลดหน้า และใช้ลิงก์เดิมตลอดการเข้าชม
                   โดยแต่ละลิงก์มีโอกาสเท่ากัน เพิ่มได้สูงสุด 20 ลิงก์
                   หรือเว้นว่างเพื่อแสดงภาพอย่างเดียว
-                </Typography>
-                <Box
-                  sx={{ display: "flex",flexDirection: "column",gap: 1.5 }}
-                >
-                  {formData.linkUrls.map((link,index) => (
-                    <Box
+                </p>
+                <div className="flex flex-col gap-3">
+                  {formData.linkUrls.map((link, index) => (
+                    <div
                       key={index}
-                      sx={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 1,
-                        minWidth: 0,
-                      }}
+                      className="flex min-w-0 items-start gap-2"
                     >
-                      <TextField
-                        id={`ad-destination-${index+1}`}
-                        name={`linkUrls[${index}]`}
-                        fullWidth
-                        type="url"
-                        label={`ลิงก์ปลายทาง ${index+1}`}
-                        value={link}
-                        disabled={saving||uploading}
-                        error={Boolean(linkErrors[index])}
-                        helperText={linkErrors[index]}
-                        slotProps={{
-                          htmlInput: {
-                            "aria-describedby": linkErrors[index]
-                              ? `ad-destination-${index+1}-helper-text ad-links-help`
-                              :"ad-links-help",
-                            maxLength: 2048,
-                            inputMode: "url",
-                          },
-                        }}
-                        onBlur={() =>
-                          setLinkErrors((current) => ({
-                            ...current,
-                            [index]:
-                              link.trim()&&!normalizeAdvertisementLink(link)
-                                ? "ใช้ URL ที่ขึ้นต้นด้วย https:// หรือ http:// และไม่มีช่องว่าง"
-                                :"",
-                          }))
-                        }
-                        onChange={(e) => {
-                          setFormData((current) => ({
-                            ...current,
-                            linkUrls: current.linkUrls.map((value,position) =>
-                              position===index? e.target.value:value,
-                            ),
-                          }));
-                          setLinkErrors((current) => ({
-                            ...current,
-                            [index]: "",
-                          }));
-                        }}
-                        sx={adDialogFieldSx}
-                      />
-                      <IconButton
-                        aria-label={`ลบลิงก์ปลายทาง ${index+1}`}
-                        disabled={saving||uploading}
+                      <div className="min-w-0 flex-1">
+                        <label
+                          htmlFor={`ad-destination-${index + 1}`}
+                          className={maggaLabelClass}
+                        >
+                          ลิงก์ปลายทาง {index + 1}
+                        </label>
+                        <input
+                          id={`ad-destination-${index + 1}`}
+                          name={`linkUrls[${index}]`}
+                          type="url"
+                          inputMode="url"
+                          maxLength={2048}
+                          value={link}
+                          disabled={saving || uploading}
+                          aria-invalid={Boolean(linkErrors[index])}
+                          aria-describedby={
+                            linkErrors[index]
+                              ? `ad-destination-${index + 1}-helper-text ad-links-help`
+                              : "ad-links-help"
+                          }
+                          onBlur={() =>
+                            setLinkErrors((current) => ({
+                              ...current,
+                              [index]:
+                                link.trim() && !normalizeAdvertisementLink(link)
+                                  ? "ใช้ URL ที่ขึ้นต้นด้วย https:// หรือ http:// และไม่มีช่องว่าง"
+                                  : "",
+                            }))
+                          }
+                          onChange={(e) => {
+                            setFormData((current) => ({
+                              ...current,
+                              linkUrls: current.linkUrls.map(
+                                (value, position) =>
+                                  position === index ? e.target.value : value
+                              ),
+                            }));
+                            setLinkErrors((current) => ({
+                              ...current,
+                              [index]: "",
+                            }));
+                          }}
+                          className={cn(
+                            maggaInputClass,
+                            linkErrors[index] &&
+                              "border-[#ef4444] focus:border-[#ef4444] focus:ring-[#ef4444]/40"
+                          )}
+                        />
+                        {linkErrors[index] && (
+                          <p
+                            id={`ad-destination-${index + 1}-helper-text`}
+                            className="mt-1 text-xs text-[#f87171]"
+                          >
+                            {linkErrors[index]}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`ลบลิงก์ปลายทาง ${index + 1}`}
+                        disabled={saving || uploading}
                         onClick={() => {
                           setFormData((current) => ({
                             ...current,
                             linkUrls:
-                              current.linkUrls.length===1
+                              current.linkUrls.length === 1
                                 ? [""]
-                                :current.linkUrls.filter(
-                                  (_,position) => position!==index,
-                                ),
+                                : current.linkUrls.filter(
+                                    (_, position) => position !== index
+                                  ),
                           }));
                           setLinkErrors({});
                         }}
-                        sx={{
-                          width: 44,
-                          height: 44,
-                          mt: 0.75,
-                          flexShrink: 0,
-                          color: maggaColors.textSecondary,
-                          "&:hover": { color: maggaColors.archiveGoldHover },
-                          "&:focus-visible": {
-                            outline: `2px solid ${maggaColors.archiveGoldHover}`,
-                            outlineOffset: 2,
-                          },
-                        }}
+                        className="mt-6 inline-flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f59e0b] focus-visible:ring-2 focus-visible:ring-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Box>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   ))}
-                </Box>
-                <Button
-                  startIcon={<AddIcon />}
+                </div>
+                <button
+                  type="button"
                   disabled={
-                    saving||
-                    uploading||
-                    formData.linkUrls.length>=maxAdvertisementLinks
+                    saving ||
+                    uploading ||
+                    formData.linkUrls.length >= maxAdvertisementLinks
                   }
                   onClick={() =>
                     setFormData((current) => ({
                       ...current,
-                      linkUrls: [...current.linkUrls,""],
+                      linkUrls: [...current.linkUrls, ""],
                     }))
                   }
-                  sx={{
-                    mt: 1,
-                    minHeight: 44,
-                    color: maggaColors.archiveGoldHover,
-                    textTransform: "none",
-                  }}
+                  className="mt-2 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-[10px] px-2 text-sm font-semibold text-[#f59e0b] transition hover:bg-[#d97706]/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  เพิ่มลิงก์ ({formData.linkUrls.length}/{maxAdvertisementLinks}
-                  )
-                </Button>
-              </Box>
+                  <Plus className="h-4 w-4" />
+                  <span>
+                    เพิ่มลิงก์ ({formData.linkUrls.length}/
+                    {maxAdvertisementLinks})
+                  </span>
+                </button>
+              </fieldset>
 
-              <TextField
-                fullWidth
-                label="เนื้อหาเพิ่มเติม / หมายเหตุ"
-                value={formData.content}
-                onChange={(e) =>
-                  setFormData({ ...formData,content: e.target.value })
-                }
-                sx={{ mb: 2,...adDialogFieldSx }}
-                multiline
-                rows={2}
-                placeholder="เช่น เลขพร้อมเพย์ หรือคำอธิบาย"
-              />
-
-              <FormControl fullWidth>
-                <InputLabel id="ad-editor-placement-label" sx={adDialogFieldSx["& .MuiInputLabel-root"]}>
-                  ตำแหน่ง
-                </InputLabel>
-                <Select
-                  labelId="ad-editor-placement-label"
-                  value={formData.placement}
-                  label="ตำแหน่ง"
+              <div className="mb-4">
+                <label htmlFor="ad-editor-content" className={maggaLabelClass}>
+                  เนื้อหาเพิ่มเติม / หมายเหตุ
+                </label>
+                <textarea
+                  id="ad-editor-content"
+                  rows={2}
+                  value={formData.content}
                   onChange={(e) =>
-                    setFormData({ ...formData,placement: e.target.value })
+                    setFormData({ ...formData, content: e.target.value })
                   }
-                  sx={adDialogFieldSx}
-                  MenuProps={adDialogSelectMenuProps}
+                  placeholder="เช่น เลขพร้อมเพย์ หรือคำอธิบาย"
+                  className={maggaInputClass}
+                />
+              </div>
+
+              <div className="mb-4">
+                <label
+                  htmlFor="ad-editor-placement"
+                  className={maggaLabelClass}
+                >
+                  ตำแหน่ง
+                </label>
+                <select
+                  id="ad-editor-placement"
+                  value={formData.placement}
+                  onChange={(e) =>
+                    setFormData({ ...formData, placement: e.target.value })
+                  }
+                  className={maggaSelectClass}
                 >
                   {PLACEMENTS.map((p) => (
-                    <MenuItem key={p.value} value={p.value}>
+                    <option key={p.value} value={p.value}>
                       {p.label}
-                    </MenuItem>
+                    </option>
                   ))}
-                </Select>
-              </FormControl>
+                </select>
+              </div>
 
-              <FormControl fullWidth sx={{ mt: 2 }}>
-                <InputLabel id="ad-editor-device-label">อุปกรณ์</InputLabel>
-                <Select
-                  labelId="ad-editor-device-label"
-                  label="อุปกรณ์"
+              <div className="mb-4">
+                <label htmlFor="ad-editor-device" className={maggaLabelClass}>
+                  อุปกรณ์
+                </label>
+                <select
+                  id="ad-editor-device"
                   value={formData.targetDevice}
-                  sx={adDialogFieldSx}
                   disabled={saving}
                   onChange={(e) =>
                     setFormData((current) => ({
@@ -1762,196 +1200,138 @@ export default function AdvertisementsPage() {
                       targetDevice: e.target.value,
                     }))
                   }
+                  className={maggaSelectClass}
                 >
-                  <MenuItem value="all">ทุกอุปกรณ์</MenuItem>
-                  <MenuItem value="mobile">มือถือ</MenuItem>
-                  <MenuItem value="desktop">Desktop</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControlLabel
-                sx={{ mt: 1 }}
-                label="เปิดใช้งาน"
-                control={
-                  <Switch
-                    checked={formData.isActive}
-                    disabled={saving}
-                    onChange={(e) =>
-                      setFormData((current) => ({
-                        ...current,
-                        isActive: e.target.checked,
-                      }))
-                    }
-                  />
-                }
-              />
-              {/* Repeat Count - only for grid placement */}
-              {formData.placement==="grid"&&(
-                <TextField
-                  fullWidth
-                  type="number"
-                  label="ความถี่การแทรก"
-                  value={formData.repeatCount}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      repeatCount: Math.max(1,parseInt(e.target.value)||1),
-                    })
+                  <option value="all">ทุกอุปกรณ์</option>
+                  <option value="mobile">มือถือ</option>
+                  <option value="desktop">Desktop</option>
+                </select>
+              </div>
+
+              <div className="mt-2 flex items-center gap-3">
+                <ToggleSwitch
+                  ariaLabel="เปิดใช้งาน"
+                  checked={formData.isActive}
+                  disabled={saving}
+                  onChange={(checked) =>
+                    setFormData((current) => ({
+                      ...current,
+                      isActive: checked,
+                    }))
                   }
-                  sx={{ mt: 2,...adDialogFieldSx }}
-                  helperText="จำนวนครั้งที่โฆษณานี้จะแทรกในกริดมังงะ (1-10)"
-                  slotProps={{
-                    htmlInput: { min: 1,max: 10 },
-                  }}
                 />
+                <span className="text-sm font-medium text-[#f4f4f5]">
+                  เปิดใช้งาน
+                </span>
+              </div>
+
+              {formData.placement === "grid" && (
+                <div className="mt-4">
+                  <label
+                    htmlFor="ad-editor-repeat"
+                    className={maggaLabelClass}
+                  >
+                    ความถี่การแทรก
+                  </label>
+                  <input
+                    id="ad-editor-repeat"
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={formData.repeatCount}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        repeatCount: Math.max(
+                          1,
+                          parseInt(e.target.value) || 1
+                        ),
+                      })
+                    }
+                    className={maggaInputClass}
+                  />
+                  <p className="mt-1.5 text-[0.7rem] font-medium text-[#a1a1aa]">
+                    จำนวนครั้งที่โฆษณานี้จะแทรกในกริดมังงะ (1-10)
+                  </p>
+                </div>
               )}
-            </Box>
+            </div>
 
             {/* Right: Preview */}
-            <Box
-              sx={{
-                width: { xs: "100%",md: 320 },
-                flexShrink: 0,
-                ...adDialogPanelSx,
-                p: { xs: 1.5,md: 2 },
-              }}
-            >
-              <Typography
-                component="h3"
-                sx={{
-                  color: "#fafafa",
-                  fontWeight: 600,
-                  fontSize: "0.95rem",
-                  mb: 0.5,
-                }}
-              >
+            <div className="w-full shrink-0 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 md:w-[320px] md:p-5">
+              <h3 className="mb-1 text-[0.95rem] font-semibold text-[#f4f4f5]">
                 ตัวอย่างตำแหน่ง
-              </Typography>
-              <Typography
-                sx={{
-                  color: maggaColors.textSecondary,
-                  fontWeight: 600,
-                  fontSize: "0.75rem",
-                  mb: 1.75,
-                }}
-              >
+              </h3>
+              <p className="mb-3.5 text-xs font-medium text-[#a1a1aa]">
                 ดูจังหวะการวางคร่าวๆ ก่อนสร้างจริง
                 เพื่อเช็กสัดส่วนและพื้นที่ใช้งาน
-              </Typography>
+              </p>
               <PlacementPreview
                 placement={formData.placement}
-                imageUrl={previewUrl||undefined}
-                title={formData.title||undefined}
+                imageUrl={previewUrl || undefined}
+                title={formData.title || undefined}
               />
-            </Box>
-          </Box>
-        </DialogContent>
-        <DialogActions
-          sx={{
-            p: 2.5,
-            gap: 1,
-            flexWrap: "wrap",
-            borderTop: "1px solid rgba(255,255,255,0.06)",
-            bgcolor: "rgba(255,255,255,0.015)",
-          }}
-        >
-          <Button
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-white/[0.06] bg-white/[0.015] px-5 py-4">
+          <button
+            type="button"
             onClick={handleCloseDialog}
-            sx={{
-              color: "#d4d4d4",
-              fontWeight: 500,
-              textTransform: "none",
-              borderRadius: 1,
-              px: 2.2,
-              "&:hover": { bgcolor: "rgba(255,255,255,0.04)" },
-            }}
+            disabled={uploading || saving}
+            className={maggaGhostBtnClass}
           >
             ยกเลิก
-          </Button>
-          <Button
-            variant="contained"
+          </button>
+          <MaggaGlassButton
+            tone="gold"
             onClick={handleSubmit}
-            disabled={uploading||saving}
-            sx={{
-              ...dashboardPrimaryButtonSx,
-              px: 4,
-              borderRadius: dashboardRadii.button,
-            }}
+            disabled={uploading || saving}
+            className="rounded-[10px] px-6"
           >
             {saving
               ? "กำลังบันทึก..."
-              :formData.isActive
+              : formData.isActive
                 ? "บันทึกและเปิดใช้งาน"
-                :"บันทึกฉบับร่าง"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+                : "บันทึกฉบับร่าง"}
+          </MaggaGlassButton>
+        </div>
+      </Modal>
 
-      <Dialog
+      {/* Delete Confirmation Modal */}
+      <Modal
         open={deleteDialogOpen}
         onClose={handleCloseDeleteDialog}
         maxWidth="xs"
-        fullWidth
-        slotProps={{
-          paper: {
-            sx: {
-              bgcolor: dashboardTokens.surface,
-              borderRadius: 1.25,
-              border: `1px solid ${dashboardTokens.border}`,
-              backgroundImage: "none",
-            },
-          },
-        }}
+        title="ยืนยันการลบ"
       >
-        <DialogTitle
-          sx={{
-            fontWeight: 700,
-            textTransform: "none",
-            letterSpacing: "0",
-            fontSize: "1rem",
-          }}
-        >
-          ยืนยันการลบ
-        </DialogTitle>
-        <DialogContent>
-          <Typography sx={{ fontWeight: 600,color: "#d4d4d4" }}>
+        <div className="px-5 py-4">
+          <p className="font-semibold text-[#d4d4d4]">
             ยืนยันว่าจะลบ &quot;{deletingAd?.title}&quot; ใช่หรือไม่
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{
-              mt: 2,
-              display: "block",
-              color: "#ef4444",
-              fontWeight: 700,
-              textTransform: "none",
-              fontSize: "0.75rem",
-            }}
-          >
+          </p>
+          <p className="mt-3 text-xs font-bold text-[#ef4444]">
             การกระทำนี้ยกเลิกไม่ได้
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5,bgcolor: "rgba(0,0,0,0.2)" }}>
-          <Button
+          </p>
+        </div>
+        <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.06] bg-black/20 px-5 py-4">
+          <button
+            type="button"
             onClick={handleCloseDeleteDialog}
-            sx={{ color: "#a3a3a3",fontWeight: 500,textTransform: "none" }}
+            className={maggaGhostBtnClass}
           >
             ยกเลิก
-          </Button>
-          <Button
-            variant="contained"
+          </button>
+          <MaggaGlassButton
+            tone="danger"
             onClick={handleConfirmDelete}
-            sx={{
-              bgcolor: "#ef4444",
-              color: "#fff",
-              fontWeight: 700,
-              "&:hover": { bgcolor: "#dc2626" },
-              px: 3,
-            }}
+            disabled={busyId === deletingAd?.id}
+            className="rounded-[10px] px-5"
           >
             ลบ
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+          </MaggaGlassButton>
+        </div>
+      </Modal>
+    </div>
   );
 }

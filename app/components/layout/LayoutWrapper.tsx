@@ -1,11 +1,11 @@
 "use client";
 
 import { useParams, usePathname } from "next/navigation";
-import { Box, Container } from "@mui/material";
 import Header from "./Header";
 import Footer from "./Footer";
 import { AdContainer } from "@/app/components/features/ads";
 import { isStandaloneRoute } from "./standalone-routes";
+import { cn } from "@/lib/cn";
 
 export default function LayoutWrapper({
   children,
@@ -22,32 +22,31 @@ export default function LayoutWrapper({
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="flex min-h-screen flex-col">
       <Header />
-      {/* โฆษณาใต้ Header */}
-      <Container component="aside" aria-label="โฆษณาด้านบน" maxWidth="lg">
+      <aside
+        aria-label="โฆษณาด้านบน"
+        className="mx-auto w-full max-w-[1200px] px-4 sm:px-6"
+      >
         <AdContainer placement="header" />
-      </Container>
-      <Container
-        component="main"
-        sx={{
-          flexGrow: 1,
-          py: 3,
-          ...(isMangaPage && {
-            px: { xs: 0, lg: 3 },
-            maxWidth: { xs: "none", lg: "1200px" },
-          }),
-        }}
+      </aside>
+      <main
+        className={cn(
+          "mx-auto w-full flex-1 py-6",
+          isMangaPage ? "max-w-none px-0 lg:max-w-[1200px] lg:px-6" : "max-w-[1200px] px-4 sm:px-6"
+        )}
       >
         {children}
-      </Container>
-      {/* โฆษณาเหนือ Footer */}
+      </main>
       {!isMangaPage && (
-        <Container component="aside" aria-label="โฆษณาด้านล่าง" maxWidth="lg">
+        <aside
+          aria-label="โฆษณาด้านล่าง"
+          className="mx-auto w-full max-w-[1200px] px-4 sm:px-6"
+        >
           <AdContainer placement="footer" />
-        </Container>
+        </aside>
       )}
       <Footer />
-    </Box>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Box, Button, Typography } from "@mui/material";
+import { MaggaGlassButton, maggaGhostBtnClass } from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 
 type TurnstileAPI = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
@@ -41,17 +42,23 @@ export { commentRequest } from "./request";
 export function GuestVerification({
   siteKey,
   onToken,
-  requested=0,
+  requested = 0,
 }: {
   siteKey: string | null;
   onToken: (token: string | null) => void;
-  requested?:number;
+  requested?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
-  useEffect(()=>{if(requested>0){setError("");setActive(true);setAttempt(value=>value+1);}},[requested]);
+  useEffect(() => {
+    if (requested > 0) {
+      setError("");
+      setActive(true);
+      setAttempt((value) => value + 1);
+    }
+  }, [requested]);
   const tokenCallback = useRef(onToken);
   useEffect(() => {
     tokenCallback.current = onToken;
@@ -88,24 +95,36 @@ export function GuestVerification({
     setAttempt((value) => value + 1);
   }, []);
   return (
-    <Box sx={{ minHeight: 44, mt: 1 }}>
+    <div className="mt-2 min-h-[44px]">
       {!active && (
-        <Button onClick={start} sx={{ minHeight: 44 }}>
+        <MaggaGlassButton
+          tone="neutral"
+          material="tinted"
+          size="md"
+          onClick={start}
+          className="min-h-[44px] rounded-[10px]"
+        >
           ยืนยันเพื่อใช้งาน
-        </Button>
+        </MaggaGlassButton>
       )}
       {active && !siteKey && (
-        <Typography color="error" role="alert">
+        <p className="text-sm text-red-400" role="alert">
           ระบบยืนยันยังไม่พร้อม ข้อความและรูปของคุณยังอยู่ กรุณาลองใหม่ภายหลัง
-        </Typography>
+        </p>
       )}
-      <Box ref={host} />
+      <div ref={host} />
       {error && (
-        <Box role="alert">
-          <Typography color="error">{error}</Typography>
-          <Button onClick={start}>ลองยืนยันอีกครั้ง</Button>
-        </Box>
+        <div role="alert" className="mt-1 space-y-1">
+          <p className="text-sm text-red-400">{error}</p>
+          <button
+            type="button"
+            onClick={start}
+            className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
+          >
+            ลองยืนยันอีกครั้ง
+          </button>
+        </div>
       )}
-    </Box>
+    </div>
   );
 }

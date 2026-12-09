@@ -1,6 +1,5 @@
-import { Container, Typography, Box, Paper, Divider } from "@mui/material";
-import { Metadata } from "next";
-import { maggaColors } from "@/lib/design-tokens";
+import type { Metadata } from "next";
+import { Divider } from "@/app/components/ui/primitives";
 
 export const metadata: Metadata = {
   title: "ข้อตกลงในการใช้งาน - MAGGA",
@@ -9,247 +8,205 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Paper sx={{ p: { xs: 3, md: 5 }, bgcolor: maggaColors.surface, borderRadius: "14px", border: `1px solid ${maggaColors.border}`, boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.4)" }}>
-        <Typography
-          component="h1" variant="h4"
-
-          gutterBottom
-          sx={{
-            fontWeight: "bold",
-            color: '#fafafa'
-          }}>
+    <div className="mx-auto w-full max-w-[900px] px-4 py-12 md:px-6">
+      <article className="rounded-[14px] border border-white/[0.08] bg-[#1e1e22] p-6 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.4)] md:p-10">
+        <h1 className="mb-2 text-3xl font-bold text-[#fafafa]">
           ข้อตกลงในการใช้งาน (Terms of Service)
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-            mb: 4
-          }}>
+        </h1>
+        <p className="mb-8 text-sm text-magga-text-secondary">
           อัปเดตล่าสุด: ธันวาคม 2024
-        </Typography>
+        </p>
 
-        <Typography variant="body1" sx={{ color: '#d4d4d4', mb: 4, lineHeight: 1.8 }}>
+        <p className="mb-8 text-base leading-[1.8] text-[#d4d4d4]">
           เอกสารฉบับนี้กำหนดข้อกำหนดและเงื่อนไขการใช้งานเว็บไซต์อ่านการ์ตูน ("เว็บไซต์")
           โดยการเข้าถึงหรือใช้งานเว็บไซต์ ไม่ว่าจะในฐานะผู้เยี่ยมชมทั่วไปหรือผู้ใช้งานที่ลงทะเบียน
           ถือว่าผู้ใช้งานได้อ่าน ทำความเข้าใจ และยอมรับข้อกำหนดทั้งหมดที่ระบุไว้ในเอกสารนี้แล้ว
-        </Typography>
+        </p>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="flex flex-col gap-8">
           <Section title="1. การยอมรับข้อตกลง">
-            <Typography>
+            <p>
               การเข้าถึงและใช้งานเว็บไซต์นี้ ไม่ว่าจะเป็นการอ่าน การอัปโหลด หรือการส่งข้อมูลใด ๆ
               ถือว่าผู้ใช้งานได้ยอมรับและตกลงปฏิบัติตามข้อตกลงและเงื่อนไขที่ระบุไว้ในเอกสารนี้
               รวมถึงนโยบายความเป็นส่วนตัวของเว็บไซต์ หากผู้ใช้งานไม่เห็นด้วยกับข้อตกลงดังกล่าว
               กรุณาหยุดใช้งานเว็บไซต์ เว็บไซต์ขอสงวนสิทธิ์ในการปรับปรุงหรือแก้ไขข้อตกลงและเงื่อนไขได้ทุกเมื่อ
               และการใช้งานเว็บไซต์อย่างต่อเนื่องหลังจากมีการเปลี่ยนแปลง จะถือว่าผู้ใช้งานยอมรับข้อตกลงใหม่โดยอัตโนมัติ
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="2. รายละเอียดการให้บริการ">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               เว็บไซต์เป็นพื้นที่สำหรับการอ่านและเผยแพร่การ์ตูนแปลไทย รวมถึงเนื้อหาอื่น ๆ ที่เกี่ยวข้อง
               ผู้ใช้งานสามารถอ่าน แบ่งปัน และสร้างสรรค์ผลงานได้ภายใต้ข้อตกลงและเงื่อนไขที่กำหนด
-            </Typography>
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            </p>
+            <p className="mb-4">
               เว็บไซต์อาจมีการเชื่อมโยงไปยังเว็บไซต์ของบุคคลภายนอกซึ่งไม่ได้อยู่ภายใต้การควบคุมของเว็บไซต์
               ผู้ใช้งานรับทราบว่าเว็บไซต์ไม่สามารถรับผิดชอบต่อเนื้อหา นโยบายความเป็นส่วนตัว
               หรือการดำเนินการใด ๆ ของเว็บไซต์ภายนอกเหล่านั้น
-            </Typography>
-            <Typography>
+            </p>
+            <p>
               การให้บริการของเว็บไซต์มีวัตถุประสงค์เพื่อการใช้งานส่วนบุคคลเท่านั้น
               ห้ามมิให้นำไปใช้เพื่อการค้า การแสวงหากำไร หรือการใช้งานที่ไม่ได้รับอนุญาต
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="3. การเข้าถึง">
-            <Typography>
+            <p>
               ผู้ใช้งานต้องมีอายุไม่ต่ำกว่า 18 ปีบริบูรณ์ เนื่องจากเว็บไซต์มีเนื้อหาสำหรับผู้ใหญ่
               หากพบว่าผู้ใช้งานมีอายุต่ำกว่าเกณฑ์ เว็บไซต์ขอสงวนสิทธิ์ในการระงับการใช้งานและการลงทะเบียนบัญชี
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="4. ข้อปฏิบัติในการใช้งาน">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               ผู้ใช้งานต้องรับผิดชอบต่อเนื้อหาที่ตนเองอัปโหลด โพสต์ หรือเผยแพร่ในเว็บไซต์
               และตกลงว่าจะไม่เผยแพร่เนื้อหาที่มีลักษณะดังต่อไปนี้:
-            </Typography>
-            <Box component="ul">
-              <Typography component="li">เนื้อหาที่ผิดกฎหมาย ข่มขู่ หยาบคาย ลามกอนาจาร หรือหมิ่นประมาท</Typography>
-              <Typography component="li">เนื้อหาที่ละเมิดสิทธิส่วนบุคคล</Typography>
-              <Typography component="li">ซอฟต์แวร์หรือไฟล์ที่มีไวรัส หรือข้อมูลใดๆที่อาจก่อให้เกิดความเสียหายต่อระบบ</Typography>
-              <Typography component="li">เนื้อหาที่เกี่ยวข้องกับผู้เยาว์อายุต่ำกว่า 18 ปีในเชิงไม่เหมาะสม</Typography>
-            </Box>
+            </p>
+            <ul>
+              <li>เนื้อหาที่ผิดกฎหมาย ข่มขู่ หยาบคาย ลามกอนาจาร หรือหมิ่นประมาท</li>
+              <li>เนื้อหาที่ละเมิดสิทธิส่วนบุคคล</li>
+              <li>ซอฟต์แวร์หรือไฟล์ที่มีไวรัส หรือข้อมูลใดๆที่อาจก่อให้เกิดความเสียหายต่อระบบ</li>
+              <li>เนื้อหาที่เกี่ยวข้องกับผู้เยาว์อายุต่ำกว่า 18 ปีในเชิงไม่เหมาะสม</li>
+            </ul>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="5. ทรัพย์สินทางปัญญา">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               เนื้อหาที่เผยแพร่บนเว็บไซต์ ไม่ว่าจะเป็นการ์ตูน ข้อความ รูปภาพ หรือสื่อใด ๆ
               ยังคงเป็นทรัพย์สินทางปัญญาของผู้สร้างสรรค์ผลงานหรือเจ้าของสิทธิ์ตามกฎหมาย
               เว็บไซต์มิได้อ้างสิทธิ์ความเป็นเจ้าของเนื้อหาดังกล่าว
-            </Typography>
-            <Typography>
+            </p>
+            <p>
               เว็บไซต์ทำหน้าที่เพียงเป็นสื่อกลางในการเผยแพร่เท่านั้น มิได้มีเจตนาอ้างสิทธิ์ความเป็นเจ้าของหรือควบคุมการใช้สิทธิ์ดังกล่าว
               การเผยแพร่ผลงานบนเว็บไซต์จึงอยู่ภายใต้ความสมัครใจของผู้ใช้งาน
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="6. เนื้อหาที่ผู้ใช้งานส่งเข้ามา (User Submissions)">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               ผู้ใช้งานยังคงเป็นเจ้าของลิขสิทธิ์ในผลงานที่ตนเองสร้างสรรค์ แต่เมื่อเผยแพร่บนเว็บไซต์
               ผู้ใช้งานได้อนุญาตให้เว็บไซต์ใช้ ทำซ้ำ และเผยแพร่เพื่อการดำเนินงานของเว็บไซต์ได้
-            </Typography>
-            <Typography>
+            </p>
+            <p>
               ผู้ใช้งานต้องรับผิดชอบต่อความถูกต้องของสิทธิ์ในผลงาน และรับรองว่าเนื้อหานั้นไม่มีการละเมิดสิทธิ์ของบุคคลอื่น
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="7. นโยบายการระงับบัญชีผู้ใช้งาน">
-            <Typography>
+            <p>
               เว็บไซต์ขอสงวนสิทธิ์ในการระงับหรือยกเลิกบัญชีผู้ใช้งานที่กระทำผิดซ้ำ ๆ
               หรือเผยแพร่เนื้อหาที่ไม่เหมาะสม ผิดกฎหมาย หรือละเมิดข้อตกลงนี้ โดยไม่จำเป็นต้องแจ้งให้ทราบล่วงหน้า
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="8. นโยบายความปลอดภัยและเนื้อหาที่ไม่อนุญาต">
-            <Typography>
+            <p>
               เว็บไซต์ไม่อนุญาตให้เผยแพร่หรือสนับสนุนเนื้อหาที่เกี่ยวข้องกับความรุนแรง การล่วงละเมิด
               การยุยงให้เกิดอันตราย หรือกิจกรรมที่ผิดกฎหมายร้ายแรงทุกรูปแบบ
               เนื้อหาที่มีลักษณะดังกล่าวอาจถูกลบ ระงับการเผยแพร่ หรือจำกัดการเข้าถึงตามดุลยพินิจของเว็บไซต์
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="9. การรับรองข้อมูล">
-            <Typography>
+            <p>
               ผู้ใช้งานรับรองว่าข้อมูลที่ให้กับเว็บไซต์มีความถูกต้องและเป็นปัจจุบัน
               และมีสิทธิ์ในการใช้งานเว็บไซต์ภายใต้ข้อตกลงนี้
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="10. ข้อจำกัดความรับผิดในการรับประกัน">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               ผู้ใช้งานยอมรับว่าการใช้งานเว็บไซต์มีความเสี่ยงที่อาจเกิดขึ้นได้
               ซึ่งทางเว็บไซต์ไม่รับประกันความถูกต้องหรือความสมบูรณ์ของข้อมูล
               และไม่รับผิดชอบต่อความเสียหายที่เกิดจาก:
-            </Typography>
-            <Box component="ul">
-              <Typography component="li">การเข้าถึงระบบโดยไม่ได้รับอนุญาต</Typography>
-              <Typography component="li">การหยุดชะงักของบริการ</Typography>
-              <Typography component="li">การติดไวรัส มัลแวร์ หรืออื่น ๆ</Typography>
-            </Box>
+            </p>
+            <ul>
+              <li>การเข้าถึงระบบโดยไม่ได้รับอนุญาต</li>
+              <li>การหยุดชะงักของบริการ</li>
+              <li>การติดไวรัส มัลแวร์ หรืออื่น ๆ</li>
+            </ul>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="11. ข้อจำกัดความรับผิดชอบต่อความเสียหาย">
-            <Typography>
+            <p>
               เว็บไซต์จะไม่รับผิดชอบต่อความเสียหายโดยตรงหรือโดยอ้อมที่อาจเกิดขึ้นจากการใช้งานเว็บไซต์
               ไม่ว่าจะเป็นความผิดพลาดของระบบ การหยุดให้บริการ หรือการกระทำของบุคคลที่สาม
               อย่างไรก็ตาม เว็บไซต์จะพยายามอย่างเต็มที่ในการดูแล รักษาความปลอดภัย และแก้ไขปัญหาที่อาจเกิดขึ้น
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="12. การชดใช้ค่าเสียหาย">
-            <Typography>
+            <p>
               ผู้ใช้งานตกลงที่จะให้ความร่วมมือกับเว็บไซต์ในกรณีที่มีการร้องเรียนหรือข้อพิพาททางกฎหมายที่เกี่ยวข้องกับผลงานของผู้ใช้งาน
               การดำเนินการดังกล่าวอาจรวมถึงการให้ข้อมูลเพิ่มเติม การแก้ไข หรือลบผลงานที่เป็นปัญหา
-            </Typography>
+            </p>
           </Section>
 
-          <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
+          <Divider />
 
           <Section title="13. การโอนสิทธิ์และเขตอำนาจ">
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            <p className="mb-4">
               13.1 ผู้ใช้งานไม่มีสิทธิ์โอนหรือมอบหมายสิทธิ์ หน้าที่ หรือข้อผูกพันใด ๆ ภายใต้ข้อตกลงนี้ให้แก่บุคคลอื่น
               เว้นแต่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากเว็บไซต์ก่อนล่วงหน้า
-            </Typography>
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            </p>
+            <p className="mb-4">
               13.2 หากข้อกำหนดใดในข้อตกลงนี้ถูกพิจารณาโดยหน่วยงานที่มีอำนาจว่าบังคับใช้ไม่ได้
               ข้อกำหนดดังกล่าวจะถูกตีความ ปรับเปลี่ยน หรือแยกออกเท่าที่จำเป็น เพื่อให้ข้อตกลงโดยรวมยังคงมีผลบังคับใช้ต่อไป
-            </Typography>
-            <Typography sx={{
-              marginBottom: "16px"
-            }}>
+            </p>
+            <p className="mb-4">
               13.3 ข้อตกลงนี้อยู่ภายใต้บังคับของกฎหมายที่เกี่ยวข้องในเขตอำนาจที่เว็บไซต์ดำเนินการหลัก
-            </Typography>
-            <Typography>
+            </p>
+            <p>
               13.4 ในกรณีที่มีข้อโต้แย้งระหว่างเว็บไซต์และผู้ใช้งาน ทั้งสองฝ่ายตกลงว่าการตีความข้อตกลงนี้ให้เป็นไปเพื่อรักษาความสมดุลแห่งสิทธิและหน้าที่
-            </Typography>
+            </p>
           </Section>
-        </Box>
+        </div>
 
-        <Box sx={{ mt: 4, pt: 3, borderTop: `1px solid ${maggaColors.border}` }}>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary"
-            }}>
+        <div className="mt-8 border-t border-white/[0.08] pt-6">
+          <p className="text-sm text-magga-text-secondary">
             หมายเหตุ: เอกสารฉบับนี้มีไว้เพื่อประกาศข้อตกลงในการใช้งานเว็บไซต์ และอาจมีการปรับปรุงแก้ไขเป็นระยะ
-          </Typography>
-        </Box>
-      </Paper>
-    </Container>
+          </p>
+        </div>
+      </article>
+    </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Box>
-      <Typography
-        component="h2" variant="h6"
-        sx={{
-          fontWeight: "bold",
-          color: maggaColors.archiveGold,
-          mb: 2
-        }}>
-        {title}
-      </Typography>
-      <Box sx={{
-        color: maggaColors.textSecondary,
-        '& ul': { pl: 3, mt: 1, mb: 2 },
-        '& li': { mb: 1 },
-        '& p': { mb: 2, lineHeight: 1.8 },
-        '& strong': { color: '#d4d4d4' }
-      }}>
+    <section>
+      <h2 className="mb-4 text-xl font-bold text-magga-gold">{title}</h2>
+      <div className="text-magga-text-secondary [&_li]:mb-2 [&_p]:mb-4 [&_p]:leading-[1.8] [&_strong]:text-[#d4d4d4] [&_ul]:mt-2 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-6">
         {children}
-      </Box>
-    </Box>
+      </div>
+    </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
-import { Box, Button, Typography } from "@mui/material";
-import { maggaColors } from "@/lib/design-tokens";
+
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 
 export default function MangaListError({
   retry,
@@ -9,16 +9,21 @@ export default function MangaListError({
   retry: () => void;
 }) {
   return (
-    <Box role="alert" sx={{ py: 4, minHeight: 240 }}>
-      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
+    <div role="alert" className="min-h-[240px] py-8">
+      <h1 className="text-2xl font-bold text-[#f4f4f5]">
         โหลดรายการมังงะไม่สำเร็จ
-      </Typography>
-      <Typography sx={{ color: maggaColors.textSecondary, mt: 1 }}>
+      </h1>
+      <p className="mt-2 text-sm text-[#a1a1aa]">
         ลองโหลดอีกครั้ง โดยคำค้นและตัวกรองยังอยู่ใน URL เดิม
-      </Typography>
-      <Button variant="outlined" onClick={retry} sx={{ minHeight: 44, mt: 2 }}>
+      </p>
+      <MaggaGlassButton
+        tone="neutral"
+        size="md"
+        onClick={retry}
+        className="mt-4 min-h-[44px] rounded-[10px]"
+      >
         ลองใหม่
-      </Button>
-    </Box>
+      </MaggaGlassButton>
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { Container } from "@mui/material";
 import ErrorFallback from "@/app/components/ui/ErrorFallback";
 
 export default function MangaError({
@@ -11,13 +10,13 @@ export default function MangaError({
   reset: () => void;
 }) {
   return (
-    <Container maxWidth="lg" sx={{ py: 8 }}>
+    <div className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6">
       <ErrorFallback
         error={error}
         reset={reset}
         title="ไม่สามารถโหลดมังงะได้"
         description="ขออภัย เกิดข้อผิดพลาดในการโหลดมังงะ กรุณาลองใหม่หรือกลับไปหน้าแรก"
       />
-    </Container>
+    </div>
   );
 }

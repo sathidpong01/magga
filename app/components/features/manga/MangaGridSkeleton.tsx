@@ -1,6 +1,5 @@
-import { Grid } from "@mui/material";
 import MangaCardSkeleton from "./MangaCardSkeleton";
-import { maggaLayout } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 interface MangaGridSkeletonProps {
   count?: number;
@@ -12,12 +11,17 @@ export default function MangaGridSkeleton({
   taxonomy = false,
 }: MangaGridSkeletonProps) {
   return (
-    <Grid container spacing={taxonomy ? maggaLayout.taxonomyGrid.spacing : maggaLayout.mangaGrid.spacing}>
+    <div
+      className={cn(
+        "grid",
+        taxonomy
+          ? "grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5"
+          : "grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
+      )}
+    >
       {Array.from({ length: count }).map((_, i) => (
-<Grid key={i} size={taxonomy ? maggaLayout.taxonomyGrid.columns : maggaLayout.mangaGrid.columns}>
-          <MangaCardSkeleton />
-        </Grid>
+        <MangaCardSkeleton key={i} />
       ))}
-    </Grid>
+    </div>
   );
 }

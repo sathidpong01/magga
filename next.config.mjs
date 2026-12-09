@@ -39,7 +39,7 @@ const nextConfig = {
   serverExternalPackages: ["bcryptjs"],
   transpilePackages: ["better-auth"],
   experimental: {
-    optimizePackageImports: ["@mui/material", "@mui/icons-material"],
+    optimizePackageImports: ["lucide-react"],
     scrollRestoration: true,
   },
   reactStrictMode: true,

@@ -1,14 +1,11 @@
 "use client";
 
+import type { CSSProperties, SyntheticEvent } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Box, IconButton, TextField, Tooltip } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
-import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
-import { maggaColors, maggaRadii, maggaShadows } from "@/lib/design-tokens";
+import { ArrowDown, ArrowUp, Eye, GripVertical, Trash2 } from "lucide-react";
+import { Tooltip } from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 
 type SortableItemProps = {
   id: string;
@@ -41,168 +38,134 @@ export function SortableItem({
     isDragging,
   } = useSortable({ id });
 
-  const style = {
+  const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.72 : 1,
     zIndex: isDragging ? 3 : "auto",
   };
 
-  const stopEvent = (event: React.SyntheticEvent) => {
+  const stopEvent = (event: SyntheticEvent) => {
     event.stopPropagation();
   };
 
   return (
-    <Box
+    <div
       ref={setNodeRef}
       style={style}
-      sx={{
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        width: "100%",
-        maxWidth: 240,
-        justifySelf: "center",
-        borderRadius: `${maggaRadii.card}px`,
-        border: `1px solid ${maggaColors.border}`,
-        overflow: "hidden",
-        bgcolor: maggaColors.surfaceElevated,
-        boxShadow: isDragging ? maggaShadows.cardHoverLift : "none",
-        touchAction: "pan-y",
-        userSelect: "none",
-      }}
+      className={cn(
+        "relative flex w-full max-w-[240px] flex-col justify-self-center overflow-hidden rounded-[10px] border border-white/[0.08] bg-[#26262c] touch-pan-y select-none",
+        isDragging && "shadow-[0_8px_24px_-4px_rgba(0,0,0,0.5)]"
+      )}
     >
-      <Box
-        sx={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "3 / 4",
-          overflow: "hidden",
-          bgcolor: maggaColors.surfaceMuted,
-        }}
-      >
-        <Box
-          component="img"
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#141416]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={imageUrl}
           loading="lazy"
           alt={`Page ${typeof index === "number" ? index + 1 : ""}`}
-          sx={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-            display: "block",
-            pointerEvents: "none",
-          }}
+          className="pointer-events-none block h-full w-full object-contain"
         />
 
         {onPreview ? (
-          <IconButton
-            size="small"
+          <button
+            type="button"
             aria-label={`Preview page ${typeof index === "number" ? index + 1 : ""}`}
             onClick={(event) => {
               stopEvent(event);
               onPreview();
             }}
             onPointerDown={stopEvent}
-            sx={{
-              position: "absolute",
-              top: 6,
-              right: 6,
-              width: 44,
-              height: 44,
-              bgcolor: maggaColors.surface,
-              border: `1px solid ${maggaColors.border}`,
-              color: maggaColors.textPrimary,
-              "&:hover": { bgcolor: maggaColors.surfaceElevated },
-            }}
+            className="absolute top-1.5 right-1.5 inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-[#1e1e22]/90 text-[#f4f4f5] transition hover:bg-[#26262c]"
           >
-            <VisibilityOutlinedIcon sx={{ fontSize: 16 }} />
-          </IconButton>
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          </button>
         ) : null}
 
-        <IconButton
-          size="small"
+        <button
+          type="button"
           aria-label={`Remove page ${typeof index === "number" ? index + 1 : ""}`}
           onClick={(event) => {
             stopEvent(event);
             onRemove();
           }}
           onPointerDown={stopEvent}
-          sx={{
-            position: "absolute",
-            top: 6,
-            left: 6,
-            width: 44,
-            height: 44,
-            bgcolor: maggaColors.surface,
-            border: `1px solid ${maggaColors.border}`,
-            color: maggaColors.textPrimary,
-            "&:hover": { bgcolor: maggaColors.dangerRed },
-          }}
+          className="absolute top-1.5 left-1.5 inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-[#1e1e22]/90 text-[#f4f4f5] transition hover:bg-[#ef4444]"
         >
-          <DeleteIcon sx={{ fontSize: 16 }} />
-        </IconButton>
-      </Box>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
 
-      <Box sx={{ display: "flex", alignItems: "center", minHeight: 44, borderTop: `1px solid ${maggaColors.border}` }}>
+      <div className="flex min-h-[44px] items-center border-t border-white/[0.08]">
         <Tooltip title="ลากเพื่อจัดลำดับ">
-          <IconButton
+          <button
+            type="button"
             {...attributes}
             {...listeners}
             aria-label={`ลากย้ายหน้า ${(index ?? 0) + 1}`}
-            sx={{ touchAction: "none", width: 44, height: 44, cursor: isDragging ? "grabbing" : "grab" }}
+            className={cn(
+              "inline-flex h-[44px] w-[44px] shrink-0 touch-none items-center justify-center text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5]",
+              isDragging ? "cursor-grabbing" : "cursor-grab"
+            )}
           >
-            <DragIndicatorIcon fontSize="small" />
-          </IconButton>
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </button>
         </Tooltip>
+
         {onMove && typeof index === "number" && total ? (
           <>
-            <Tooltip title="เลขหน้า · กด Enter เพื่อย้าย">
-              <TextField
+            <Tooltip title="เลขหน้า · กด Enter เพื่อย้าย" className="min-w-0 flex-1">
+              <input
                 type="number"
-                size="small"
                 defaultValue={index + 1}
                 key={index}
-                slotProps={{ htmlInput: { min: 1, max: total, "aria-label": `ย้ายหน้า ${index + 1} ไปหน้า` } }}
+                min={1}
+                max={total}
+                aria-label={`ย้ายหน้า ${index + 1} ไปหน้า`}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
-                    const input = event.currentTarget.querySelector("input");
-                    const next = Number(input?.value);
-                    if (Number.isSafeInteger(next) && next >= 1 && next <= total)
+                    const target = event.currentTarget as HTMLInputElement & {
+                      querySelector?: (
+                        selector: string
+                      ) => { value?: string } | null;
+                    };
+                    const rawValue =
+                      target.value ?? target.querySelector?.("input")?.value;
+                    const next = Number(rawValue);
+                    if (
+                      Number.isSafeInteger(next) &&
+                      next >= 1 &&
+                      next <= total
+                    ) {
                       onMove(next - 1);
+                    }
                   }
                 }}
-                sx={{
-                  flex: 1,
-                  minWidth: 0,
-                  "& .MuiOutlinedInput-root": { height: 44, borderRadius: 0, bgcolor: "transparent" },
-                  "& .MuiOutlinedInput-root.Mui-focused": {
-                    bgcolor: maggaColors.archiveGoldSoft,
-                    boxShadow: `inset 0 0 0 1px ${maggaColors.archiveGold}`,
-                  },
-                  "& fieldset": { border: 0 },
-                  "& input": { textAlign: "center", p: 0.5, fontSize: "0.85rem", fontWeight: 700 },
-                }}
+                className="h-[44px] w-full min-w-0 bg-transparent p-1 text-center text-[0.85rem] font-bold text-[#f4f4f5] outline-none transition focus:bg-[#d97706]/15 focus:shadow-[inset_0_0_0_1px_#d97706]"
               />
             </Tooltip>
-            <IconButton
+            <button
+              type="button"
               aria-label={`ย้ายหน้า ${index + 1} ขึ้น`}
               disabled={index === 0}
               onClick={() => onMove(index - 1)}
+              className="inline-flex h-[44px] w-[40px] shrink-0 cursor-pointer items-center justify-center text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5] disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <ArrowUpwardIcon fontSize="small" />
-            </IconButton>
-            <IconButton
+              <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               aria-label={`ย้ายหน้า ${index + 1} ลง`}
               disabled={index === total - 1}
               onClick={() => onMove(index + 1)}
+              className="inline-flex h-[44px] w-[40px] shrink-0 cursor-pointer items-center justify-center text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5] disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <ArrowDownwardIcon fontSize="small" />
-            </IconButton>
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+            </button>
           </>
         ) : null}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

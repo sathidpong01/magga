@@ -1,30 +1,27 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import {
   Alert,
   Avatar,
-  Box,
-  Button,
-  Collapse,
-  Dialog,
-  DialogContent,
-  IconButton,
-  MenuItem,
-  TextField,
-  Typography,
-} from "@mui/material";
-import ThumbUpIcon from "@mui/icons-material/ThumbUp";
-import ThumbDownIcon from "@mui/icons-material/ThumbDown";
-import CloseIcon from "@mui/icons-material/Close";
-import Link from "next/link";
+  MaggaGlassButton,
+  Modal,
+  maggaGhostBtnClass,
+  maggaIconButtonClass,
+  maggaInputClass,
+  maggaLabelClass,
+  maggaSelectClass,
+} from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/auth-client";
-import { maggaColors } from "@/lib/design-tokens";
 import {
   commentRequest,
   GuestVerification,
   type CommentActor,
 } from "./guest-client";
 import CommentBox from "./CommentBox";
+
 export interface PublicComment {
   id: string;
   content: string;
@@ -50,11 +47,13 @@ export interface PublicComment {
   repliesNextCursor?: string | null;
   replyCount?: number;
 }
+
 type Capability = {
   canEdit: boolean;
   canDelete: boolean;
   userVote: number | null;
 };
+
 function CommentItem({
   comment,
   mangaId,
@@ -73,6 +72,7 @@ function CommentItem({
   isReply?: boolean;
 }) {
   const { data: session } = useSession();
+  const fieldId = useId();
   const [extraReplies, setExtraReplies] = useState<PublicComment[]>([]);
   const [replyCursor, setReplyCursor] = useState<string | null>(
     comment.repliesNextCursor || null,
@@ -87,11 +87,13 @@ function CommentItem({
   const [extraCapabilities, setExtraCapabilities] = useState<
     Record<string, Capability>
   >({});
+
   useEffect(() => {
     setExtraReplies([]);
     setExtraCapabilities({});
     setReplyCursor(comment.repliesNextCursor || null);
   }, [comment.id, comment.repliesNextCursor]);
+
   const replyGeneration = useRef(0);
   useEffect(() => {
     const requestGeneration = replyGeneration;
@@ -107,6 +109,7 @@ function CommentItem({
       window.removeEventListener("magga-comment-identity", clear);
     };
   }, [session?.user?.id, comment.id, mangaId, imageIndex]);
+
   const loadReplies = async () => {
     if (replyLoading || (repliesLoaded && !replyCursor)) return;
     const generation = ++replyGeneration.current;
@@ -143,6 +146,7 @@ function CommentItem({
       if (generation === replyGeneration.current) setReplyLoading(false);
     }
   };
+
   const childCapabilities = { ...capabilities, ...extraCapabilities };
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(comment.content);
@@ -181,6 +185,7 @@ function CommentItem({
     image: comment.user?.image,
   };
   const isDeleted = comment.status === "deleted";
+
   const mutate = async (url: string, method: string, body?: unknown) => {
     setBusy(true);
     setError("");
@@ -228,156 +233,137 @@ function CommentItem({
       setBusy(false);
     }
   };
+
+  const activeVote = ownVote === undefined ? capability?.userVote : ownVote;
+
   return (
-    <Box
-      sx={{
-        display: "flex",
-        gap: 1,
-        mb: 2,
-        ml: isReply ? { xs: 1, sm: 4 } : 0,
-      }}
+    <div
+      className={cn(
+        "mb-4 flex gap-2.5",
+        isReply && "ml-2 sm:ml-8",
+      )}
     >
       <Avatar
         src={author.image || undefined}
         alt=""
-        sx={{ width: isReply ? 32 : 40, height: isReply ? 32 : 40 }}
+        size={isReply ? 32 : 40}
       >
         {author.name?.[0] || "G"}
       </Avatar>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            flexWrap: "wrap",
-            minHeight: 28,
-          }}
-        >
+
+      <div className="min-w-0 flex-1">
+        <div className="flex min-h-[28px] flex-wrap items-center gap-2">
           {author.kind === "member" && author.username ? (
-            <Typography
-              component={Link}
+            <Link
               href={`/profile/${encodeURIComponent(author.username)}`}
               prefetch={false}
-              variant="subtitle2"
-              sx={{ color: maggaColors.textPrimary, overflowWrap: "anywhere", minWidth: 0 }}
+              className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-magga-text no-underline hover:text-magga-gold-hover"
             >
               {author.name}
-            </Typography>
+            </Link>
           ) : (
-            <Typography
-              variant="subtitle2"
-              sx={{ color: maggaColors.textPrimary, overflowWrap: "anywhere", minWidth: 0 }}
-            >
+            <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-magga-text">
               {author.name || "ผู้เยี่ยมชม"}
-            </Typography>
+            </span>
           )}
           {author.kind === "guest" && (
-            <Typography
-              variant="caption"
-              sx={{ color: maggaColors.textSecondary }}
-            >
+            <span className="text-xs text-magga-text-secondary">
               ผู้เยี่ยมชม #{author.publicCode}
-            </Typography>
+            </span>
           )}
-          <Typography
-            component="time"
+          <time
             dateTime={comment.createdAt}
-            variant="caption"
-            sx={{ color: maggaColors.textSecondary }}
+            className="text-xs text-magga-text-secondary"
           >
             {new Date(comment.createdAt).toLocaleString("th-TH", {
               dateStyle: "medium",
               timeStyle: "short",
             })}
-          </Typography>
-        </Box>
+          </time>
+        </div>
+
         {editing ? (
-          <Box sx={{ mt: 1 }}>
-            <TextField
-              label="แก้ไขความคิดเห็น"
-              fullWidth
-              multiline
-              value={draft}
-              disabled={busy}
-              onChange={(event) => setDraft(event.target.value)}
-              helperText={`${draft.length}/500`}
-            />
+          <div className="mt-2 space-y-2">
+            <div>
+              <label htmlFor={`${fieldId}-edit`} className={maggaLabelClass}>
+                แก้ไขความคิดเห็น
+              </label>
+              <textarea
+                id={`${fieldId}-edit`}
+                rows={3}
+                value={draft}
+                disabled={busy}
+                onChange={(event) => setDraft(event.target.value)}
+                className={cn(maggaInputClass, "resize-y")}
+              />
+              <p className="mt-1 text-xs text-magga-text-secondary">
+                {draft.length}/500
+              </p>
+            </div>
             {reportActor?.requiresVerification && (
               <GuestVerification
                 siteKey={reportSiteKey}
                 onToken={setReportToken}
               />
             )}
-            <Button
-              disabled={
-                busy ||
-                draft.length > 500 ||
-                (!draft.trim() && !comment.imageUrl)
-              }
-              onClick={() =>
-                void mutate(`/api/comments/${comment.id}`, "PATCH", {
-                  content: draft,
-                })
-              }
-              sx={{ minHeight: 44 }}
-            >
-              บันทึก
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() => setEditing(false)}
-              sx={{ minHeight: 44 }}
-            >
-              ยกเลิก
-            </Button>
-          </Box>
+            <div className="flex flex-wrap items-center gap-2">
+              <MaggaGlassButton
+                tone="gold"
+                material="tinted"
+                size="sm"
+                disabled={
+                  busy ||
+                  draft.length > 500 ||
+                  (!draft.trim() && !comment.imageUrl)
+                }
+                onClick={() =>
+                  void mutate(`/api/comments/${comment.id}`, "PATCH", {
+                    content: draft,
+                  })
+                }
+                className="min-h-[44px] rounded-[10px]"
+              >
+                บันทึก
+              </MaggaGlassButton>
+              <MaggaGlassButton
+                tone="neutral"
+                material="tinted"
+                size="sm"
+                disabled={busy}
+                onClick={() => setEditing(false)}
+                className="min-h-[44px] rounded-[10px]"
+              >
+                ยกเลิก
+              </MaggaGlassButton>
+            </div>
+          </div>
         ) : (
-          <Typography
-            sx={{
-              whiteSpace: "pre-wrap",
-              overflowWrap: "anywhere",
-              color: maggaColors.textPrimary,
-              lineHeight: 1.75,
-            }}
-          >
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-[1.75] text-magga-text">
             {isDeleted ? "ความคิดเห็นนี้ถูกลบแล้ว" : comment.content}
-          </Typography>
+          </p>
         )}
+
         {!isDeleted && comment.imageUrl && (
-          <Box
-            component="button"
+          <button
             type="button"
             onClick={() => setLightbox(true)}
             aria-label="ขยายรูปแนบ"
-            sx={{
-              border: 0,
-              p: 0,
-              background: "transparent",
-              display: "block",
-              maxWidth: "100%",
-              mt: 1,
-            }}
+            className="mt-2 block max-w-full cursor-pointer border-0 bg-transparent p-0"
           >
-            <Box
-              component="img"
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               loading="lazy"
               src={comment.imageUrl}
               alt="รูปแนบความคิดเห็น"
-              sx={{ maxWidth: "100%", maxHeight: 300, objectFit: "contain" }}
+              className="max-h-[300px] max-w-full rounded-lg object-contain"
             />
-          </Box>
+          </button>
         )}
+
         {!isDeleted && (
-          <Box
-            sx={{
-              display: "flex",
-              gap: 0.5,
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            <IconButton
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
               aria-label={session ? "ถูกใจ" : "เข้าสู่ระบบเพื่อโหวต"}
               disabled={!session || busy}
               onClick={() =>
@@ -385,24 +371,21 @@ function CommentItem({
                   value: 1,
                 })
               }
-              sx={{
-                width: 44,
-                height: 44,
-                color:
-                  (ownVote === undefined ? capability?.userVote : ownVote) === 1
-                    ? maggaColors.archiveGold
-                    : maggaColors.textSecondary,
-              }}
+              className={cn(
+                maggaIconButtonClass,
+                "h-11 w-11",
+                activeVote === 1
+                  ? "text-magga-gold hover:text-magga-gold-hover"
+                  : "text-magga-text-secondary",
+              )}
             >
-              <ThumbUpIcon fontSize="small" />
-            </IconButton>
-            <Typography
-              variant="caption"
-              sx={{ minWidth: 20, textAlign: "center" }}
-            >
+              <ThumbsUp className="h-4 w-4" />
+            </button>
+            <span className="min-w-[20px] text-center text-xs text-magga-text-secondary">
               {comment.voteScore}
-            </Typography>
-            <IconButton
+            </span>
+            <button
+              type="button"
               aria-label={session ? "ไม่ถูกใจ" : "เข้าสู่ระบบเพื่อโหวต"}
               disabled={!session || busy}
               onClick={() =>
@@ -410,163 +393,207 @@ function CommentItem({
                   value: -1,
                 })
               }
-              sx={{
-                width: 44,
-                height: 44,
-                color:
-                  (ownVote === undefined ? capability?.userVote : ownVote) ===
-                  -1
-                    ? maggaColors.archiveGold
-                    : maggaColors.textSecondary,
-              }}
+              className={cn(
+                maggaIconButtonClass,
+                "h-11 w-11",
+                activeVote === -1
+                  ? "text-magga-gold hover:text-magga-gold-hover"
+                  : "text-magga-text-secondary",
+              )}
             >
-              <ThumbDownIcon fontSize="small" />
-            </IconButton>
+              <ThumbsDown className="h-4 w-4" />
+            </button>
             {!isReply && (
-              <Button onClick={() => setReply(!reply)} sx={{ minHeight: 44 }}>
+              <button
+                type="button"
+                onClick={() => setReply(!reply)}
+                className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
+              >
                 ตอบกลับ
-              </Button>
+              </button>
             )}
             {capability?.canEdit && (
-              <Button
+              <button
+                type="button"
                 disabled={busy}
                 onClick={() => {
                   setDraft(comment.content);
                   setEditing(true);
                 }}
-                sx={{ minHeight: 44 }}
+                className={cn(maggaGhostBtnClass, "min-h-[44px]")}
               >
                 แก้ไข
-              </Button>
+              </button>
             )}
             {capability?.canDelete && (
-              <Button
+              <button
+                type="button"
                 disabled={busy}
                 onClick={() => setConfirmDelete(true)}
-                sx={{ minHeight: 44 }}
+                className={cn(maggaGhostBtnClass, "min-h-[44px]")}
               >
                 ลบ
-              </Button>
+              </button>
             )}
-            <Button
+            <button
+              type="button"
               disabled={busy}
               onClick={() => setReport(!report)}
-              sx={{ minHeight: 44, color: maggaColors.textSecondary }}
+              className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-text-secondary")}
             >
               รายงาน
-            </Button>
-          </Box>
+            </button>
+          </div>
         )}
+
         {confirmDelete && (
-          <Alert severity="warning" sx={{ my: 1 }}>
-            ลบความคิดเห็นนี้ถาวรหรือไม่? ข้อความและรูปแนบจะถูกลบทันที
-            และกู้คืนไม่ได้ การตอบกลับจะยังอยู่
-            <Button
-              color="error"
-              disabled={busy}
-              onClick={() =>
-                void mutate(`/api/comments/${comment.id}`, "DELETE")
-              }
-            >
-              ยืนยันลบ
-            </Button>
-            <Button disabled={busy} onClick={() => setConfirmDelete(false)}>
-              ยกเลิก
-            </Button>
+          <Alert severity="warning" className="my-2">
+            <div className="space-y-2">
+              <p>
+                ลบความคิดเห็นนี้ถาวรหรือไม่? ข้อความและรูปแนบจะถูกลบทันที
+                และกู้คืนไม่ได้ การตอบกลับจะยังอยู่
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <MaggaGlassButton
+                  tone="danger"
+                  material="tinted"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    void mutate(`/api/comments/${comment.id}`, "DELETE")
+                  }
+                  className="rounded-[10px]"
+                >
+                  ยืนยันลบ
+                </MaggaGlassButton>
+                <MaggaGlassButton
+                  tone="neutral"
+                  material="tinted"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-[10px]"
+                >
+                  ยกเลิก
+                </MaggaGlassButton>
+              </div>
+            </div>
           </Alert>
         )}
+
         {report && (
-          <Box sx={{ my: 1 }}>
-            <TextField
-              select
-              label="เหตุผลที่รายงาน"
-              sx={{ "& .MuiSelect-select.MuiInputBase-input": { minHeight: 44, boxSizing: "border-box" } }}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              fullWidth
-              size="small"
-            >
-              {[
-                ["spam", "สแปม"],
-                ["abuse", "คุกคามหรือไม่เหมาะสม"],
-                ["image", "รูปภาพมีปัญหา"],
-                ["other", "อื่น ๆ"],
-              ].map(([value, label]) => (
-                <MenuItem key={value} value={value}>
-                  {label}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              label="รายละเอียด (ไม่จำเป็น)"
-              fullWidth
-              multiline
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-              slotProps={{ htmlInput: { maxLength: 500 } }}
-              sx={{ mt: 1 }}
-            />
+          <div className="my-2 space-y-2 rounded-xl border border-white/[0.08] bg-[#1e1e22] p-3">
+            <div>
+              <label htmlFor={`${fieldId}-reason`} className={maggaLabelClass}>
+                เหตุผลที่รายงาน
+              </label>
+              <select
+                id={`${fieldId}-reason`}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                className={cn(maggaSelectClass, "min-h-[44px]")}
+              >
+                {[
+                  ["spam", "สแปม"],
+                  ["abuse", "คุกคามหรือไม่เหมาะสม"],
+                  ["image", "รูปภาพมีปัญหา"],
+                  ["other", "อื่น ๆ"],
+                ].map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={`${fieldId}-details`} className={maggaLabelClass}>
+                รายละเอียด (ไม่จำเป็น)
+              </label>
+              <textarea
+                id={`${fieldId}-details`}
+                rows={2}
+                value={details}
+                onChange={(event) => setDetails(event.target.value)}
+                maxLength={500}
+                className={cn(maggaInputClass, "resize-y")}
+              />
+            </div>
             {(!reportActor || reportActor.requiresVerification) && (
               <GuestVerification
                 siteKey={reportSiteKey}
                 onToken={setReportToken}
               />
             )}
-            <Button
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  if (!reportActor || reportActor.requiresVerification) {
-                    if (!reportToken)
-                      throw new Error("กรุณายืนยันก่อนส่งรายงานครั้งแรก");
-                    const identity = await commentRequest<{
-                      actor: CommentActor;
-                    }>("/api/comments/identity", {
+            <div className="flex flex-wrap items-center gap-2">
+              <MaggaGlassButton
+                tone="gold"
+                material="tinted"
+                size="sm"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    if (!reportActor || reportActor.requiresVerification) {
+                      if (!reportToken)
+                        throw new Error("กรุณายืนยันก่อนส่งรายงานครั้งแรก");
+                      const identity = await commentRequest<{
+                        actor: CommentActor;
+                      }>("/api/comments/identity", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ challengeToken: reportToken }),
+                      });
+                      setReportActor(identity.actor);
+                      setReportToken(null);
+                    }
+                    await commentRequest(`/api/comments/${comment.id}/report`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ challengeToken: reportToken }),
+                      body: JSON.stringify({ reason, details }),
                     });
-                    setReportActor(identity.actor);
-                    setReportToken(null);
+                    setReport(false);
+                    setNotice("ส่งรายงานแล้ว");
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error ? cause.message : "รายงานไม่ได้",
+                    );
+                    try {
+                      const identity = await commentRequest<{
+                        actor: CommentActor | null;
+                        turnstileSiteKey: string | null;
+                      }>("/api/comments/identity");
+                      setReportActor(identity.actor);
+                      setReportSiteKey(identity.turnstileSiteKey);
+                    } catch {
+                      /* Preserve the report draft and original error. */
+                    }
+                  } finally {
+                    setBusy(false);
                   }
-                  await commentRequest(`/api/comments/${comment.id}/report`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ reason, details }),
-                  });
-                  setReport(false);
-                  setNotice("ส่งรายงานแล้ว");
-                } catch (cause) {
-                  setError(
-                    cause instanceof Error ? cause.message : "รายงานไม่ได้",
-                  );
-                  try {
-                    const identity = await commentRequest<{
-                      actor: CommentActor | null;
-                      turnstileSiteKey: string | null;
-                    }>("/api/comments/identity");
-                    setReportActor(identity.actor);
-                    setReportSiteKey(identity.turnstileSiteKey);
-                  } catch {
-                    /* Preserve the report draft and original error. */
-                  }
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              sx={{ minHeight: 44 }}
-            >
-              ส่งรายงาน
-            </Button>
-            <Button onClick={() => setReport(false)}>ยกเลิก</Button>
-          </Box>
+                }}
+                className="min-h-[44px] rounded-[10px]"
+              >
+                ส่งรายงาน
+              </MaggaGlassButton>
+              <MaggaGlassButton
+                tone="neutral"
+                material="tinted"
+                size="sm"
+                onClick={() => setReport(false)}
+                className="min-h-[44px] rounded-[10px]"
+              >
+                ยกเลิก
+              </MaggaGlassButton>
+            </div>
+          </div>
         )}
+
         {session && comment.user?.id && comment.user.id !== session.user.id && (
-          <Button
+          <button
+            type="button"
             disabled={busy}
-            sx={{ minHeight: 44, color: maggaColors.textSecondary }}
+            className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-text-secondary")}
             onClick={async () => {
               setBusy(true);
               setError("");
@@ -587,51 +614,54 @@ function CommentItem({
             }}
           >
             บล็อกผู้ใช้
-          </Button>
+          </button>
         )}
-        <Box aria-live="polite">
-          {error && <Alert severity="error">{error}</Alert>}
-          {notice && <Typography color="success.main">{notice}</Typography>}
-        </Box>
+
+        <div aria-live="polite">
+          {error && <Alert severity="error" className="my-1">{error}</Alert>}
+          {notice && <p className="text-sm text-emerald-400">{notice}</p>}
+        </div>
+
         {!isReply && replyMounted && (
-          <Collapse in={reply}>
-            <Box sx={{ mt: 2 }}>
-              <CommentBox
-                mangaId={mangaId}
-                imageIndex={imageIndex}
-                parentId={comment.id}
-                placeholder="ตอบกลับ..."
-                onCommentCreated={(created) => {
-                  setReply(false);
-                  setRepliesOpen(true);
-                  if (created) onRefresh(created, true);
-                }}
-              />
-            </Box>
-          </Collapse>
+          <div className={reply ? "mt-4" : "hidden"}>
+            <CommentBox
+              mangaId={mangaId}
+              imageIndex={imageIndex}
+              parentId={comment.id}
+              placeholder="ตอบกลับ..."
+              onCommentCreated={(created) => {
+                setReply(false);
+                setRepliesOpen(true);
+                if (created) onRefresh(created, true);
+              }}
+            />
+          </div>
         )}
+
         {!isReply &&
           ((comment.replyCount || 0) > 0 ||
             (comment.replies?.length || 0) > 0) && (
-            <Button
+            <button
+              type="button"
               onClick={() => {
                 const open = !repliesOpen;
                 setRepliesOpen(open);
                 if (open && !repliesLoaded) void loadReplies();
               }}
-              sx={{ minHeight: 44 }}
+              className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
             >
               {repliesOpen
                 ? "ซ่อนคำตอบ"
                 : `ดูคำตอบ ${comment.replyCount ?? comment.replies?.length ?? 0} รายการ`}
-            </Button>
+            </button>
           )}
+
         {repliesOpen &&
           [
             ...(comment.replies || []),
             ...extraReplies.filter(
               (item) =>
-                !(comment.replies || []).some((reply) => reply.id === item.id),
+                !(comment.replies || []).some((r) => r.id === item.id),
             ),
           ].map((child) => (
             <CommentItem
@@ -653,53 +683,62 @@ function CommentItem({
               isReply
             />
           ))}
-        {replyError && <Alert severity="error">{replyError}</Alert>}
+
+        {replyError && (
+          <Alert severity="error" className="my-1">
+            {replyError}
+          </Alert>
+        )}
+
         {repliesOpen &&
           (replyCursor || replyLoading || (replyError && !repliesLoaded)) && (
-            <Button
+            <button
+              type="button"
               disabled={replyLoading}
               onClick={() => void loadReplies()}
-              sx={{ minHeight: 44 }}
+              className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
             >
               {replyLoading
                 ? "กำลังโหลดคำตอบ..."
                 : replyError
                   ? "ลองโหลดคำตอบอีกครั้ง"
                   : "โหลดคำตอบเพิ่มเติม"}
-            </Button>
+            </button>
           )}
-        <Dialog
+
+        <Modal
           open={lightbox}
-          slotProps={{ paper: { "aria-label": "รูปแนบความคิดเห็น" } }}
           onClose={() => setLightbox(false)}
+          ariaLabel="รูปแนบความคิดเห็น"
           maxWidth="lg"
+          className="bg-[#141416]"
         >
-          <DialogContent sx={{ bgcolor: maggaColors.background }}>
-            <IconButton
-              aria-label="ปิดรูป"
-              onClick={() => setLightbox(false)}
-              sx={{ width: 44, height: 44 }}
-            >
-              <CloseIcon />
-            </IconButton>
+          <div className="p-4">
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                aria-label="ปิดรูป"
+                onClick={() => setLightbox(false)}
+                className={cn(maggaIconButtonClass, "h-11 w-11")}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
             {comment.imageUrl && (
-              <Box
-                component="img"
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={comment.imageUrl}
                 alt="รูปแนบความคิดเห็นขนาดใหญ่"
-                sx={{
-                  maxWidth: "100%",
-                  maxHeight: "80vh",
-                  objectFit: "contain",
-                }}
+                className="mx-auto max-h-[80vh] max-w-full object-contain"
               />
             )}
-          </DialogContent>
-        </Dialog>
-      </Box>
-    </Box>
+          </div>
+        </Modal>
+      </div>
+    </div>
   );
 }
+
 function ScopedCommentList({
   comments,
   mangaId,
@@ -762,6 +801,7 @@ function ScopedCommentList({
       setError("ตรวจสิทธิ์จัดการความคิดเห็นไม่ได้");
     }
   }, [ids, mangaId, imageIndex]);
+
   useEffect(() => {
     const requestGeneration = generationRef;
     void load();
@@ -771,6 +811,7 @@ function ScopedCommentList({
       window.removeEventListener("magga-comment-identity", load);
     };
   }, [load, session?.user?.id]);
+
   const ownRoots = personalComments.filter(
     (item) =>
       !item.parentId && !comments.some((comment) => comment.id === item.id),
@@ -793,22 +834,30 @@ function ScopedCommentList({
       ),
     ],
   }));
+
   return (
-    <Box>
+    <div>
       {error && (
         <Alert
           severity="warning"
-          action={<Button onClick={() => void load()}>ลองใหม่</Button>}
+          className="mb-3"
+          action={
+            <button
+              type="button"
+              onClick={() => void load()}
+              className={cn(maggaGhostBtnClass, "min-h-[32px] px-2.5 text-xs text-amber-100 hover:bg-white/10")}
+            >
+              ลองใหม่
+            </button>
+          }
         >
           {error}
         </Alert>
       )}
       {all.length === 0 && (
-        <Typography
-          sx={{ py: 4, textAlign: "center", color: maggaColors.textSecondary }}
-        >
+        <p className="py-8 text-center text-sm text-magga-text-secondary">
           ยังไม่มีความคิดเห็น ร่วมเริ่มบทสนทนาได้เลย
-        </Typography>
+        </p>
       )}
       {all.map((comment) => (
         <CommentItem
@@ -821,7 +870,7 @@ function ScopedCommentList({
           capability={capabilities[comment.id]}
         />
       ))}
-    </Box>
+    </div>
   );
 }
 

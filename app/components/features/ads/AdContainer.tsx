@@ -1,11 +1,12 @@
 "use client";
 
-import { Box, useMediaQuery } from "@mui/material";
+import { useEffect, useState } from "react";
 import AdBanner from "./AdBanner";
 import FloatingAd from "./FloatingAd";
 import AdModal from "./AdModal";
 import { useAds } from "./AdsProvider";
-import { adDeviceDisplay } from "@/lib/advertisements";
+import { adDeviceClass } from "@/lib/advertisements";
+import { cn } from "@/lib/cn";
 
 interface AdContainerProps {
   placement: "header" | "footer" | "manga-end" | "floating" | "modal";
@@ -13,15 +14,29 @@ interface AdContainerProps {
 
 export default function AdContainer({ placement }: AdContainerProps) {
   const { getAdsByPlacement } = useAds();
-  const mobile = useMediaQuery("(max-width:899px)");
+  const [mobile, setMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 899px)");
+    const update = () => setMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   const placementAds = getAdsByPlacement(placement);
-  const ads = placement === "floating" || placement === "modal"
-    ? placementAds.filter((ad) => !ad.targetDevice || ad.targetDevice === "all" || ad.targetDevice === (mobile ? "mobile" : "desktop"))
-    : placementAds;
+  const ads =
+    placement === "floating" || placement === "modal"
+      ? placementAds.filter(
+          (ad) =>
+            !ad.targetDevice ||
+            ad.targetDevice === "all" ||
+            ad.targetDevice === (mobile ? "mobile" : "desktop")
+        )
+      : placementAds;
 
   if (ads.length === 0) return null;
 
-  // Floating ads
   if (placement === "floating") {
     return (
       <>
@@ -32,7 +47,6 @@ export default function AdContainer({ placement }: AdContainerProps) {
     );
   }
 
-  // Modal ads
   if (placement === "modal") {
     return (
       <>
@@ -43,13 +57,16 @@ export default function AdContainer({ placement }: AdContainerProps) {
     );
   }
 
-  // Banner placements (header, footer, manga-end)
   return (
     <>
       {ads.map((ad) => (
-        <Box key={ad.id} sx={{ my: 2, display: adDeviceDisplay(ad.targetDevice) }}>
-          <AdBanner ad={ad} priority={placement === "header"} fillArea={placement === "manga-end"} />
-        </Box>
+        <div key={ad.id} className={cn("my-4", adDeviceClass(ad.targetDevice))}>
+          <AdBanner
+            ad={ad}
+            priority={placement === "header"}
+            fillArea={placement === "manga-end"}
+          />
+        </div>
       ))}
     </>
   );

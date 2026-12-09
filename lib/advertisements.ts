@@ -38,6 +38,11 @@ export function adDeviceDisplay(device?: string) {
     : device === "desktop" ? { xs: "none", md: "block" } : "block";
 }
 
+export function adDeviceClass(device?: string): string {
+  return device === "mobile" ? "block md:hidden"
+    : device === "desktop" ? "hidden md:block" : "block";
+}
+
 export function adCtr(impressions: number, clicks: number) {
   return impressions > 0 ? (clicks / impressions * 100).toFixed(2) : "0.00";
 }

@@ -1,20 +1,23 @@
-import React, { useState } from 'react';
-import { Box, Paper, Typography, LinearProgress, IconButton, Collapse, Badge, CircularProgress, Tooltip } from '@mui/material';
-import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import CloseIcon from '@mui/icons-material/Close';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ErrorIcon from '@mui/icons-material/Error';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import { maggaColors } from '@/lib/design-tokens';
+"use client";
+
+import { useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronUp,
+  CloudUpload,
+  FileText,
+  RefreshCw,
+} from "lucide-react";
+import { Portal, ProgressBar, Tooltip } from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 
 export type UploadFileStatus = {
   id: string;
   name: string;
   size: number;
   progress: number;
-  status: 'pending' | 'uploading' | 'completed' | 'error';
+  status: "pending" | "uploading" | "completed" | "error";
   error?: string;
 };
 
@@ -24,183 +27,195 @@ type UploadProgressProps = {
   onRetry?: (id: string) => void;
 };
 
-export default function UploadProgress({ files, onCancel, onRetry }: UploadProgressProps) {
+export default function UploadProgress({
+  files,
+  onRetry,
+}: UploadProgressProps) {
   const [expanded, setExpanded] = useState(true);
-  
-  const uploadingCount = files.filter(f => f.status === 'uploading' || f.status === 'pending').length;
-  const completedCount = files.filter(f => f.status === 'completed').length;
-  const errorCount = files.filter(f => f.status === 'error').length;
-  
+
+  const uploadingCount = files.filter(
+    (f) => f.status === "uploading" || f.status === "pending"
+  ).length;
+  const completedCount = files.filter((f) => f.status === "completed").length;
+  const errorCount = files.filter((f) => f.status === "error").length;
+
   if (files.length === 0) return null;
 
-  const formatSize = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
-
-  const totalProgress = files.reduce((acc, curr) => acc + curr.progress, 0) / files.length;
+  const totalProgress =
+    files.reduce((acc, curr) => acc + curr.progress, 0) / files.length;
 
   return (
-    <Box 
-      sx={{ 
-        position: 'fixed', 
-        bottom: 24, 
-        right: 24, 
-        zIndex: 1300,
-        width: 360,
-        maxWidth: 'calc(100vw - 48px)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-end'
-      }}
-    >
-      <Paper
-        elevation={6}
-        sx={{
-          bgcolor: maggaColors.surface,
-          border: `1px solid ${maggaColors.border}`,
-          borderRadius: 2,
-          overflow: 'hidden',
-          width: '100%',
-          transition: 'all 0.3s ease'
-        }}
-      >
-        {/* Header / Minimized State */}
-        <Box 
-          onClick={() => setExpanded(!expanded)}
-          sx={{ 
-            p: 2, 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'space-between',
-            cursor: 'pointer',
-            bgcolor: 'rgba(255,255,255,0.02)',
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' }
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Box sx={{ position: 'relative', display: 'flex' }}>
-              <CircularProgressWithLabel value={totalProgress} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {uploadingCount > 0 ? 'Uploading files...' : errorCount > 0 ? 'Upload Failed' : 'Upload Complete'}
-              </Typography>
-              <Typography variant="caption" sx={{
-                color: "text.secondary"
-              }}>
-                {completedCount} / {files.length} completed
-                {errorCount > 0 && ` • ${errorCount} failed`}
-              </Typography>
-            </Box>
-          </Box>
-          <IconButton
-            size="small"
-            aria-label={expanded ? "Collapse upload list" : "Expand upload list"}
-            sx={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+    <Portal>
+      <div className="fixed right-6 bottom-6 z-[1300] flex w-[360px] max-w-[calc(100vw-48px)] flex-col items-end">
+        <div className="w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#1e1e22] text-[#f4f4f5] shadow-2xl transition-all duration-300">
+          {/* Header */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setExpanded((prev) => !prev)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setExpanded((prev) => !prev);
+              }
+            }}
+            className="flex cursor-pointer items-center justify-between bg-white/[0.02] p-4 transition hover:bg-white/[0.05]"
           >
-            <KeyboardArrowUpIcon />
-          </IconButton>
-        </Box>
+            <div className="flex items-center gap-3.5">
+              <CircularProgressWithLabel value={totalProgress} />
+              <div>
+                <p className="text-sm font-semibold text-[#f4f4f5]">
+                  {uploadingCount > 0
+                    ? "Uploading files..."
+                    : errorCount > 0
+                      ? "Upload Failed"
+                      : "Upload Complete"}
+                </p>
+                <p className="text-xs text-[#a1a1aa]">
+                  {completedCount} / {files.length} completed
+                  {errorCount > 0 && ` • ${errorCount} failed`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label={
+                expanded ? "Collapse upload list" : "Expand upload list"
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                setExpanded((prev) => !prev);
+              }}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-[#f4f4f5]"
+            >
+              <ChevronUp
+                className={cn(
+                  "h-4 w-4 transition-transform duration-200",
+                  expanded ? "rotate-180" : "rotate-0"
+                )}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
 
-        {/* Expanded List */}
-        <Collapse in={expanded}>
-          <Box sx={{ maxHeight: 300, overflowY: 'auto', p: 2, pt: 0 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 2 }}>
-              {files.map((file) => (
-                <Box key={file.id} sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                  <Box 
-                    sx={{ 
-                      p: 1, 
-                      borderRadius: 1.5, 
-                      bgcolor: 'rgba(255,255,255,0.05)',
-                      color: maggaColors.archiveGold
-                    }}
-                  >
-                    <InsertDriveFileIcon fontSize="small" color="inherit" />
-                  </Box>
-                  
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="body2" noWrap sx={{ fontSize: '0.85rem' }}>
-                        {file.name}
-                      </Typography>
-                      {file.status === 'completed' ? (
-                        <CheckCircleIcon sx={{ fontSize: 16, color: '#4ade80' }} />
-                      ) : file.status === 'error' ? (
-                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                          <Tooltip title={file.error || "เกิดข้อผิดพลาดในการอัปโหลด"} arrow>
-                            <ErrorIcon sx={{ fontSize: 16, color: '#ef4444', cursor: 'pointer' }} />
-                          </Tooltip>
-                          {onRetry && (
-                            <IconButton 
-                              size="small" 
-                              aria-label={`Retry upload for ${file.name}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onRetry(file.id);
-                              }}
-                              sx={{ p: 0, color: maggaColors.archiveGold }}
+          {/* Expanded File List */}
+          {expanded && (
+            <div className="max-h-[300px] overflow-y-auto px-4 pb-4">
+              <div className="mt-3 flex flex-col gap-3">
+                {files.map((file) => (
+                  <div key={file.id} className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.05] text-[#d97706]">
+                      <FileText className="h-4 w-4" aria-hidden="true" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="truncate text-[0.85rem] text-[#f4f4f5]">
+                          {file.name}
+                        </span>
+                        {file.status === "completed" ? (
+                          <CheckCircle2
+                            className="h-4 w-4 shrink-0 text-[#10b981]"
+                            aria-hidden="true"
+                          />
+                        ) : file.status === "error" ? (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <Tooltip
+                              title={
+                                file.error || "เกิดข้อผิดพลาดในการอัปโหลด"
+                              }
                             >
-                              <RefreshIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          )}
-                        </Box>
-                      ) : (
-                        <Typography variant="caption" sx={{
-                          color: "text.secondary"
-                        }}>
-                          {Math.round(file.progress)}%
-                        </Typography>
-                      )}
-                    </Box>
-                    <LinearProgress 
-                      variant="determinate" 
-                      value={file.progress} 
-                      sx={{ 
-                        height: 4,
-                        borderRadius: 1,
-                        bgcolor: 'rgba(255,255,255,0.1)',
-                        '& .MuiLinearProgress-bar': {
-                          bgcolor: file.status === 'error' ? '#ef4444' : 
-                                   file.status === 'completed' ? '#4ade80' : maggaColors.archiveGold,
-                        }
-                      }}
-                    />
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          </Box>
-        </Collapse>
-      </Paper>
-    </Box>
+                              <AlertCircle
+                                className="h-4 w-4 text-[#ef4444]"
+                                aria-hidden="true"
+                              />
+                            </Tooltip>
+                            {onRetry && (
+                              <button
+                                type="button"
+                                aria-label={`Retry upload for ${file.name}`}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  onRetry(file.id);
+                                }}
+                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[#d97706] transition hover:bg-[#d97706]/15"
+                              >
+                                <RefreshCw
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="shrink-0 text-xs text-[#a1a1aa] tabular-nums">
+                            {Math.round(file.progress)}%
+                          </span>
+                        )}
+                      </div>
+
+                      <ProgressBar
+                        value={file.progress}
+                        className="h-1"
+                        barClassName={cn(
+                          file.status === "error"
+                            ? "bg-[#ef4444]"
+                            : file.status === "completed"
+                              ? "bg-[#10b981]"
+                              : "bg-[#d97706]"
+                        )}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </Portal>
   );
 }
 
-function CircularProgressWithLabel(props: { value: number }) {
+function CircularProgressWithLabel({ value }: { value: number }) {
+  const clamped = Math.max(0, Math.min(100, value));
+  const radius = 13;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
   return (
-    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-      <CircularProgress variant="determinate" {...props} size={32} thickness={5} sx={{ color: maggaColors.archiveGold }} />
-      <Box
-        sx={{
-          top: 0,
-          left: 0,
-          bottom: 0,
-          right: 0,
-          position: 'absolute',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+    <div className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center">
+      <svg
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
+        className="-rotate-90"
+        aria-hidden="true"
       >
-        <CloudUploadIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-      </Box>
-    </Box>
+        <circle
+          cx="16"
+          cy="16"
+          r={radius}
+          fill="none"
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth="3"
+        />
+        <circle
+          cx="16"
+          cy="16"
+          r={radius}
+          fill="none"
+          stroke="#d97706"
+          strokeWidth="3"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          className="transition-[stroke-dashoffset] duration-300 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <CloudUpload className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
+      </div>
+    </div>
   );
 }
-
-

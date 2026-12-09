@@ -1,96 +1,201 @@
-import { Box, Container, Grid, Skeleton, Stack } from "@mui/material";
-import { maggaColors, maggaRadii, maggaLayout } from "@/lib/design-tokens";
+import { Skeleton } from "@/app/components/ui/primitives";
 import MangaGridSkeleton from "@/app/components/features/manga/MangaGridSkeleton";
 
-export function SkeletonLine({ width = "100%", height = 20 }: { width?: number | string; height?: number | string }) {
-  return <Skeleton variant="rectangular" width={width} height={height} sx={{ maxWidth: "100%", borderRadius: "4px", bgcolor: maggaColors.border }} />;
+export function SkeletonLine({
+  width = "100%",
+  height = 20,
+}: {
+  width?: number | string;
+  height?: number | string;
+}) {
+  return (
+    <Skeleton
+      variant="rectangular"
+      width={width}
+      height={height}
+      className="max-w-full rounded"
+    />
+  );
 }
 
-export function HomeSkeleton({ author, resume = true }: { author?: string; resume?: boolean }) {
-  return <Container maxWidth="xl"><Box sx={{ my: 1 }} data-skeleton="home">
-    {author ? <Box sx={{ mb: 3.5 }}>
-      <SkeletonLine width={220} height={24.64} />
-      <Box sx={{ mt: 1.75, p: { xs: 2.5, sm: 3 }, bgcolor: maggaColors.surface, border: `1px solid ${maggaColors.border}`, borderRadius: `${maggaRadii.card}px` }}>
-        <Box sx={{ height: { xs: 44.8, sm: 56 } }}><SkeletonLine width={300} height="100%" /></Box>
-        <Box sx={{ mt: 1 }}><SkeletonLine width={180} height={24} /></Box>
-        <Box sx={{ mt: 2 }}><SkeletonLine width={200} height={36} /></Box>
-      </Box>
-    </Box> : <Box sx={{ mb: 1.5 }}>
-      <SkeletonLine width={200} height={35} />
-      <Box sx={{ height: { xs: 49, sm: 24.5 } }}><Skeleton variant="rectangular" width="100%" height="100%" sx={{ maxWidth: 450 }} /></Box>
-    </Box>}
-    {!author && resume && <Box className="magga-continue-slot" aria-hidden />}
-    <Box sx={{ mb: 3.5, maxWidth: 680, mx: "auto", height: { xs: 62, sm: 66 } }}><Skeleton variant="rectangular" width="100%" height="100%" sx={{ borderRadius: "12px" }} /></Box>
-    <MangaGridSkeleton />
-  </Box></Container>;
+export function HomeSkeleton({
+  author,
+  resume = true,
+}: {
+  author?: string;
+  resume?: boolean;
+}) {
+  return (
+    <div className="mx-auto max-w-[1536px] px-4 sm:px-6">
+      <div className="my-2" data-skeleton="home">
+        {author ? (
+          <div className="mb-7">
+            <SkeletonLine width={220} height={24.64} />
+            <div className="mt-3.5 rounded-[10px] border border-white/[0.08] bg-[#1e1e22] p-5 sm:p-6">
+              <div className="h-[44.8px] sm:h-[56px]">
+                <SkeletonLine width={300} height="100%" />
+              </div>
+              <div className="mt-2">
+                <SkeletonLine width={180} height={24} />
+              </div>
+              <div className="mt-4">
+                <SkeletonLine width={200} height={36} />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3">
+            <SkeletonLine width={200} height={35} />
+            <div className="mt-1 h-[49px] sm:h-[24.5px]">
+              <Skeleton variant="rectangular" width="100%" height="100%" className="max-w-[450px]" />
+            </div>
+          </div>
+        )}
+        {!author && resume && <div className="magga-continue-slot" aria-hidden="true" />}
+        <div className="mx-auto mb-7 h-[62px] max-w-[680px] sm:h-[66px]">
+          <Skeleton variant="rectangular" width="100%" height="100%" className="rounded-xl" />
+        </div>
+        <MangaGridSkeleton />
+      </div>
+    </div>
+  );
 }
 
 export function TaxonomySkeleton({ category = false }: { category?: boolean }) {
-  return <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 3.5 } }} data-skeleton="taxonomy">
-    <Box sx={{ mb: 2 }}><SkeletonLine width={260} height={24.64} /></Box>
-    <Box sx={{ mb: 3.5, p: { xs: 2.5, sm: 3 }, bgcolor: maggaColors.surface, border: `1px solid ${maggaColors.border}`, borderRadius: "14px" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-        <Box sx={{ height: { xs: 44.8, sm: 56 }, width: 280, maxWidth: "100%" }}><Skeleton variant="rectangular" width="100%" height="100%" /></Box><SkeletonLine width={164} height={32} />
-      </Box>
-      <Box sx={{ mt: 1 }}><SkeletonLine width={280} height={24.64} /></Box>
-      <Box sx={{ mt: 0.5, height: { xs: category ? 49 : 24.5, sm: 24.5 } }}><Skeleton variant="rectangular" width="100%" height="100%" sx={{ maxWidth: 400 }} /></Box>
-    </Box>
-    <MangaGridSkeleton count={10} taxonomy />
-  </Container>;
+  return (
+    <div className="mx-auto max-w-[1536px] px-4 py-5 sm:px-6 md:py-7" data-skeleton="taxonomy">
+      <div className="mb-4">
+        <SkeletonLine width={260} height={24.64} />
+      </div>
+      <div className="mb-7 rounded-[14px] border border-white/[0.08] bg-[#1e1e22] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="h-[44.8px] w-[280px] max-w-full sm:h-[56px]">
+            <Skeleton variant="rectangular" width="100%" height="100%" />
+          </div>
+          <SkeletonLine width={164} height={32} />
+        </div>
+        <div className="mt-2">
+          <SkeletonLine width={280} height={24.64} />
+        </div>
+        <div className={`mt-1 ${category ? "h-[49px] sm:h-[24.5px]" : "h-[24.5px]"}`}>
+          <Skeleton variant="rectangular" width="100%" height="100%" className="max-w-[400px]" />
+        </div>
+      </div>
+      <MangaGridSkeleton count={10} taxonomy />
+    </div>
+  );
 }
 
 export function AccountSkeleton({ profile = false }: { profile?: boolean }) {
   if (profile) return <ProfileSkeleton />;
-  return <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }} data-skeleton={profile ? "profile" : "settings"}>
-    <Box sx={{ mb: 3 }}><SkeletonLine width={240} height={24} /></Box>
-    <Box sx={{ display: "flex", alignItems: "center", gap: 2.5, mb: 4, pb: 3, borderBottom: `1px solid ${maggaColors.border}` }}>
-      <Skeleton variant="circular" width={profile ? 80 : 60} height={profile ? 80 : 60} sx={{ flexShrink: 0 }} />
-      <Box sx={{ flex: 1, minWidth: 0 }}><SkeletonLine width={230} height={59.5} /><Box sx={{ mt: 0.5 }}><SkeletonLine width={450} height={40} /></Box></Box>
-    </Box>
-    {(profile ? [2] : [5, 1, 2]).map((count, section) => <Box key={section} sx={{ mb: 3 }}>
-      <Box sx={{ mb: 1.5 }}><SkeletonLine width={160} height={20} /></Box>
-      <Stack spacing={1.25}>{Array.from({ length: count }, (_, i) => <Box key={i} sx={{ p: 2, display: "flex", alignItems: "center", gap: 2, bgcolor: maggaColors.surface, border: `1px solid ${maggaColors.border}`, borderRadius: "12px", minHeight: 74 }}>
-        <Skeleton variant="circular" width={40} height={40} sx={{ flexShrink: 0 }} /><Box sx={{ flex: 1, minWidth: 0 }}><SkeletonLine width={100} height={16} /><Box sx={{ mt: 0.5 }}><SkeletonLine width="65%" height={24} /></Box></Box>
-      </Box>)}</Stack>
-    </Box>)}
-  </Container>;
+  return (
+    <div className="mx-auto max-w-[900px] px-4 py-6 sm:px-6 md:py-10" data-skeleton="settings">
+      <div className="mb-6">
+        <SkeletonLine width={240} height={24} />
+      </div>
+      <div className="mb-8 flex items-center gap-5 border-b border-white/[0.08] pb-6">
+        <Skeleton variant="circular" width={60} height={60} className="shrink-0" />
+        <div className="min-w-0 flex-1">
+          <SkeletonLine width={230} height={59.5} />
+          <div className="mt-1">
+            <SkeletonLine width={450} height={40} />
+          </div>
+        </div>
+      </div>
+      {[5, 1, 2].map((count, section) => (
+        <div key={section} className="mb-6">
+          <div className="mb-3">
+            <SkeletonLine width={160} height={20} />
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {Array.from({ length: count }, (_, i) => (
+              <div
+                key={i}
+                className="flex min-h-[74px] items-center gap-4 rounded-xl border border-white/[0.08] bg-[#1e1e22] p-4"
+              >
+                <Skeleton variant="circular" width={40} height={40} className="shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonLine width={100} height={16} />
+                  <div className="mt-1">
+                    <SkeletonLine width="65%" height={24} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function ReaderHeroSkeleton() {
-  return <Box sx={{ position: "relative", overflow: "hidden" }} data-skeleton="reader-hero">
-    <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: maggaLayout.readerHero.columns, gridTemplateRows: maggaLayout.readerHero.rows, columnGap: maggaLayout.readerHero.columnGap, rowGap: maggaLayout.readerHero.rowGap, alignItems: "start" }}>
-        <Box sx={{ gridRow: { md: "1 / span 2" } }}>
-          <Box sx={{ width: "100%", maxWidth: 256, aspectRatio: "3/4", borderRadius: `${maggaRadii.card}px`, overflow: "hidden", bgcolor: maggaColors.surface }}><Skeleton variant="rectangular" width="100%" height="100%" /></Box>
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Box sx={{ height: { xs: 75.6, sm: 100.8, md: 78.4 }, mb: 1 }}><Skeleton variant="rectangular" width="90%" height="100%" /></Box>
-          <Box sx={{ mb: 0.5 }}><SkeletonLine width="65%" height={20} /></Box>
-          <SkeletonLine width={110} height={18} />
-          <SkeletonLine width={190} height={24} />
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", my: 1 }}><SkeletonLine width={128} height={44} /><SkeletonLine width={44} height={44} /></Box>
-        </Box>
-        <Box sx={{ gridColumn: { xs: "1 / -1", md: "2" }, minWidth: 0 }}>
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.25 }}>{[50, 55, 60, 55, 50].map((width, index) => <SkeletonLine key={index} width={width} height={32} />)}</Box>
-          <SkeletonLine width={120} height={20} />
-          <Box sx={{ display: "flex", gap: 1, mt: 1 }}>{[92, 108, 80].map(width => <SkeletonLine key={width} width={width} height={44} />)}</Box>
-        </Box>
-      </Box>
-    </Container>
-  </Box>;
+  return (
+    <div className="relative overflow-hidden" data-skeleton="reader-hero">
+      <div className="mx-auto max-w-[1200px] px-4 py-4 sm:px-6 md:py-8">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-4 gap-y-4 md:grid-cols-[256px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3">
+          <div className="md:row-span-2">
+            <div className="aspect-[3/4] w-full max-w-[256px] overflow-hidden rounded-[10px] bg-[#1e1e22]">
+              <Skeleton variant="rectangular" width="100%" height="100%" />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-2 h-[75.6px] sm:h-[100.8px] md:h-[78.4px]">
+              <Skeleton variant="rectangular" width="90%" height="100%" />
+            </div>
+            <div className="mb-1">
+              <SkeletonLine width="65%" height={20} />
+            </div>
+            <SkeletonLine width={110} height={18} />
+            <SkeletonLine width={190} height={24} />
+            <div className="my-2 flex flex-wrap gap-2">
+              <SkeletonLine width={128} height={44} />
+              <SkeletonLine width={44} height={44} />
+            </div>
+          </div>
+          <div className="col-span-full min-w-0 md:col-start-2">
+            <div className="mb-2.5 flex flex-wrap gap-2">
+              {[50, 55, 60, 55, 50].map((width, index) => (
+                <SkeletonLine key={index} width={width} height={32} />
+              ))}
+            </div>
+            <SkeletonLine width={120} height={20} />
+            <div className="mt-2 flex gap-2">
+              {[92, 108, 80].map((width) => (
+                <SkeletonLine key={width} width={width} height={44} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function ProfileSkeleton() {
-  return <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }} data-skeleton="profile">
-    <Box sx={{ mb: 3 }}><SkeletonLine width={240} height={24} /></Box>
-    <Box sx={{ mb: 3, borderRadius: "14px", border: `1px solid ${maggaColors.border}`, bgcolor: maggaColors.surface, overflow: "hidden" }}>
-      <Box sx={{ px: { xs: 2.5, sm: 3.5 }, pt: { xs: 2.8, sm: 3.5 }, pb: { xs: 2.4, sm: 3 } }}>
-        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2.5, alignItems: { xs: "flex-start", sm: "center" } }}>
-          <Skeleton variant="circular" width={104} height={104} sx={{ flexShrink: 0 }} />
-          <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}><SkeletonLine width={230} height={59.5} /><Box sx={{ mt: 0.75 }}><SkeletonLine width={400} height={25} /></Box><Box sx={{ mt: 2, display: "flex", gap: 1, flexWrap: "wrap" }}><SkeletonLine width={140} height={34} /><SkeletonLine width={180} height={34} /></Box></Box>
-        </Box>
-      </Box>
-    </Box>
-    <SkeletonLine width={380} height={20} />
-  </Container>;
+  return (
+    <div className="mx-auto max-w-[900px] px-4 py-6 sm:px-6 md:py-10" data-skeleton="profile">
+      <div className="mb-6">
+        <SkeletonLine width={240} height={24} />
+      </div>
+      <div className="mb-6 overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#1e1e22]">
+        <div className="px-5 pt-7 pb-6 sm:px-7 sm:pt-7 sm:pb-6">
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            <Skeleton variant="circular" width={104} height={104} className="shrink-0" />
+            <div className="w-full min-w-0 flex-1">
+              <SkeletonLine width={230} height={59.5} />
+              <div className="mt-1.5">
+                <SkeletonLine width={400} height={25} />
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <SkeletonLine width={140} height={34} />
+                <SkeletonLine width={180} height={34} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <SkeletonLine width={380} height={20} />
+    </div>
+  );
 }

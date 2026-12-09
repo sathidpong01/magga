@@ -56,7 +56,8 @@ All frontend pages, components, and modifications MUST strictly comply with Magg
 
 5. **Layout Shift (CLS) Prevention**:
    - Always specify fixed dimensions or `minHeight` on dynamic content containers (e.g. title/author boxes, search bars).
-   - Always wrap floating/fixed widgets (e.g. Cookie Consent) in MUI's `<Portal>` to isolate them from document layout flow.
+   - Always wrap floating/fixed widgets (e.g. Cookie Consent) in `<Portal>` (`@/app/components/ui/primitives`) to isolate them from document layout flow.
+   - Keep `components/liquid-glass/` files unmodified verbatim; customize Liquid Glass controls via props/classes or wrappers in `app/components/ui/primitives/`.
    - Skeletons must precisely match the rendered component's dimensions.
 
 <!-- BEGIN:nextjs-agent-rules -->

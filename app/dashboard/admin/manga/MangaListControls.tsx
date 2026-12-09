@@ -1,21 +1,20 @@
 "use client";
+
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  Box,
-  Button,
-  Chip,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
 import type { AdminPageQuery } from "@/lib/admin-pagination";
 import {
   mangaSorts,
   mangaStatuses,
 } from "@/app/components/dashboard/manga-list-layout";
-import { maggaColors } from "@/lib/design-tokens";
+import {
+  dashboardGhostButtonClass,
+  dashboardSecondaryButtonClass,
+  dashboardSelectClass,
+  dashboardTextFieldClass,
+} from "@/app/components/dashboard/system";
+import { Chip, MaggaGlassButton } from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 
 export default function MangaListControls({
   query,
@@ -36,7 +35,9 @@ export default function MangaListControls({
   const [search, setSearch] = useState(query.search);
   const [transitioning, startTransition] = useTransition();
   const pending = loading || transitioning;
+
   useEffect(() => setSearch(query.search), [query.search]);
+
   function navigate(changes: Record<string, string>) {
     const next = new URLSearchParams(params.toString());
     for (const [key, value] of Object.entries(changes)) {
@@ -46,162 +47,173 @@ export default function MangaListControls({
     // Each new result set starts at the list heading. Edit/return scroll memory is separate.
     startTransition(() => router.push(`${pathname}?${next}`, { scroll: true }));
   }
-  const fieldSx = { minWidth: 0, "& .MuiInputBase-root": { minHeight: 44 } };
-  if (pagination)
+
+  if (pagination) {
     return (
-      <Stack
-        component="nav"
+      <nav
         aria-label="การแบ่งหน้ามังงะ"
-        direction="row"
-        useFlexGap
-        spacing={1}
-        sx={{
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 56,
-        }}
         aria-busy={pending}
+        className="flex min-h-[56px] flex-wrap items-center justify-between gap-2"
       >
-        <TextField
-          select
-          size="small"
-          label="รายการต่อหน้า"
-          value={query.limit}
-          disabled={pending}
-          sx={{ ...fieldSx, width: 130 }}
-          onChange={(event) =>
-            navigate({ limit: event.target.value, page: "1" })
-          }
-        >
-          {[20, 50].map((limit) => (
-            <MenuItem key={limit} value={limit}>
-              {limit}
-            </MenuItem>
-          ))}
-        </TextField>
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-          <Button
+        <div className="w-[140px]">
+          <label
+            htmlFor="manga-page-limit"
+            className="mb-1 block text-xs text-[#a1a1aa]"
+          >
+            รายการต่อหน้า
+          </label>
+          <select
+            id="manga-page-limit"
+            value={query.limit}
+            disabled={pending}
+            onChange={(event) =>
+              navigate({ limit: event.target.value, page: "1" })
+            }
+            className={cn(dashboardSelectClass, "min-h-[44px]")}
+          >
+            {[20, 50].map((limit) => (
+              <option key={limit} value={limit}>
+                {limit}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
             disabled={pending || query.page <= 1}
             onClick={() => navigate({ page: String(query.page - 1) })}
-            sx={{ minHeight: 44 }}
+            className={cn(dashboardSecondaryButtonClass, "min-h-[44px]")}
           >
             ก่อนหน้า
-          </Button>
-          <Typography sx={{ fontVariantNumeric: "tabular-nums" }}>
+          </button>
+          <span className="px-2 text-sm text-[#f4f4f5] tabular-nums">
             หน้า {query.page}
-          </Typography>
-          <Button
+          </span>
+          <button
+            type="button"
             disabled={pending || !hasMore}
             onClick={() => navigate({ page: String(query.page + 1) })}
-            sx={{ minHeight: 44 }}
+            className={cn(dashboardSecondaryButtonClass, "min-h-[44px]")}
           >
             ถัดไป
-          </Button>
-        </Stack>
-      </Stack>
+          </button>
+        </div>
+      </nav>
     );
+  }
+
   return (
-    <Box data-admin-list-ready={loading ? undefined : true} aria-busy={pending}>
-      <Box
-        component="form"
+    <div
+      data-admin-list-ready={loading ? undefined : true}
+      aria-busy={pending}
+    >
+      <form
         onSubmit={(event) => {
           event.preventDefault();
           navigate({ search, page: "1" });
         }}
-        sx={{ display: "flex", gap: 1 }}
+        className="flex items-end gap-2"
       >
-        <TextField
-          label="ค้นหาชื่อเรื่องหรือผู้แต่ง"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          size="small"
-          fullWidth
-          sx={fieldSx}
-          slotProps={{ htmlInput: { maxLength: 120 } }}
-          disabled={pending}
-        />
-        <Button
+        <div className="min-w-0 flex-1">
+          <label
+            htmlFor="manga-list-search"
+            className="mb-1 block text-xs text-[#a1a1aa]"
+          >
+            ค้นหาชื่อเรื่องหรือผู้แต่ง
+          </label>
+          <input
+            id="manga-list-search"
+            type="text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            maxLength={120}
+            disabled={pending}
+            placeholder="ค้นหาชื่อเรื่องหรือผู้แต่ง"
+            className={cn(dashboardTextFieldClass, "min-h-[44px]")}
+          />
+        </div>
+        <MaggaGlassButton
           type="submit"
-          variant="outlined"
+          tone="neutral"
+          size="md"
           disabled={pending}
-          sx={{ minWidth: 64, minHeight: 44 }}
+          className="min-h-[44px] min-w-[72px] rounded-[10px]"
         >
           ค้นหา
-        </Button>
-      </Box>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-          gap: 1,
-          mt: 1.5,
-          maxWidth: { sm: 440 },
-        }}
-      >
-        <TextField
-          select
-          label="สถานะ"
-          size="small"
-          value={
-            mangaStatuses.some((item) => item.value === query.status)
-              ? query.status
-              : ""
-          }
-          disabled={pending}
-          sx={fieldSx}
-          slotProps={{
-            inputLabel: { shrink: true },
-            select: { displayEmpty: true },
-          }}
-          onChange={(event) =>
-            navigate({ status: event.target.value, page: "1" })
-          }
-        >
-          {mangaStatuses.map((item) => (
-            <MenuItem key={item.value} value={item.value}>
-              {item.label}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          label="เรียงตาม"
-          size="small"
-          value={
-            mangaSorts.some((item) => item.value === query.sort)
-              ? query.sort
-              : ""
-          }
-          disabled={pending}
-          sx={fieldSx}
-          slotProps={{
-            inputLabel: { shrink: true },
-            select: { displayEmpty: true },
-          }}
-          onChange={(event) =>
-            navigate({ sort: event.target.value, page: "1" })
-          }
-        >
-          {mangaSorts.map((item) => (
-            <MenuItem key={item.value} value={item.value}>
-              {item.label}
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
+        </MaggaGlassButton>
+      </form>
+
+      <div className="mt-3 grid max-w-full grid-cols-2 gap-2 sm:max-w-[440px]">
+        <div className="min-w-0">
+          <label
+            htmlFor="manga-list-status"
+            className="mb-1 block text-xs text-[#a1a1aa]"
+          >
+            สถานะ
+          </label>
+          <select
+            id="manga-list-status"
+            value={
+              mangaStatuses.some((item) => item.value === query.status)
+                ? query.status
+                : ""
+            }
+            disabled={pending}
+            onChange={(event) =>
+              navigate({ status: event.target.value, page: "1" })
+            }
+            className={cn(dashboardSelectClass, "min-h-[44px]")}
+          >
+            {mangaStatuses.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="min-w-0">
+          <label
+            htmlFor="manga-list-sort"
+            className="mb-1 block text-xs text-[#a1a1aa]"
+          >
+            เรียงตาม
+          </label>
+          <select
+            id="manga-list-sort"
+            value={
+              mangaSorts.some((item) => item.value === query.sort)
+                ? query.sort
+                : ""
+            }
+            disabled={pending}
+            onChange={(event) =>
+              navigate({ sort: event.target.value, page: "1" })
+            }
+            className={cn(dashboardSelectClass, "min-h-[44px]")}
+          >
+            {mangaSorts.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {(query.search || query.status || query.sort) && (
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ flexWrap: "wrap", alignItems: "center", mt: 1 }}
-        >
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {query.search && (
-            <Chip label={`ค้นหา: ${query.search}`} sx={{ maxWidth: "100%" }} />
+            <Chip
+              label={`ค้นหา: ${query.search}`}
+              className="max-w-full truncate"
+            />
           )}
           {query.status && (
             <Chip
+              tone="gold"
               label={
                 mangaStatuses.find((item) => item.value === query.status)
                   ?.label ?? query.status
@@ -213,31 +225,28 @@ export default function MangaListControls({
               label={`เรียง: ${mangaSorts.find((item) => item.value === query.sort)?.label ?? query.sort}`}
             />
           )}
-          <Button
+          <button
+            type="button"
             disabled={pending}
             onClick={() => {
               setSearch("");
               navigate({ search: "", status: "", sort: "", page: "1" });
             }}
-            sx={{ minHeight: 44 }}
+            className={cn(dashboardGhostButtonClass, "min-h-[44px] text-xs")}
           >
             ล้างตัวกรอง
-          </Button>
-        </Stack>
+          </button>
+        </div>
       )}
-      <Typography
+
+      <p
         role="status"
-        sx={{
-          color: maggaColors.textSecondary,
-          fontSize: "0.875rem",
-          minHeight: 28,
-          mt: 1,
-        }}
+        className="mt-2 min-h-[28px] text-sm text-[#a1a1aa]"
       >
         {pending
           ? "กำลังโหลดรายการ…"
           : `${count} รายการในหน้านี้ · หน้า ${query.page}`}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   );
 }

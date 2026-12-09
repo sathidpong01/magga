@@ -1,20 +1,22 @@
 "use client";
 
+import {
+  BookOpen,
+  ClipboardList,
+  FolderKanban,
+  Home,
+  Inbox,
+  LayoutDashboard,
+  Megaphone,
+  MessageSquare,
+  PlusSquare,
+  UserPen,
+  Users,
+} from "lucide-react";
 import CollapsibleSidebar, {
   SidebarItem,
 } from "@/app/components/layout/CollapsibleSidebar";
-import { useSession } from "@/lib/auth-client";
-import { isAdminRole, isUserBanned } from "@/lib/auth-client";
-import AddBoxIcon from "@mui/icons-material/AddBox";
-import ListAltIcon from "@mui/icons-material/ListAlt";
-import HomeIcon from "@mui/icons-material/Home";
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import InboxIcon from "@mui/icons-material/Inbox";
-import CommentIcon from "@mui/icons-material/Comment";
-import CampaignIcon from "@mui/icons-material/Campaign";
-import CategoryIcon from "@mui/icons-material/Category";
-import PersonIcon from "@mui/icons-material/Person";
-import PeopleIcon from "@mui/icons-material/People";
+import { isAdminRole, isUserBanned, useSession } from "@/lib/auth-client";
 
 export default function UnifiedDashboardSidebar() {
   const { data: session } = useSession();
@@ -32,13 +34,13 @@ export default function UnifiedDashboardSidebar() {
                 {
                   text: "ฝากลงมังงะ",
                   href: "/dashboard/submit",
-                  icon: <AddBoxIcon />,
+                  icon: <PlusSquare className="h-5 w-5" />,
                 },
               ]),
           {
             text: "รายการของฉัน",
             href: "/dashboard/submissions",
-            icon: <ListAltIcon />,
+            icon: <ClipboardList className="h-5 w-5" />,
           },
         ]
       : []),
@@ -49,54 +51,58 @@ export default function UnifiedDashboardSidebar() {
           {
             text: "ภาพรวม",
             href: "/dashboard/admin",
-            icon: <DashboardIcon />,
+            icon: <LayoutDashboard className="h-5 w-5" />,
           },
           {
             text: "จัดการมังงะ",
             href: "/dashboard/admin/manga",
-            icon: <CategoryIcon />,
+            icon: <BookOpen className="h-5 w-5" />,
           },
           {
             text: "ข้อเสนอ MCP",
             href: "/dashboard/admin/mcp-drafts",
-            icon: <ListAltIcon />,
+            icon: <ClipboardList className="h-5 w-5" />,
           },
           {
             text: "การฝากลง",
             href: "/dashboard/admin/submissions",
-            icon: <InboxIcon />,
+            icon: <Inbox className="h-5 w-5" />,
           },
           {
             text: "คอมเมนต์",
             href: "/dashboard/admin/comments",
-            icon: <CommentIcon />,
+            icon: <MessageSquare className="h-5 w-5" />,
           },
           {
             text: "โฆษณา",
             href: "/dashboard/admin/advertisements",
-            icon: <CampaignIcon />,
+            icon: <Megaphone className="h-5 w-5" />,
           },
           {
             text: "หมวดหมู่",
             href: "/dashboard/admin/metadata",
-            icon: <CategoryIcon />,
+            icon: <FolderKanban className="h-5 w-5" />,
           },
           {
             text: "ผู้แต่ง",
             href: "/dashboard/admin/authors",
-            icon: <PersonIcon />,
+            icon: <UserPen className="h-5 w-5" />,
           },
           {
             text: "ผู้ใช้",
             href: "/dashboard/admin/users",
-            icon: <PeopleIcon />,
+            icon: <Users className="h-5 w-5" />,
           },
         ]
       : []),
   ];
 
   const bottomItems: SidebarItem[] = [
-    { text: "กลับหน้าหลัก", href: "/", icon: <HomeIcon /> },
+    {
+      text: "กลับหน้าหลัก",
+      href: "/",
+      icon: <Home className="h-5 w-5" />,
+    },
   ];
 
   const title = isAdmin ? "MAGGA Admin" : "MAGGA Workspace";

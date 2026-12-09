@@ -1,10 +1,9 @@
 "use client";
 
 import { memo } from "react";
-import { Card, Typography, Box, Chip } from "@mui/material";
 import Image from "next/image";
 import Link from "next/link";
-import { maggaColors, maggaShadows, maggaTypography } from "@/lib/design-tokens";
+import { maggaTypography } from "@/lib/design-tokens";
 
 // Minimal interface for MangaCard - only fields we actually use
 export interface MangaWithDetails {
@@ -27,60 +26,20 @@ interface MangaCardProps {
 
 const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        transition: "transform 0.2s ease",
-        "&:hover": {
-          transform: "translateY(-3px)",
-          "& .manga-cover-wrap": {
-            borderColor: maggaColors.archiveGoldBorder,
-            boxShadow: maggaShadows.cardAmberHoverLift,
-            "& .manga-cover-img": {
-              transform: "scale(1.03)",
-            },
-          },
-          "& .manga-title-text": {
-            color: "#ffffff",
-            textDecoration: "underline",
-            textUnderlineOffset: "3px",
-          },
-        },
-      }}
-    >
+    <div className="group flex h-full flex-col transition-transform duration-200 ease-out hover:-translate-y-[3px]">
       {/* Cover Container (Tailspace 3:4 Aspect Ratio) */}
       <Link
         href={`/${manga.slug}`}
         prefetch={false}
-        style={{ display: "block", textDecoration: "none" }}
+        className="block no-underline"
       >
-        <Box
-          className="manga-cover-wrap"
-          sx={{
-            aspectRatio: "3/4",
-            position: "relative",
-            borderRadius: "10px",
-            overflow: "hidden",
-            bgcolor: maggaColors.surface,
-            border: "1px solid",
-            borderColor: maggaColors.border,
-            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.3)",
-            transition: "border-color 0.25s ease, box-shadow 0.25s ease",
-            cursor: "pointer",
-          }}
-        >
+        <div className="manga-cover-wrap relative aspect-[3/4] cursor-pointer overflow-hidden rounded-[10px] border border-white/[0.08] bg-[#1e1e22] shadow-[0_4px_12px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow] duration-[250ms] ease-out group-hover:border-[#d97706]/35 group-hover:shadow-[0_8px_24px_-4px_rgba(0,0,0,0.5),0_0_0_1px_rgba(217,119,6,0.35)]">
           <Image
-            className="manga-cover-img"
+            className="manga-cover-img object-cover transition-transform duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)] group-hover:scale-[1.03]"
             src={manga.coverImage}
             alt={`Cover of ${manga.title}`}
             fill
             sizes={imageSizes ?? "(max-width: 600px) 45vw, (max-width: 960px) 30vw, 20vw"}
-            style={{
-              objectFit: "cover",
-              transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
-            }}
             priority={priority}
             fetchPriority={priority ? "high" : "auto"}
             placeholder="blur"
@@ -88,182 +47,82 @@ const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
           />
 
           {/* Subtle bottom vignette to separate image edge */}
-          <Box
-            sx={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(to top, rgba(18, 18, 22, 0.4) 0%, transparent 40%)",
-              pointerEvents: "none",
-            }}
-          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121216]/40 via-transparent to-transparent" />
 
           {/* Frosted Glass Category Badge (Tailspace Style) */}
           {manga.category && (
-            <Box
-              sx={{
-                position: "absolute",
-                top: 10,
-                right: 10,
-                zIndex: 2,
-              }}
-            >
-              <Chip
-                label={manga.category.name}
-                size="small"
-                sx={{
-                  bgcolor: "rgba(18, 18, 22, 0.85)",
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                  border: "1px solid rgba(255, 255, 255, 0.15)",
-                  color: "#f4f4f5",
-                  fontWeight: 600,
-                  height: 28,
-                  fontSize: "0.8rem",
-                  letterSpacing: "0.03em",
-                  px: 0.5,
-                  borderRadius: "6px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
-                }}
-              />
-            </Box>
+            <div className="absolute top-2.5 right-2.5 z-[2]">
+              <span className="inline-flex h-[28px] items-center rounded-[6px] border border-white/15 bg-[#121216]/85 px-2.5 text-[0.8rem] font-semibold tracking-[0.03em] text-[#f4f4f5] shadow-[0_2px_8px_rgba(0,0,0,0.4)] backdrop-blur-md">
+                {manga.category.name}
+              </span>
+            </div>
           )}
-        </Box>
+        </div>
       </Link>
 
       {/* Metadata Under Cover (Tailspace Anatomy) */}
-      <Box
-        sx={{
-          pt: 1,
-          px: 0.25,
-          pb: 0.5,
-          display: "flex",
-          flexDirection: "column",
-          gap: 0.35,
-        }}
-      >
+      <div className="flex flex-col gap-[3px] px-0.5 pt-2 pb-1">
         {/* Title - Strictly 1 Line */}
         <Link
           href={`/${manga.slug}`}
           prefetch={false}
-          style={{ textDecoration: "none", display: "block" }}
+          className="block no-underline"
         >
-          <Typography
-            className="manga-title-text"
-            variant="body2"
-            component="h2"
-            sx={{
-              fontWeight: 500,
-              minHeight: maggaTypography.cardTitleHeight,
-              color: maggaColors.textPrimary,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              fontSize: "0.92rem",
-              lineHeight: 1.75,
-              transition: "color 0.15s ease",
-            }}
+          <h2
+            className="manga-title-text truncate text-[0.92rem] font-medium leading-[1.75] text-magga-text transition-colors duration-150 ease-out group-hover:text-white group-hover:underline group-hover:underline-offset-[3px]"
+            style={{ minHeight: maggaTypography.cardTitleHeight }}
           >
             {manga.title}
-          </Typography>
+          </h2>
         </Link>
 
         {/* Author Line - 1 Line, Clickable Filter */}
-        <Box sx={{ minHeight: maggaTypography.cardAuthorHeight, display: "flex", alignItems: "center" }}>
+        <div
+          className="flex items-center"
+          style={{ minHeight: maggaTypography.cardAuthorHeight }}
+        >
           {manga.authorName ? (
             <Link
               href={`/?author=${encodeURIComponent(manga.authorName)}`}
               prefetch={false}
-              style={{
-                textDecoration: "none",
-                display: "inline-block",
-                maxWidth: "100%",
-              }}
+              className="inline-block max-w-full no-underline"
             >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: maggaColors.textSecondary,
-                  fontSize: "0.78rem",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  display: "block",
-                  lineHeight: 1.75,
-                  transition: "color 0.15s ease",
-                  "&:hover": {
-                    color: maggaColors.archiveGoldHover,
-                    textDecoration: "underline",
-                  },
-                }}
-              >
+              <span className="block truncate text-[0.78rem] leading-[1.75] text-magga-text-secondary transition-colors duration-150 ease-out hover:text-magga-gold-hover hover:underline">
                 {manga.authorName}
-              </Typography>
+              </span>
             </Link>
           ) : (
-            <Typography
-              variant="caption"
-              sx={{
-                color: maggaColors.textSecondary,
-                fontSize: "0.78rem",
-                fontStyle: "oblique 10deg",
-                lineHeight: 1.75,
-              }}
-            >
+            <span className="text-[0.78rem] italic leading-[1.75] text-magga-text-secondary">
               ไม่ระบุผู้แต่ง
-            </Typography>
+            </span>
           )}
-        </Box>
+        </div>
 
         {/* Stats Row */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 0.75,
-            minHeight: maggaTypography.cardStatsHeight,
-            fontSize: "0.75rem",
-            color: maggaColors.textSecondary,
-            mt: 0.15,
-          }}
+        <div
+          className="mt-[1px] flex items-center gap-1.5 text-[0.75rem] text-magga-text-secondary"
+          style={{ minHeight: maggaTypography.cardStatsHeight }}
         >
           {manga.averageRating > 0 && (
             <>
-              <Box
-                component="span"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.35,
-                  color: maggaColors.textPrimary,
-                  fontWeight: 500,
-                }}
-              >
-                <Box
-                  component="span"
-                  sx={{ color: maggaColors.archiveGold, fontSize: "0.8rem" }}
-                >
-                  ⭐
-                </Box>{" "}
+              <span className="flex items-center gap-1 font-medium text-magga-text">
+                <span className="text-[0.8rem] text-magga-gold">⭐</span>{" "}
                 {manga.averageRating.toFixed(1)}
-              </Box>
-              <Box component="span" sx={{ opacity: 0.4 }}>•</Box>
+              </span>
+              <span className="opacity-40">•</span>
             </>
           )}
-          <Typography
-            variant="caption"
-            sx={{ color: maggaColors.textSecondary, fontSize: "0.75rem" }}
-          >
+          <span className="text-[0.75rem] text-magga-text-secondary">
             {manga.viewCount >= 1000000
               ? `${(manga.viewCount / 1000000).toFixed(1)}M`
               : manga.viewCount >= 1000
               ? `${(manga.viewCount / 1000).toFixed(1)}K`
               : manga.viewCount}{" "}
             Views
-          </Typography>
-        </Box>
-      </Box>
-    </Box>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 };
 

@@ -1,7 +1,9 @@
 "use client";
+
 import { useEffect, useState } from "react";
-import { Button } from "@mui/material";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 import { readingEntries } from "@/lib/reader-storage";
+
 export default function ReaderStartButton({
   mangaId,
   totalPages,
@@ -19,24 +21,31 @@ export default function ReaderStartButton({
     }
   }, [mangaId, totalPages]);
   return (
-    <Button
-      variant="contained"
-      href="#reader-start"
-      onClick={(event) => {
-        event.preventDefault();
-        const target =
-          document.getElementById(`reader-page-${savedPage}`) ||
-          document.getElementById("reader-start");
-        target?.scrollIntoView({
-          block: "start",
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-        });
-      }}
-      sx={{ minHeight: 44, minWidth: `${13 + String(totalPages).length}ch`, whiteSpace: "nowrap", mt: 1, mb: 1 }}
+    <MaggaGlassButton
+      asChild
+      tone="gold"
+      size="md"
+      className="my-2 !h-[44px] rounded-[10px] whitespace-nowrap"
     >
-      {savedPage > 0 ? `อ่านต่อหน้า ${savedPage + 1}` : "เริ่มอ่าน"}
-    </Button>
+      <a
+        href="#reader-start"
+        onClick={(event) => {
+          event.preventDefault();
+          const target =
+            document.getElementById(`reader-page-${savedPage}`) ||
+            document.getElementById("reader-start");
+          target?.scrollIntoView({
+            block: "start",
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+          });
+        }}
+        className="no-underline"
+        style={{ minWidth: `${13 + String(totalPages).length}ch` }}
+      >
+        {savedPage > 0 ? `อ่านต่อหน้า ${savedPage + 1}` : "เริ่มอ่าน"}
+      </a>
+    </MaggaGlassButton>
   );
 }

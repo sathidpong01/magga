@@ -1,18 +1,36 @@
 "use client";
-import { useEffect,useRef,useState } from "react";
-import { useRouter,useSearchParams } from "next/navigation";
-import { Alert,Box,Button,Dialog,DialogActions,DialogContent,DialogTitle,IconButton,Stack,Tab,Tabs,TextField,Typography } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-fetch";
-import { dashboardTokens } from "@/app/components/dashboard/system";
-import { Skeleton } from "@mui/material";
-type Item={ id: string; name: string };
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { cn } from "@/lib/cn";
+import {
+  Alert,
+  MaggaGlassButton,
+  Modal,
+  Skeleton,
+  maggaGhostBtnClass,
+  maggaIconButtonClass,
+  maggaInputClass,
+  maggaLabelClass,
+} from "@/app/components/ui/primitives";
+
+type Item = { id: string; name: string };
+type MetadataTab = "categories" | "tags";
+
+const METADATA_TABS = [
+  { value: "categories" as const, label: "หมวดหมู่" },
+  { value: "tags" as const, label: "แท็ก" },
+];
+
 export default function MetadataManager({
   initialCategories,
   initialTags,
-  initialTab=0,
-  loading=false,
-  loadingCount=20,
+  initialTab = 0,
+  loading = false,
+  loadingCount = 20,
 }: {
   initialCategories: Item[];
   initialTags: Item[];
@@ -20,181 +38,213 @@ export default function MetadataManager({
   loading?: boolean;
   loadingCount?: number;
 }) {
-  const router=useRouter(),
-    params=useSearchParams();
-  const [items,setItems]=useState(
-    initialTab===0? initialCategories:initialTags,
-  ),
-    [adding,setAdding]=useState(false),
-    [removing,setRemoving]=useState<Item|null>(null),
-    [name,setName]=useState(""),
-    [busy,setBusy]=useState(false),
-    [error,setError]=useState("");
-  const lock=useRef(false);
-  const kind=initialTab===0? "categories":"tags";
-  useEffect(
-    () => setItems(initialTab===0? initialCategories:initialTags),
-    [initialCategories,initialTags,initialTab],
+  const router = useRouter();
+  const params = useSearchParams();
+  const [items, setItems] = useState(
+    initialTab === 0 ? initialCategories : initialTags
   );
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<Item | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const kind: MetadataTab = initialTab === 0 ? "categories" : "tags";
+
+  useEffect(
+    () => setItems(initialTab === 0 ? initialCategories : initialTags),
+    [initialCategories, initialTags, initialTab]
+  );
+
+  useEffect(() => {
+    if (adding && !removing) {
+      queueMicrotask(() => inputRef.current?.focus({ preventScroll: true }));
+    }
+  }, [adding, removing]);
+
   async function save(remove?: Item) {
-    if(lock.current||(!remove&&!name.trim())) return;
-    lock.current=true;
+    if (lock.current || (!remove && !name.trim())) return;
+    lock.current = true;
     setBusy(true);
     setError("");
     try {
-      const response=await authFetch(
-        `/api/${kind}${remove? `/${remove.id}`:""}`,
+      const response = await authFetch(
+        `/api/${kind}${remove ? `/${remove.id}` : ""}`,
         {
-          method: remove? "DELETE":"POST",
+          method: remove ? "DELETE" : "POST",
           ...(!remove
             ? {
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name: name.trim() }),
-            }
-            :{}),
-        },
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim() }),
+              }
+            : {}),
+        }
       );
-      if(!response.ok) {
-        const data=await response.json();
-        throw Error(data.error||"บันทึกไม่ได้");
+      if (!response.ok) {
+        const data = await response.json();
+        throw Error(data.error || "บันทึกไม่ได้");
       }
       setAdding(false);
       setRemoving(null);
       setName("");
       router.refresh();
-    } catch(cause) {
-      setError(cause instanceof Error? cause.message:"บันทึกไม่ได้");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "บันทึกไม่ได้");
     } finally {
-      lock.current=false;
+      lock.current = false;
       setBusy(false);
     }
   }
+
   return (
-    <Box data-admin-list-ready={loading? undefined:true} aria-busy={loading}>
-      <Stack
-        direction="row"
-        sx={{
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 1,
-          mb: 2,
-          flexWrap: "wrap",
-        }}
-      >
-        <Tabs
-          value={initialTab}
-          onChange={(_,value) => {
-            const next=new URLSearchParams(params.toString());
-            next.set("tab",value===1? "tags":"categories");
-            next.delete("page");
-            next.delete("search");
-            router.push(`/dashboard/admin/metadata?${next}`,{ scroll: false });
-          }}
-          aria-label="ประเภทเมตาดาต้า"
-        >
-          <Tab label="หมวดหมู่" disabled={loading} />
-          <Tab label="แท็ก" disabled={loading} />
-        </Tabs>
-        <Button
+    <div data-admin-list-ready={loading ? undefined : true} aria-busy={loading}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className={cn(loading && "pointer-events-none opacity-60")}>
+          <GlassTabs<MetadataTab>
+            aria-label="ประเภทเมตาดาต้า"
+            value={kind}
+            highlightClassName="bg-[#d97706]"
+            options={METADATA_TABS}
+            onValueChange={(value) => {
+              if (loading) return;
+              const next = new URLSearchParams(params.toString());
+              next.set("tab", value);
+              next.delete("page");
+              next.delete("search");
+              router.push(`/dashboard/admin/metadata?${next}`, {
+                scroll: false,
+              });
+            }}
+          />
+        </div>
+        <MaggaGlassButton
+          tone="gold"
           disabled={loading}
           onClick={() => {
             setError("");
             setAdding(true);
           }}
+          className="rounded-[10px]"
         >
-          เพิ่ม{initialTab===0? "หมวดหมู่":"แท็ก"}
-        </Button>
-      </Stack>
-      {!loading&&!items.length&&(
-        <Typography sx={{ py: 3 }}>ไม่พบรายการในตัวกรองนี้</Typography>
+          เพิ่ม{initialTab === 0 ? "หมวดหมู่" : "แท็ก"}
+        </MaggaGlassButton>
+      </div>
+
+      {!loading && !items.length && (
+        <p className="py-6 text-sm text-[#a1a1aa]">ไม่พบรายการในตัวกรองนี้</p>
       )}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr",md: "repeat(2,minmax(0,1fr))" },
-          gap: 1,
-        }}
-      >
-        {loading&&Array.from({ length: loadingCount },(_,index) => <Stack key={index} direction="row" sx={{ p: 1,bgcolor: dashboardTokens.surface,borderRadius: 1,gap: 1,alignItems: "center",minHeight: 60 }}><Skeleton width="70%" height={24} sx={{ flex: 1 }} /><Skeleton variant="rounded" width={44} height={44} /></Stack>)}
+
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {loading &&
+          Array.from({ length: loadingCount }, (_, index) => (
+            <div
+              key={index}
+              className="flex min-h-[60px] items-center gap-2 rounded-lg border border-white/[0.06] bg-[#1e1e22] p-2.5"
+            >
+              <Skeleton
+                variant="rounded"
+                width="70%"
+                height={24}
+                className="flex-1"
+              />
+              <Skeleton variant="rounded" width={44} height={44} />
+            </div>
+          ))}
         {items.map((item) => (
-          <Stack
+          <div
             key={item.id}
-            direction="row"
-            sx={{
-              alignItems: "center",
-              p: 1,
-              bgcolor: dashboardTokens.surface,
-              borderRadius: 1,
-              gap: 1,
-            }}
+            className="flex min-h-[60px] items-center gap-2 rounded-lg border border-white/[0.06] bg-[#1e1e22] px-3 py-2 transition hover:border-white/[0.12]"
           >
-            <Typography sx={{ flex: 1,overflowWrap: "anywhere" }}>
+            <span className="min-w-0 flex-1 text-sm font-medium text-[#f4f4f5] [overflow-wrap:anywhere]">
               {item.name}
-            </Typography>
-            <IconButton
+            </span>
+            <button
+              type="button"
               aria-label={`ลบ ${item.name}`}
               onClick={() => {
                 setError("");
                 setRemoving(item);
               }}
+              className={cn(
+                maggaIconButtonClass,
+                "hover:bg-red-500/10 hover:text-[#ef4444]"
+              )}
             >
-              <DeleteIcon />
-            </IconButton>
-          </Stack>
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
         ))}
-      </Box>
-      <Dialog
-        open={adding||Boolean(removing)}
+      </div>
+
+      <Modal
+        open={adding || Boolean(removing)}
         onClose={() => {
-          if(!busy) {
+          if (!busy) {
             setAdding(false);
             setRemoving(null);
           }
         }}
-        fullWidth
+        disableBackdropClose={busy}
         maxWidth="sm"
-        aria-labelledby="metadata-dialog-title"
-        disableAutoFocus
-        slotProps={{ transition: { onEntering: (element: HTMLElement) => queueMicrotask(() => element.querySelector<HTMLInputElement>("#metadata-name")?.focus({ preventScroll: true })) } }}
+        title={removing ? `ลบ ${removing.name}` : "เพิ่มรายการ"}
       >
-        <DialogTitle id="metadata-dialog-title">
-          {removing? `ลบ ${removing.name}`:"เพิ่มรายการ"}
-        </DialogTitle>
-        <DialogContent>
-          {error&&<Alert severity="error">{error}</Alert>}
-          {removing? (
-            <Typography>ยืนยันลบรายการนี้และนำออกจากผลงานที่ใช้อยู่</Typography>
-          ):(
-            <TextField
-              id="metadata-name"
-              fullWidth
-              label="ชื่อ"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={busy}
-              sx={{ mt: 1 }}
-            />
+        <div className="px-5 py-4">
+          {error && (
+            <Alert severity="error" className="mb-3">
+              {error}
+            </Alert>
           )}
-        </DialogContent>
-        <DialogActions>
-          <Button
+          {removing ? (
+            <p className="text-sm text-[#f4f4f5]">
+              ยืนยันลบรายการนี้และนำออกจากผลงานที่ใช้อยู่
+            </p>
+          ) : (
+            <div>
+              <label htmlFor="metadata-name" className={maggaLabelClass}>
+                ชื่อ
+              </label>
+              <input
+                ref={inputRef}
+                id="metadata-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && name.trim() && !busy) {
+                    e.preventDefault();
+                    void save();
+                  }
+                }}
+                disabled={busy}
+                className={maggaInputClass}
+              />
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.06] px-5 py-4">
+          <button
+            type="button"
             disabled={busy}
             onClick={() => {
               setAdding(false);
               setRemoving(null);
             }}
+            className={maggaGhostBtnClass}
           >
             ยกเลิก
-          </Button>
-          <Button
-            disabled={busy||(!removing&&!name.trim())}
-            color={removing? "error":"primary"}
-            onClick={() => void save(removing??undefined)}
+          </button>
+          <MaggaGlassButton
+            tone={removing ? "danger" : "gold"}
+            disabled={busy || (!removing && !name.trim())}
+            onClick={() => void save(removing ?? undefined)}
+            className="rounded-[10px]"
           >
-            {busy? "กำลังบันทึก…":removing? "ยืนยันลบ":"เพิ่ม"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+            {busy ? "กำลังบันทึก…" : removing ? "ยืนยันลบ" : "เพิ่ม"}
+          </MaggaGlassButton>
+        </div>
+      </Modal>
+    </div>
   );
 }

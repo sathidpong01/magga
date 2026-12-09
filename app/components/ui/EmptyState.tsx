@@ -1,10 +1,9 @@
 "use client";
 
-import { Box, Typography, Button } from "@mui/material";
-import SearchOffIcon from "@mui/icons-material/SearchOff";
+import { SearchX } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { maggaColors } from "@/lib/design-tokens";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 
 interface EmptyStateProps {
   title?: string;
@@ -20,88 +19,51 @@ function EmptyStateContent({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const hasFilters = ["search", "category", "categoryId", "tags", "tag", "author", "sort"]
-    .some((key) => Boolean(searchParams.get(key)));
+  const hasFilters = [
+    "search",
+    "category",
+    "categoryId",
+    "tags",
+    "tag",
+    "author",
+    "sort",
+  ].some((key) => Boolean(searchParams.get(key)));
 
   const handleClearFilters = () => {
     router.push("/");
   };
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        py: 10,
-        px: 3,
-        textAlign: "center",
-      }}
-    >
-      <Box
-        sx={{
-          width: 120,
-          height: 120,
-          borderRadius: "50%",
-          bgcolor: "rgba(255, 255, 255, 0.03)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          mb: 3,
-        }}
-      >
-        <SearchOffIcon
-          sx={{
-            fontSize: 60,
-            color: "rgba(255, 255, 255, 0.2)",
-          }}
-        />
-      </Box>
+    <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+      <div className="mb-6 flex h-[120px] w-[120px] items-center justify-center rounded-full bg-white/[0.03]">
+        <SearchX aria-hidden="true" className="h-[60px] w-[60px] text-white/20" />
+      </div>
 
-      <Typography
-        variant="h5"
-        sx={{
-          fontWeight: 600,
-          color: maggaColors.archiveGold,
-          mb: 1
-        }}>
+      <h2 className="mb-2 text-2xl font-semibold text-magga-gold">
         {title}
-      </Typography>
+      </h2>
 
-      <Typography
-        variant="body1"
-        sx={{
-          color: "text.secondary",
-          mb: 3,
-          maxWidth: 400
-        }}>
+      <p className="mb-6 max-w-[400px] text-base text-magga-text-secondary">
         {description}
-      </Typography>
+      </p>
 
       {showClearFilters && hasFilters && (
-        <Button
-          variant="outlined"
+        <MaggaGlassButton
+          tone="neutral"
+          size="md"
           onClick={handleClearFilters}
-          sx={{
-            borderColor: "rgba(251, 191, 36, 0.5)",
-            color: maggaColors.archiveGold,
-            "&:hover": {
-              borderColor: maggaColors.archiveGold,
-              bgcolor: "rgba(251, 191, 36, 0.1)",
-            },
-          }}
+          className="rounded-[10px] border-amber-400/50 bg-transparent text-magga-gold hover:border-magga-gold hover:bg-amber-400/10"
         >
           ล้างตัวกรอง
-        </Button>
+        </MaggaGlassButton>
       )}
-    </Box>
+    </div>
   );
 }
 
 export default function EmptyState(props: EmptyStateProps) {
   return (
-    <Suspense fallback={<Box sx={{ py: 10 }} />}>
+    <Suspense fallback={<div className="py-20" />}>
       <EmptyStateContent {...props} />
     </Suspense>
   );

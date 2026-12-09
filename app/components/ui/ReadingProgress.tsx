@@ -1,10 +1,10 @@
 ﻿"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Box, Typography, LinearProgress, Button, Portal } from "@mui/material";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import { Play } from "lucide-react";
+import { Portal } from "@/app/components/ui/primitives";
 import { readingEntries, saveReadingEntry } from "@/lib/reader-storage";
-import { maggaColors } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 function getSavedProgress(mangaId: string) {
   try {
@@ -38,6 +38,7 @@ export default function ReadingProgress({
   const [savedPage, setSavedPage] = useState(0);
   const hasScrolledRef = useRef(false);
   const progress = totalPages > 0 ? ((currentPage + 1) / totalPages) * 100 : 0;
+  const clampedProgress = Math.max(0, Math.min(100, progress));
 
   // Check for saved progress on mount
   useEffect(() => {
@@ -64,10 +65,10 @@ export default function ReadingProgress({
           slug: mangaSlug,
         });
         document.documentElement.dataset.maggaResume = Object.values(
-          readingEntries(localStorage),
+          readingEntries(localStorage)
         ).some(
           (entry) =>
-            entry.page > 0 && entry.page < entry.totalPages - 1 && entry.slug,
+            entry.page > 0 && entry.page < entry.totalPages - 1 && entry.slug
         )
           ? "true"
           : "false";
@@ -79,7 +80,7 @@ export default function ReadingProgress({
 
   // Scroll visibility
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: ReturnType<typeof setTimeout>;
 
     const handleScroll = () => {
       hasScrolledRef.current = true;
@@ -114,146 +115,73 @@ export default function ReadingProgress({
     <Portal>
       {/* Resume Reading Banner */}
       {showResume && (
-        <Box
-          component="aside"
+        <aside
           aria-label="อ่านต่อจากหน้าที่บันทึกไว้"
-          sx={{
-            position: "fixed",
+          className="fixed left-1/2 z-[1200] box-border flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-nowrap items-center gap-2 rounded-2xl border border-[#d97706]/35 bg-[#1e1e22] px-5 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-md animate-[slideUp_0.3s_ease-out]"
+          style={{
             bottom: "calc(60px + env(safe-area-inset-bottom, 0px))",
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 1200,
-            bgcolor: maggaColors.surface,
-            backdropFilter: "blur(8px)",
-            border: `1px solid ${maggaColors.archiveGoldBorder}`,
-            borderRadius: 2,
-            px: 2.5,
-            py: 1.5,
-            width: "max-content",
-            maxWidth: "calc(100vw - 24px)",
-            boxSizing: "border-box",
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            flexWrap: "nowrap",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-            animation: "slideUp 0.3s ease-out",
-            "@keyframes slideUp": {
-              from: {
-                opacity: 0,
-                transform: "translateX(-50%) translateY(20px)",
-              },
-              to: { opacity: 1, transform: "translateX(-50%) translateY(0)" },
-            },
           }}
         >
-          <Typography
-            variant="body2"
-            sx={{ color: maggaColors.textSecondary, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}
-          >
+          <p className="min-w-0 flex-auto text-sm text-magga-text-secondary [overflow-wrap:anywhere]">
             อ่านค้างไว้หน้า {savedPage + 1}/{totalPages}
-          </Typography>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<PlayArrowIcon />}
+          </p>
+          <button
+            type="button"
             onClick={handleResume}
-            sx={{
-              bgcolor: maggaColors.archiveGold,
-              color: maggaColors.background,
-              minHeight: 44,
-              flexShrink: 0,
-              fontWeight: 600,
-              whiteSpace: "nowrap",
-              "&:hover": { bgcolor: maggaColors.archiveGoldHover },
-            }}
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-magga-gold px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-[#141416] transition hover:bg-magga-gold-hover"
           >
-            อ่านต่อ
-          </Button>
-          <Button
-            size="small"
+            <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+            <span>อ่านต่อ</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowResume(false)}
             aria-label="ปิดการแจ้งเตือนอ่านต่อ"
-            sx={{ color: maggaColors.textSecondary, minWidth: 44, minHeight: 44, flexShrink: 0, px: 1 }}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm text-magga-text-secondary transition hover:bg-white/[0.08] hover:text-magga-text"
           >
             ✕
-          </Button>
-        </Box>
+          </button>
+        </aside>
       )}
 
       {/* Bottom Progress Bar */}
-      <Box
-        component="nav"
+      <nav
         aria-label="ควบคุมการอ่าน"
-        sx={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1100,
-          bgcolor: maggaColors.background,
-          backdropFilter: "blur(8px)",
-          borderTop: "1px solid rgba(255,255,255,0.08)",
-          transform: isVisible ? "translateY(0)" : "translateY(100%)",
-          transition: "transform 0.3s ease-in-out",
-          pt: 0.75,
-          pb: "max(6px, env(safe-area-inset-bottom, 0px))",
-          px: 2,
+        className={cn(
+          "fixed right-0 bottom-0 left-0 z-[1100] border-t border-white/[0.08] bg-magga-bg px-4 pt-1.5 backdrop-blur-md transition-transform duration-300 ease-in-out",
+          isVisible ? "translate-y-0" : "translate-y-full"
+        )}
+        style={{
+          paddingBottom: "max(6px, env(safe-area-inset-bottom, 0px))",
         }}
       >
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            maxWidth: 1000,
-            mx: "auto",
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{
-              color: maggaColors.archiveGoldHover,
-              fontWeight: 600,
-              width: `${8 + String(totalPages).length * 2}ch`,
-              flexShrink: 0,
-              whiteSpace: "nowrap",
-              fontVariantNumeric: "tabular-nums",
-            }}
+        <div className="mx-auto flex max-w-[1000px] items-center justify-between">
+          <span
+            className="shrink-0 text-xs font-semibold whitespace-nowrap text-magga-gold-hover tabular-nums"
+            style={{ width: `${8 + String(totalPages).length * 2}ch` }}
           >
             หน้า {currentPage + 1}/{totalPages}
-          </Typography>
-          <Box sx={{ flex: 1, minWidth: 0, mx: 2, maxWidth: 200 }}>
-            <LinearProgress
+          </span>
+          <div className="mx-4 min-w-0 max-w-[200px] flex-1">
+            <div
+              role="progressbar"
               aria-label="ความคืบหน้าการอ่าน"
-              variant="determinate"
-              value={progress}
-              sx={{
-                height: 4,
-                borderRadius: 1,
-                bgcolor: "rgba(255,255,255,0.1)",
-                "& .MuiLinearProgress-bar": {
-                  bgcolor: maggaColors.archiveGoldHover,
-                  borderRadius: 1,
-                },
-              }}
-            />
-          </Box>
-          <Typography
-            variant="caption"
-            sx={{
-              color: "text.secondary",
-              width: "5ch",
-              flexShrink: 0,
-              textAlign: "right",
-              whiteSpace: "nowrap",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {Math.round(progress)}%
-          </Typography>
-        </Box>
-      </Box>
+              aria-valuenow={Math.round(clampedProgress)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-1 w-full overflow-hidden rounded bg-white/10"
+            >
+              <div
+                className="h-full rounded bg-magga-gold-hover transition-[width] duration-300 ease-out"
+                style={{ width: `${clampedProgress}%` }}
+              />
+            </div>
+          </div>
+          <span className="w-[5ch] shrink-0 text-right text-xs whitespace-nowrap text-magga-text-secondary tabular-nums">
+            {Math.round(clampedProgress)}%
+          </span>
+        </div>
+      </nav>
     </Portal>
   );
 }

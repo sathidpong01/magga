@@ -1,25 +1,19 @@
 "use client";
 import { requestCommentIdentity } from "./identity-request";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Avatar,
-  Box,
-  Button,
-  CircularProgress,
-  IconButton,
-  Paper,
-  TextField,
-  Typography,
-  Alert,
-  Popover,
-} from "@mui/material";
-import ImageIcon from "@mui/icons-material/Image";
-import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { EmojiStyle, Theme } from "emoji-picker-react";
-const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false });
-import CloseIcon from "@mui/icons-material/Close";
-import { maggaColors, maggaRadii } from "@/lib/design-tokens";
+import { Image as ImageIcon, Smile, X } from "lucide-react";
+import {
+  Alert,
+  Avatar,
+  MaggaGlassButton,
+  Spinner,
+  maggaGhostBtnClass,
+  maggaIconButtonClass,
+  maggaInputClass,
+} from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 import {
   CommentActor,
   commentRequest,
@@ -28,6 +22,9 @@ import {
 import { useSession } from "@/lib/auth-client";
 import type { PublicComment } from "./CommentList";
 import { getCommentDraft, setCommentDraft } from "@/lib/reader-storage";
+
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false });
+
 interface Props {
   mangaId: string;
   imageIndex?: number | null;
@@ -36,6 +33,7 @@ interface Props {
   placeholder?: string;
   autoFocus?: boolean;
 }
+
 export default function CommentBox({
   mangaId,
   imageIndex = null,
@@ -46,12 +44,12 @@ export default function CommentBox({
 }: Props) {
   const { data: session } = useSession();
   const actorId = session?.user?.id;
+  const fieldId = useId();
   const [actor, setActor] = useState<CommentActor | null>(null);
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [identityLoaded, setIdentityLoaded] = useState(false);
-  const [emojiAnchor, setEmojiAnchor] = useState<HTMLButtonElement | null>(
-    null,
-  );
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiContainerRef = useRef<HTMLDivElement>(null);
   const [content, setContent] = useState("");
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -79,6 +77,28 @@ export default function CommentBox({
   const submission = useRef<{ fingerprint: string; key: string } | null>(null);
   const submitting = useRef(false);
   const identityGeneration = useRef(0);
+
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        emojiContainerRef.current &&
+        !emojiContainerRef.current.contains(event.target as Node)
+      ) {
+        setEmojiOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEmojiOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [emojiOpen]);
+
   useEffect(() => {
     if (!draftKey || hydratedDraft === draftKey) return;
     if (submitting.current) {
@@ -96,6 +116,7 @@ export default function CommentBox({
     if (saved?.content) setNotice("กู้คืนร่างแล้ว");
     setHydratedDraft(draftKey);
   }, [draftKey, hydratedDraft]);
+
   useEffect(() => {
     if (!draftKey || hydratedDraft !== draftKey) return;
     const timer = setTimeout(() => {
@@ -107,6 +128,7 @@ export default function CommentBox({
     }, 300);
     return () => clearTimeout(timer);
   }, [content, name, draftKey, hydratedDraft]);
+
   useEffect(() => {
     const save = () => {
       const draft = latestDraft.current;
@@ -123,6 +145,7 @@ export default function CommentBox({
       window.removeEventListener("pagehide", save);
     };
   }, []);
+
   const loadIdentity = useCallback(async () => {
     const generation = ++identityGeneration.current;
     setIdentityLoaded(false);
@@ -141,6 +164,7 @@ export default function CommentBox({
       );
     }
   }, [actorId]);
+
   useEffect(() => {
     const generation = identityGeneration;
     void loadIdentity();
@@ -153,6 +177,7 @@ export default function CommentBox({
       window.removeEventListener("magga-comment-identity", refreshIdentity);
     };
   }, [loadIdentity, actorId]);
+
   useEffect(() => {
     if (!file) {
       setPreview(null);
@@ -162,6 +187,7 @@ export default function CommentBox({
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
+
   const submit = async () => {
     if (
       submitting.current ||
@@ -272,72 +298,51 @@ export default function CommentBox({
       setPhase("");
     }
   };
+
   return (
-    <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+    <div className="flex items-start gap-3">
       <Avatar
         src={actor?.image || undefined}
         alt={actor?.name || "ผู้แสดงความคิดเห็น"}
-        sx={{
-          display: { xs: "none", sm: "flex" },
-          width: 40,
-          height: 40,
-          bgcolor: maggaColors.surfaceElevated,
-        }}
+        size={40}
+        className="hidden bg-[#26262c] sm:inline-flex"
       >
         {actor?.name?.[0] || "G"}
       </Avatar>
-      <Popover
-        open={Boolean(emojiAnchor)}
-        anchorEl={emojiAnchor}
-        onClose={() => setEmojiAnchor(null)}
-        anchorOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{ paper: { role: "dialog", "aria-label": "เลือกอีโมจิ", sx: { width: 280, height: 340, maxWidth: "calc(100vw - 32px)", maxHeight: "calc(100dvh - 32px)" } } }}
-      >
-        <EmojiPicker
-          theme={Theme.DARK}
-          emojiStyle={EmojiStyle.APPLE}
-          width="100%"
-          height="100%"
-          onEmojiClick={(data) => {
-            setContent((previous) => previous + data.emoji);
-            setEmojiAnchor(null);
-          }}
-        />
-      </Popover>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          variant="body2"
-          sx={{ color: maggaColors.textSecondary, mb: 1 }}
-        >
+
+      <div className="min-w-0 flex-1">
+        <p className="mb-2 text-sm text-magga-text-secondary">
           {actor
             ? `${actor.name}${actor.kind === "guest" ? ` · ผู้เยี่ยมชม #${actor.publicCode || ""}` : ""}`
             : "คอมเมนต์และแนบรูปได้โดยไม่ต้องสมัครสมาชิก"}
-        </Typography>
+        </p>
+
         {!actor && (
-          <TextField
-            label="ชื่อเล่น (ไม่จำเป็น)"
-            size="small"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            disabled={busy}
-            slotProps={{ htmlInput: { maxLength: 40 } }}
-            sx={{ mb: 1, width: "100%", "& .MuiInputBase-root": { minHeight: 44 } }}
-          />
+          <div className="mb-2">
+            <label htmlFor={`${fieldId}-name`} className="sr-only">
+              ชื่อเล่น (ไม่จำเป็น)
+            </label>
+            <input
+              id={`${fieldId}-name`}
+              type="text"
+              placeholder="ชื่อเล่น (ไม่จำเป็น)"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              disabled={busy}
+              maxLength={40}
+              className={cn(maggaInputClass, "min-h-[44px]")}
+            />
+          </div>
         )}
-        <Paper
-          sx={{
-            bgcolor: maggaColors.surface,
-            borderRadius: `${maggaRadii.md}px`,
-            p: 1.5,
-            backgroundImage: "none",
-          }}
-        >
-          <TextField
-            fullWidth
-            multiline
-            minRows={2}
-            maxRows={6}
-            label={placeholder}
+
+        <div className="rounded-lg border border-white/[0.08] bg-[#1e1e22] p-3">
+          <label htmlFor={`${fieldId}-content`} className="sr-only">
+            {placeholder}
+          </label>
+          <textarea
+            id={`${fieldId}-content`}
+            rows={2}
+            placeholder={placeholder}
             value={content}
             onChange={(event) => setContent(event.target.value)}
             disabled={busy}
@@ -352,16 +357,22 @@ export default function CommentBox({
                 void submit();
               }
             }}
+            className={cn(
+              maggaInputClass,
+              "min-h-[72px] max-h-[180px] resize-y leading-relaxed",
+            )}
           />
+
           {preview && (
-            <Box sx={{ position: "relative", mt: 1, minHeight: 120 }}>
-              <Box
-                component="img"
+            <div className="relative mt-2 min-h-[120px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={preview}
                 alt="ตัวอย่างรูปแนบ"
-                sx={{ maxHeight: 200, maxWidth: "100%", objectFit: "contain" }}
+                className="max-h-[200px] max-w-full rounded-lg object-contain"
               />
-              <IconButton
+              <button
+                type="button"
                 aria-label="นำรูปออก"
                 disabled={busy}
                 onClick={() => {
@@ -369,28 +380,17 @@ export default function CommentBox({
                   setAssetId(null);
                   if (input.current) input.current.value = "";
                 }}
-                sx={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: 44,
-                  height: 44,
-                  bgcolor: maggaColors.surfaceElevated,
-                }}
+                className={cn(
+                  maggaIconButtonClass,
+                  "absolute top-0 right-0 h-11 w-11 bg-[#26262c] text-magga-text hover:bg-[#32323a]",
+                )}
               >
-                <CloseIcon />
-              </IconButton>
-            </Box>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           )}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              mt: 1,
-              flexWrap: "wrap",
-            }}
-          >
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <input
               ref={input}
               type="file"
@@ -417,56 +417,84 @@ export default function CommentBox({
                 setAssetId(null);
               }}
             />
-            <IconButton
+
+            <button
+              type="button"
               aria-label="แนบรูป"
               disabled={busy}
               onClick={() => input.current?.click()}
-              sx={{ width: 44, height: 44, color: maggaColors.archiveGold }}
+              className={cn(
+                maggaIconButtonClass,
+                "h-11 w-11 text-magga-gold hover:text-magga-gold-hover",
+              )}
             >
-              <ImageIcon />
-            </IconButton>
-            <IconButton
-              aria-label="เลือกอีโมจิ"
-              disabled={busy}
-              onClick={(event) => setEmojiAnchor(event.currentTarget)}
-              sx={{ width: 44, height: 44 }}
-            >
-              <EmojiEmotionsIcon />
-            </IconButton>
-            <Typography
-              variant="caption"
-              sx={{
-                color:
-                  content.length > 500
-                    ? "error.main"
-                    : maggaColors.textSecondary,
-              }}
+              <ImageIcon className="h-5 w-5" />
+            </button>
+
+            <div ref={emojiContainerRef} className="relative">
+              <button
+                type="button"
+                aria-label="เลือกอีโมจิ"
+                aria-expanded={emojiOpen}
+                disabled={busy}
+                onClick={() => setEmojiOpen((prev) => !prev)}
+                className={cn(maggaIconButtonClass, "h-11 w-11")}
+              >
+                <Smile className="h-5 w-5" />
+              </button>
+
+              {emojiOpen && (
+                <div
+                  role="dialog"
+                  aria-label="เลือกอีโมจิ"
+                  className="absolute bottom-full left-0 z-50 mb-2 h-[340px] w-[280px] max-w-[calc(100vw-32px)] max-h-[calc(100dvh-32px)] overflow-hidden rounded-xl border border-white/[0.1] bg-[#1e1e22] shadow-2xl"
+                >
+                  <EmojiPicker
+                    theme={Theme.DARK}
+                    emojiStyle={EmojiStyle.APPLE}
+                    width="100%"
+                    height="100%"
+                    onEmojiClick={(data) => {
+                      setContent((previous) => previous + data.emoji);
+                      setEmojiOpen(false);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <span
+              className={cn(
+                "text-xs",
+                content.length > 500
+                  ? "text-red-400"
+                  : "text-magga-text-secondary",
+              )}
             >
               {content.length}/500
-            </Typography>
-            <Button
-              variant="contained"
+            </span>
+
+            <MaggaGlassButton
+              tone="gold"
+              material="tinted"
+              size="md"
               disabled={
                 busy || (!content.trim() && !file) || content.length > 500
               }
               onClick={() => void submit()}
-              sx={{
-                ml: "auto",
-                minHeight: 44,
-                bgcolor: maggaColors.archiveGold,
-                "&:hover": { bgcolor: maggaColors.archiveGoldHover },
-              }}
+              className="ml-auto min-h-[44px] rounded-[10px]"
             >
               {busy ? (
-                <>
-                  <CircularProgress size={16} sx={{ mr: 1 }} />
-                  {phase}
-                </>
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size={16} className="text-[#141416]" />
+                  <span>{phase}</span>
+                </span>
               ) : (
                 "ส่งความคิดเห็น"
               )}
-            </Button>
-          </Box>
+            </MaggaGlassButton>
+          </div>
+
           {(!actor || actor.requiresVerification) && (
             <GuestVerification
               siteKey={siteKey}
@@ -474,44 +502,50 @@ export default function CommentBox({
               requested={verificationRequest}
             />
           )}
-        </Paper>
+        </div>
+
         {(!actor || actor.kind === "guest") && (
-          <Typography
-            variant="caption"
-            sx={{ display: "block", mt: 1, color: maggaColors.textSecondary }}
-          >
+          <p className="mt-2 text-xs text-magga-text-secondary">
             จำสิทธิ์ด้วยคุกกี้ในเบราว์เซอร์นี้
             ล้างคุกกี้แล้วจะจัดการข้อความเดิมไม่ได้
-          </Typography>
+          </p>
         )}
-        <Box sx={{ minHeight: 28, mt: 1 }} aria-live="polite">
+
+        <div className="mt-2 min-h-[28px]" aria-live="polite">
           {(error || identityError) && (
             <Alert
               severity="error"
               action={
                 !identityLoaded ? (
-                  <Button onClick={() => void loadIdentity()}>ลองใหม่</Button>
+                  <button
+                    type="button"
+                    onClick={() => void loadIdentity()}
+                    className={cn(maggaGhostBtnClass, "min-h-[32px] px-2.5 text-xs text-red-100 hover:bg-white/10")}
+                  >
+                    ลองใหม่
+                  </button>
                 ) : undefined
               }
             >
               {error || identityError}
             </Alert>
           )}
-          {notice && <Typography color="success.main">{notice}</Typography>}
+          {notice && <p className="text-sm text-emerald-400">{notice}</p>}
           {notice === "กู้คืนร่างแล้ว" && (
-            <Button
+            <button
+              type="button"
               onClick={() => {
                 setContent("");
                 setName("");
                 setNotice("");
               }}
-              sx={{ minHeight: 44 }}
+              className={cn(maggaGhostBtnClass, "mt-1 min-h-[44px] text-magga-gold-hover")}
             >
               ทิ้งร่าง
-            </Button>
+            </button>
           )}
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   );
 }

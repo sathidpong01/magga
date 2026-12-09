@@ -2,6 +2,21 @@
 
 การเปลี่ยนแปลงทั้งหมดของเว็บไซต์จะถูกบันทึกไว้ในหน้านี้
 
+## [3.4.0] - 2026-12-09
+
+### ย้ายระบบส่วนติดต่อผู้ใช้สู่ Tailwind CSS v4 และ Liquid Glass UI
+
+- ย้ายคอมโพเนนต์และหน้าเว็บทั้งหมดจาก Material-UI (MUI) และ Emotion ไปสู่ Tailwind CSS v4 ร่วมกับ Liquid Glass UI และชุดไอคอน `lucide-react` โดยยังคงธีมสีดำเทาและ Archive Gold รวมถึงเลย์เอาต์เดิมอย่างครบถ้วน
+- ใช้ตัวควบคุม Liquid Glass (`GlassButton`, `GlassActionButton`, `GlassTabs`, `GlassToaster`) เฉพาะจุดโต้ตอบหลัก และคงโครงสร้างการ์ดมังงะกับหน้าอ่านมังงะเป็น Tailwind CSS ล้วน เพื่อรักษาความเร็วในการโหลดและประหยัดทรัพยากรบน Vercel Hobby Plan
+- ลบแพ็กเกจและไฟล์ที่ไม่ได้ใช้งานออกทั้งหมด ได้แก่ `@mui/material`, `@mui/icons-material`, `@mui/material-nextjs`, `@emotion/*`, `framer-motion` และไฟล์ธีมเก่า
+
+### อัปเดตแพ็กเกจและความปลอดภัย
+
+- อัปเดตแพ็กเกจหลักในเวอร์ชันที่เข้ากันได้ ได้แก่ `next` และ `eslint-config-next` (16.5.1), `better-auth` (1.7.30), `@aws-sdk/client-s3`, `postgres`, `sharp`, `node-html-parser`, `@vercel/speed-insights`, `postcss` และชุด Type definitions
+- อุดช่องโหว่ความปลอดภัยของ dependency ผ่านการอัปเดต `cross-spawn` (7.1.2) และ `minimatch` (11.0.12)
+
+---
+
 ## [3.3.7] - 2026-12-04
 
 ### กรองมังงะตามแท็กเร็วขึ้น

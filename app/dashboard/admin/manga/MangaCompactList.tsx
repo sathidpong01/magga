@@ -1,25 +1,19 @@
 "use client";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Avatar,
-  Box,
-  Button,
-  Checkbox,
-  Chip,
-  Stack,
-  Typography,
-} from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import TuneIcon from "@mui/icons-material/Tune";
-import QueryStatsIcon from "@mui/icons-material/QueryStats";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+  BarChart3,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Pencil,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import AdminRowMenu from "@/app/components/dashboard/AdminRowMenu";
-import { mangaCompactRowSx } from "@/app/components/dashboard/manga-list-layout";
-import { maggaColors, maggaRadii } from "@/lib/design-tokens";
+import { Chip } from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 import type { ViewSummary } from "@/lib/view-history";
 
 export type ManagedManga = {
@@ -40,42 +34,15 @@ export type ManagedManga = {
 export function MangaStatus({ manga }: { manga: ManagedManga }) {
   const scheduled = manga.isHidden && manga.scheduledPublishAt;
   return (
-    <Box
-      sx={{
-        minWidth: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "flex-start",
-      }}
-    >
+    <div className="flex min-w-0 flex-col items-start">
       <Chip
-        size="small"
+        size="sm"
+        tone={scheduled ? "gold" : manga.isHidden ? "default" : "emerald"}
         label={scheduled ? "ตั้งเวลาแล้ว" : manga.isHidden ? "ซ่อน" : "เผยแพร่"}
-        sx={{
-          height: "auto",
-          minHeight: 24,
-          "& .MuiChip-label": { lineHeight: 1.75, py: "1px" },
-          fontSize: "0.75rem",
-          fontWeight: 600,
-          bgcolor: scheduled
-            ? maggaColors.archiveGoldSoft
-            : maggaColors.surfaceElevated,
-          color: scheduled
-            ? maggaColors.archiveGoldHover
-            : manga.isHidden
-              ? maggaColors.textSecondary
-              : maggaColors.trustEmerald,
-        }}
+        className="min-h-[24px] py-0.5 text-xs"
       />
       {scheduled && (
-        <Typography
-          sx={{
-            color: maggaColors.textSecondary,
-            fontSize: "0.75rem",
-            mt: 0.5,
-            overflowWrap: "anywhere",
-          }}
-        >
+        <span className="mt-1 text-xs break-words text-[#a1a1aa]">
           {new Intl.DateTimeFormat("th-TH", {
             day: "numeric",
             month: "short",
@@ -84,9 +51,9 @@ export function MangaStatus({ manga }: { manga: ManagedManga }) {
             timeZone: manga.publicationTimeZone || "Asia/Bangkok",
           }).format(new Date(scheduled))}
           {` (${manga.publicationTimeZone === "Asia/Bangkok" || !manga.publicationTimeZone ? "เวลาไทย" : manga.publicationTimeZone})`}
-        </Typography>
+        </span>
       )}
-    </Box>
+    </div>
   );
 }
 
@@ -112,6 +79,7 @@ export default function MangaCompactList({
   onHistory: (manga: ManagedManga) => void;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
+
   function toggle(id: string) {
     setExpanded((previous) =>
       previous.includes(id)
@@ -119,270 +87,191 @@ export default function MangaCompactList({
         : [...previous, id],
     );
   }
+
   return (
-    <Box
-      component="ul"
-      aria-label="รายการมังงะ"
-      sx={{ listStyle: "none", p: 0, m: 0 }}
-    >
+    <ul aria-label="รายการมังงะ" className="m-0 list-none p-0">
       {mangas.map((manga) => {
         const open = expanded.includes(manga.id);
         const weekViews = manga.viewHistory?.points.reduce(
           (sum, point) => sum + (point.views ?? 0),
           0,
         );
+        const isSelected = selected.includes(manga.id);
+
         return (
-          <Box
-            component="li"
+          <li
             key={manga.id}
             data-manga-item={manga.id}
-            sx={{
-              ...mangaCompactRowSx,
-              bgcolor: selected.includes(manga.id)
-                ? maggaColors.archiveGoldSoft
-                : "transparent",
-            }}
+            className={cn(
+              "min-h-[180px] border-b border-white/[0.08] px-3 py-2 last:border-b-0 sm:px-4",
+              isSelected ? "bg-[#d97706]/15" : "bg-transparent",
+            )}
           >
-            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+            <div className="flex items-start gap-3">
               {selecting && (
-                <Checkbox
-                  disabled={busy}
-                  checked={selected.includes(manga.id)}
-                  onChange={() => onSelect(manga.id)}
-                  slotProps={{
-                    input: { "aria-label": `เลือก ${manga.title}` },
-                  }}
-                  sx={{ p: 1, width: 44, height: 44, flexShrink: 0 }}
-                />
+                <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={isSelected}
+                    onChange={() => onSelect(manga.id)}
+                    aria-label={`เลือก ${manga.title}`}
+                    className="h-4 w-4 cursor-pointer accent-[#d97706] disabled:cursor-not-allowed"
+                  />
+                </label>
               )}
+
               <Link
                 href={`/${manga.slug || manga.id}`}
                 prefetch={false}
                 aria-label={`เปิดหน้าเรื่อง ${manga.title}`}
+                className="shrink-0"
               >
-                <Avatar
-                  src={manga.coverImage || undefined}
-                  alt=""
-                  variant="rounded"
-                  sx={{
-                    width: 60,
-                    height: 80,
-                    borderRadius: `${maggaRadii.card}px`,
-                    bgcolor: maggaColors.surfaceElevated,
-                  }}
-                />
+                <span className="inline-flex h-[80px] w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#26262c]">
+                  {manga.coverImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={manga.coverImage}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </span>
               </Link>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography
-                  noWrap
-                  sx={{
-                    fontSize: "1rem",
-                    fontWeight: 600,
-                    lineHeight: 1.75,
-                    minHeight: "1.75rem",
-                  }}
-                >
+
+              <div className="min-w-0 flex-1">
+                <p className="min-h-[1.75rem] truncate text-base leading-[1.75] font-semibold text-[#f4f4f5]">
                   {manga.title}
-                </Typography>
-                <Typography
-                  noWrap
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.875rem",
-                    lineHeight: 1.75,
-                    minHeight: "1.53rem",
-                  }}
-                >
+                </p>
+                <p className="min-h-[1.53rem] truncate text-sm leading-[1.75] text-[#a1a1aa]">
                   {manga.author?.name || "ไม่ระบุผู้แต่ง"}
-                </Typography>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  useFlexGap
-                  sx={{ flexWrap: "wrap", alignItems: "center", mt: 0.5 }}
-                >
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
                   <MangaStatus manga={manga} />
                   {manga.category && (
-                    <Typography
-                      noWrap
-                      sx={{
-                        color: maggaColors.textSecondary,
-                        fontSize: "0.75rem",
-                        maxWidth: "100%",
-                      }}
-                    >
+                    <span className="max-w-full truncate text-xs text-[#a1a1aa]">
                       {manga.category.name}
-                    </Typography>
+                    </span>
                   )}
-                </Stack>
-              </Box>
-            </Box>
-            <Stack
-              direction="row"
-              useFlexGap
-              spacing={0.5}
-              sx={{
-                flexWrap: "wrap",
-                alignItems: "center",
-                minHeight: 44,
-                mt: 0.5,
-              }}
-            >
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-1 flex min-h-[44px] flex-wrap items-center gap-1.5">
               {manga.tags.slice(0, 2).map((tag) => (
                 <Chip
                   key={tag.id}
                   label={tag.name}
-                  size="small"
-                  sx={{
-                    maxWidth: 100,
-                    color: maggaColors.textSecondary,
-                    bgcolor: maggaColors.surfaceElevated,
-                    height: "auto",
-                    minHeight: 24,
-                    "& .MuiChip-label": { lineHeight: 1.75, py: "1px" },
-                    fontSize: "0.75rem",
-                  }}
+                  size="sm"
+                  className="min-h-[24px] max-w-[100px] truncate bg-[#26262c] py-0.5 text-xs text-[#a1a1aa]"
                 />
               ))}
-              <Button
+              <button
+                type="button"
                 onClick={() => toggle(manga.id)}
                 aria-expanded={open}
                 aria-controls={`manga-details-${manga.id}`}
-                sx={{
-                  minHeight: 44,
-                  minWidth: 44,
-                  fontSize: "0.75rem",
-                  px: 1,
-                  color: maggaColors.textSecondary,
-                }}
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-medium text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5]"
               >
                 {open
                   ? "ย่อรายละเอียด"
                   : manga.tags.length > 2
                     ? `+${manga.tags.length - 2} · รายละเอียด`
                     : "รายละเอียด"}
-              </Button>
-            </Stack>
+              </button>
+            </div>
+
             {open && (
-              <Box
+              <div
                 id={`manga-details-${manga.id}`}
-                sx={{ py: 1, overflowWrap: "anywhere" }}
+                className="space-y-0.5 py-2 break-words"
               >
-                <Typography sx={{ fontWeight: 600 }}>{manga.title}</Typography>
-                <Typography
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.875rem",
-                  }}
-                >
+                <p className="text-sm font-semibold text-[#f4f4f5]">
+                  {manga.title}
+                </p>
+                <p className="text-sm text-[#a1a1aa]">
                   ผู้แต่ง: {manga.author?.name || "ไม่ระบุ"}
-                </Typography>
-                <Typography
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.875rem",
-                  }}
-                >
+                </p>
+                <p className="text-sm text-[#a1a1aa]">
                   หมวดหมู่: {manga.category?.name || "ไม่ระบุ"}
-                </Typography>
-                <Typography
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.875rem",
-                  }}
-                >
+                </p>
+                <p className="text-sm text-[#a1a1aa]">
                   แท็ก:{" "}
                   {manga.tags.map((tag) => tag.name).join(", ") || "ไม่มีแท็ก"}
-                </Typography>
-              </Box>
+                </p>
+              </div>
             )}
-            <Stack
-              direction="row"
-              useFlexGap
-              spacing={0.5}
-              sx={{
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                minHeight: 44,
-              }}
-            >
-              <Box
-                sx={{
-                  color: maggaColors.textSecondary,
-                  fontSize: "0.75rem",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                <Box component="span" sx={{ display: "block" }}>
+
+            <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-[#a1a1aa] tabular-nums">
+                <span className="block">
                   ยอดอ่าน {manga.viewCount.toLocaleString()}
-                </Box>
-                <Box component="span">
+                </span>
+                <span>
                   {weekViews === undefined
                     ? "ยังไม่มีข้อมูล 7 วัน"
                     : `7 วัน ${weekViews.toLocaleString()}`}
-                </Box>
-              </Box>
-              <Stack
-                direction="row"
-                sx={{
-                  alignItems: "center",
-                  "& .MuiIconButton-root": { width: 44, height: 44 },
-                }}
-              >
-                <Button
-                  component={Link}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <Link
                   href={`/dashboard/admin/manga/${manga.id}/edit`}
                   prefetch={false}
-                  startIcon={<EditIcon fontSize="small" />}
-                  disabled={busy}
+                  aria-disabled={busy || undefined}
+                  tabIndex={busy ? -1 : undefined}
                   aria-label={`แก้ไข ${manga.title}`}
-                  sx={{ minHeight: 44, px: 1 }}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-[#f59e0b] no-underline transition hover:bg-[#d97706]/12",
+                    busy && "pointer-events-none opacity-45",
+                  )}
                 >
+                  <Pencil className="h-4 w-4" />
                   แก้ไข
-                </Button>
+                </Link>
                 <AdminRowMenu
                   title={manga.title}
                   disabled={busy}
                   actions={[
                     {
                       label: "เปิดหน้าเรื่อง",
-                      icon: <OpenInNewIcon fontSize="small" />,
+                      icon: <ExternalLink className="h-4 w-4" />,
                       href: `/${manga.slug || manga.id}`,
                       newTab: true,
                     },
                     {
                       label: "ตั้งค่าด่วน",
-                      icon: <TuneIcon fontSize="small" />,
+                      icon: <SlidersHorizontal className="h-4 w-4" />,
                       onClick: () => onSettings(manga),
                     },
                     {
                       label: "ดูสถิติ",
-                      icon: <QueryStatsIcon fontSize="small" />,
+                      icon: <BarChart3 className="h-4 w-4" />,
                       onClick: () => onHistory(manga),
                     },
                     {
                       label: manga.isHidden ? "เผยแพร่เรื่อง" : "ซ่อนเรื่อง",
                       icon: manga.isHidden ? (
-                        <VisibilityIcon fontSize="small" />
+                        <Eye className="h-4 w-4" />
                       ) : (
-                        <VisibilityOffIcon fontSize="small" />
+                        <EyeOff className="h-4 w-4" />
                       ),
                       onClick: () => onVisibility(manga),
                     },
                     {
                       label: "ลบเรื่อง",
-                      icon: <DeleteOutlinedIcon fontSize="small" />,
+                      icon: <Trash2 className="h-4 w-4" />,
                       danger: true,
                       onClick: () => onDelete(manga),
                     },
                   ]}
                 />
-              </Stack>
-            </Stack>
-          </Box>
+              </div>
+            </div>
+          </li>
         );
       })}
-    </Box>
+    </ul>
   );
 }

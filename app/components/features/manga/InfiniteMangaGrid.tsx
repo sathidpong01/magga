@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Grid, Box, Button, CircularProgress, Alert } from "@mui/material";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { ChevronDown } from "lucide-react";
 import MangaCard, { MangaWithDetails } from "./MangaCard";
 import { AdCard } from "@/app/components/features/ads";
 import { useAds } from "@/app/components/features/ads/AdsProvider";
 import EmptyState from "@/app/components/ui/EmptyState";
+import { Alert, MaggaGlassButton, Spinner } from "@/app/components/ui/primitives";
 import { useSession } from "@/lib/auth-client";
-import { maggaColors, maggaLayout } from "@/lib/design-tokens";
-import { adDeviceDisplay } from "@/lib/advertisements";
+import { adDeviceClass } from "@/lib/advertisements";
 import { appendUniqueMangas, buildMangaPageQuery } from "@/lib/manga-query";
+import { cn } from "@/lib/cn";
 import {
   consumeBrowseReturn,
   getBrowseSnapshot,
@@ -281,65 +281,48 @@ export default function InfiniteMangaGrid({
     return items;
   })();
 
-  const totalItems = itemsWithAds.length;
-  const orphanAtTwoColumns = totalItems % 2 === 1;
-  const orphanAtThreeColumns = totalItems % 3 === 1;
-  const orphanAtFourColumns = totalItems % 4 === 1;
-
   return (
     <>
       {filteredMangas.length === 0 && !isLoading && <EmptyState />}
       {/* Add minHeight to prevent CLS when grid content loads */}
-      <Grid
-        container
-        spacing={maggaLayout.mangaGrid.spacing}
-        sx={{
-          minHeight: filteredMangas.length ? 400 * 3 : 0,
-          alignContent: "start",
-        }}
+      <div
+        className="grid grid-cols-2 content-start gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
+        style={{ minHeight: filteredMangas.length ? 400 * 3 : 0 }}
       >
         {itemsWithAds.map((item, index) => (
-          <Grid
+          <div
             key={
               item.type === "manga"
                 ? item.data.id
                 : `ad-${item.data.id}-${item.index}`
             }
-            size={{ xs: 6, sm: 6, md: 4, lg: 3 }}
-            sx={{
-              display:
-                item.type === "ad"
-                  ? adDeviceDisplay(item.data.targetDevice)
-                  : undefined,
-              ...(index === totalItems - 1
-                ? {
-                    mx: {
-                      xs: orphanAtTwoColumns ? "auto" : undefined,
-                      sm: orphanAtTwoColumns ? "auto" : undefined,
-                      md: orphanAtThreeColumns ? "auto" : undefined,
-                      lg: orphanAtFourColumns ? "auto" : undefined,
-                    },
-                  }
-                : {}),
-            }}
+            className={cn(
+              "min-w-0",
+              item.type === "ad" && adDeviceClass(item.data.targetDevice)
+            )}
           >
             {item.type === "manga" ? (
               <MangaCard manga={item.data} priority={index < 4} />
             ) : (
               <AdCard ad={item.data} />
             )}
-          </Grid>
+          </div>
         ))}
-      </Grid>
+      </div>
 
       {loadError && (
         <Alert
           severity="error"
-          sx={{ mb: 2 }}
+          className="my-4"
           action={
-            <Button color="inherit" disabled={isLoading} onClick={fetchMore}>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={fetchMore}
+              className="min-h-[36px] cursor-pointer rounded-lg border border-red-400/30 px-3 text-xs font-semibold text-red-100 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+            >
               ลองใหม่
-            </Button>
+            </button>
           }
         >
           {loadError}
@@ -347,44 +330,25 @@ export default function InfiniteMangaGrid({
       )}
       {/* Load More button */}
       {hasMore && (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-          <Button
-            variant="outlined"
+        <div className="flex justify-center py-8">
+          <MaggaGlassButton
+            tone="neutral"
+            size="md"
             onClick={fetchMore}
             disabled={isLoading}
-            startIcon={
+            icon={
               isLoading ? (
-                <CircularProgress
-                  size={18}
-                  sx={{ color: maggaColors.archiveGold }}
-                />
+                <Spinner size={18} />
               ) : (
-                <ExpandMoreIcon />
+                <ChevronDown className="h-4 w-4" />
               )
             }
-            sx={{
-              borderColor: maggaColors.archiveGoldBorder,
-              color: maggaColors.archiveGold,
-              borderRadius: "8px",
-              px: 4,
-              py: 1,
-              textTransform: "none",
-              fontWeight: 500,
-              transition: "all 0.2s ease",
-              "&:hover": {
-                borderColor: maggaColors.archiveGold,
-                bgcolor: maggaColors.archiveGoldSoft,
-                color: "#ffffff",
-              },
-              "&.Mui-disabled": {
-                borderColor: "rgba(255,255,255,0.1)",
-                color: "rgba(255,255,255,0.3)",
-              },
-            }}
+            iconPosition="start"
+            className="rounded-lg border-magga-gold/35 bg-transparent px-8 font-medium text-magga-gold hover:border-magga-gold hover:bg-magga-gold/15 hover:text-white"
           >
             {isLoading ? "กำลังโหลด..." : "โหลดเพิ่มเติม"}
-          </Button>
-        </Box>
+          </MaggaGlassButton>
+        </div>
       )}
     </>
   );

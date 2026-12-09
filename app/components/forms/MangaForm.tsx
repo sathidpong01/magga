@@ -1,42 +1,97 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+  type WheelEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { InferSelectModel } from "drizzle-orm";
-import type { categories, tags, manga as mangaTable, authors } from "@/db/schema";
-
-type Category = InferSelectModel<typeof categories>;
-type Tag = InferSelectModel<typeof tags>;
-type Manga = InferSelectModel<typeof mangaTable>;
-type Author = InferSelectModel<typeof authors>;
-import { Box, TextField, Button, Autocomplete, Chip, createFilterOptions, Stack, Typography, Alert, CircularProgress, Grid, IconButton, InputAdornment, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
-import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
-import ZoomInRoundedIcon from "@mui/icons-material/ZoomInRounded";
-import ZoomOutRoundedIcon from "@mui/icons-material/ZoomOutRounded";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import PublishIcon from "@mui/icons-material/Publish";
+import type {
+  categories,
+  tags,
+  manga as mangaTable,
+  authors,
+} from "@/db/schema";
+import {
+  Check,
+  ChevronDown,
+  ImagePlus,
+  Plus,
+  Trash2,
+  Upload,
+  Wand2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import NotificationModal from "@/app/components/modals/NotificationModal";
 import CacheRefreshNotice from "@/app/components/dashboard/CacheRefreshNotice";
 import { useCatalogOptions } from "@/app/components/dashboard/useCatalogOptions";
 import { useDashboardReturn } from "@/app/components/dashboard/DashboardListMemory";
 import { useUnsavedWork } from "@/app/components/dashboard/useUnsavedWork";
 import { SortableItem } from "@/app/components/ui/SortableItem";
-import UploadProgress, { UploadFileStatus } from "@/app/components/ui/UploadProgress";
+import UploadProgress, {
+  UploadFileStatus,
+} from "@/app/components/ui/UploadProgress";
+import {
+  Alert,
+  Chip,
+  MaggaGlassActionButton,
+  Portal,
+  Spinner,
+  Tooltip,
+} from "@/app/components/ui/primitives";
 import { authFetch } from "@/lib/auth-fetch";
+import { cn } from "@/lib/cn";
 import { normalizeMangaPages } from "@/lib/manga-pages";
 import { DraftFileUploader } from "@/lib/storage/client-upload";
 import { enrichUnchangedItem } from "@/lib/form-metadata";
-import { DashboardPageHeader, DashboardSectionTitle, DashboardSurface, dashboardGhostButtonSx, dashboardInsetSurfaceSx, dashboardPrimaryButtonSx, dashboardSecondaryButtonSx, dashboardTextFieldSx, dashboardTokens } from "@/app/components/dashboard/system";
-import { getMetadataChipSx } from "@/lib/metadata-chip-tone";
-import { fromLocalPublicationInput, toLocalPublicationInput } from "@/lib/publication-time";
-import { maggaColors } from "@/lib/design-tokens";
-import { MANGA_IMAGE_ACCEPT, mangaImageSelectionError } from "@/lib/manga-upload-policy";
+import {
+  DashboardPageHeader,
+  DashboardSectionTitle,
+  DashboardSurface,
+  dashboardGhostButtonClass,
+  dashboardInsetSurfaceClass,
+  dashboardPrimaryButtonClass,
+  dashboardSecondaryButtonClass,
+  dashboardTextFieldClass,
+} from "@/app/components/dashboard/system";
+import {
+  fromLocalPublicationInput,
+  toLocalPublicationInput,
+} from "@/lib/publication-time";
+import {
+  MANGA_IMAGE_ACCEPT,
+  mangaImageSelectionError,
+} from "@/lib/manga-upload-policy";
 
 // DnD Kit Imports
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy } from "@dnd-kit/sortable";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
+
+type Category = InferSelectModel<typeof categories>;
+type Tag = InferSelectModel<typeof tags>;
+type Manga = InferSelectModel<typeof mangaTable>;
+type Author = InferSelectModel<typeof authors>;
 
 type MangaFormProps = {
   manga?: Manga & { tags: Tag[]; author?: Author | null };
@@ -48,6 +103,14 @@ type PageItem = {
   preview: string;
 } & ({ type: "url"; content: string } | { type: "file"; content: File });
 
+type InputChangeReason =
+  | "input"
+  | "clear"
+  | "selectOption"
+  | "reset"
+  | "blur"
+  | "removeOption";
+
 function createFileItem(file: File): PageItem {
   return {
     id: crypto.randomUUID(),
@@ -57,19 +120,437 @@ function createFileItem(file: File): PageItem {
   };
 }
 
-const metadataAutocompleteSx = {
-  // Reserve both 44px controls before async options add the clear button.
-  "&&& .MuiFilledInput-root.MuiAutocomplete-inputRoot": {
-    minHeight: 56,
-    paddingRight: "100px",
-  },
-  "& .MuiAutocomplete-endAdornment": { display: "flex" },
-};
+function FormRoot({
+  component: _component,
+  ...props
+}: { component: "form" } & ComponentProps<"form">) {
+  return <form {...props} />;
+}
+
+function ActionButton({
+  startIcon,
+  children,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  startIcon?: ReactNode;
+}) {
+  return (
+    <button className={className} {...props}>
+      {startIcon ? (
+        <span className="inline-flex shrink-0 items-center">{startIcon}</span>
+      ) : null}
+      {children}
+    </button>
+  );
+}
+
+function MangaDialog({
+  open,
+  onClose,
+  onExited,
+  fullScreen = false,
+  maxWidth = "sm",
+  "aria-labelledby": ariaLabelledBy,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onExited?: () => void;
+  fullScreen?: boolean;
+  maxWidth?: "sm" | "md";
+  "aria-labelledby"?: string;
+  children: ReactNode;
+}) {
+  const wasOpen = useRef(open);
+
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      onExited?.();
+    }
+    wasOpen.current = open;
+  }, [open, onExited]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  if (fullScreen) {
+    return (
+      <Portal>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={ariaLabelledBy}
+          className="fixed inset-0 z-[1400] overflow-hidden bg-black/82 text-[#f4f4f5] backdrop-blur-xs animate-fade-in"
+        >
+          {children}
+        </div>
+      </Portal>
+    );
+  }
+
+  return (
+    <Portal>
+      <div
+        role="presentation"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+        className="fixed inset-0 z-[1350] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm animate-fade-in"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={ariaLabelledBy}
+          className={cn(
+            "relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#1e1e22] text-[#f4f4f5] shadow-2xl",
+            maxWidth === "sm" ? "max-w-[540px]" : "max-w-[720px]"
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+type ComboboxOption = { id: string; name: string };
+
+function MetadataCombobox<T extends ComboboxOption>({
+  id,
+  label,
+  placeholder,
+  options,
+  multiple = false,
+  value,
+  selectedValues = [],
+  loading = false,
+  loadingText = "กำลังโหลดตัวเลือก...",
+  noOptionsText = "ไม่มีตัวเลือก",
+  errorText,
+  onSelectSingle,
+  onSelectMultiple,
+  onCreate,
+  onInputChange,
+}: {
+  id: string;
+  label: string;
+  placeholder?: string;
+  options: T[];
+  multiple?: boolean;
+  value?: T | null;
+  selectedValues?: T[];
+  loading?: boolean;
+  loadingText?: string;
+  noOptionsText?: string;
+  errorText?: string;
+  onSelectSingle?: (option: T | null) => void;
+  onSelectMultiple?: (options: T[]) => void;
+  onCreate?: (name: string) => void;
+  onInputChange?: (
+    event: null,
+    value: string,
+    reason: InputChangeReason
+  ) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [inputText, setInputText] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setInputText("");
+        onInputChange?.(null, "", "blur");
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [open, onInputChange]);
+
+  const trimmed = inputText.trim();
+  const filtered = options.filter((opt) =>
+    opt.name.toLowerCase().includes(trimmed.toLowerCase())
+  );
+  const exactExists = options.some(
+    (opt) => opt.name.toLowerCase() === trimmed.toLowerCase()
+  );
+  const showCreate = Boolean(onCreate && trimmed !== "" && !exactExists && !loading);
+
+  const listItems: Array<
+    { kind: "option"; option: T } | { kind: "create"; name: string }
+  > = [
+    ...filtered.map((option) => ({ kind: "option" as const, option })),
+    ...(showCreate ? [{ kind: "create" as const, name: trimmed }] : []),
+  ];
+
+  const isSelected = (opt: T) =>
+    multiple
+      ? selectedValues.some((s) => s.id === opt.id)
+      : value?.id === opt.id;
+
+  const commitItem = (item: (typeof listItems)[number]) => {
+    if (item.kind === "create") {
+      onCreate?.(item.name);
+      setInputText("");
+      onInputChange?.(null, "", "selectOption");
+      if (!multiple) setOpen(false);
+      return;
+    }
+
+    if (multiple) {
+      const exists = selectedValues.some((s) => s.id === item.option.id);
+      const next = exists
+        ? selectedValues.filter((s) => s.id !== item.option.id)
+        : [...selectedValues, item.option];
+      onSelectMultiple?.(next);
+      setInputText("");
+      onInputChange?.(null, "", "selectOption");
+      inputRef.current?.focus();
+    } else {
+      onSelectSingle?.(item.option);
+      setInputText("");
+      onInputChange?.(null, "", "selectOption");
+      setOpen(false);
+    }
+  };
+
+  const displayInputValue = open ? inputText : multiple ? inputText : value?.name ?? "";
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label
+        htmlFor={id}
+        className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+      >
+        {label}
+      </label>
+
+      <div
+        onClick={() => {
+          setOpen(true);
+          inputRef.current?.focus();
+        }}
+        className={cn(
+          "flex min-h-[52px] w-full flex-wrap items-center gap-1.5 rounded-[10px] border bg-[#17181c] px-3.5 py-2 text-sm text-[#f4f4f5] transition",
+          errorText
+            ? "border-[#ef4444]"
+            : open
+              ? "border-[#d97706] ring-1 ring-[#d97706]/40"
+              : "border-white/[0.08] hover:border-white/[0.14]"
+        )}
+      >
+        {multiple &&
+          selectedValues.map((item) => (
+            <Chip
+              key={item.id}
+              label={item.name}
+              tone="gold"
+              size="sm"
+              onDelete={() => {
+                onSelectMultiple?.(
+                  selectedValues.filter((tag) => tag.id !== item.id)
+                );
+                onInputChange?.(null, "", "removeOption");
+              }}
+            />
+          ))}
+
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-listbox`}
+          aria-autocomplete="list"
+          value={displayInputValue}
+          placeholder={
+            multiple && selectedValues.length > 0 ? "" : placeholder
+          }
+          onFocus={() => setOpen(true)}
+          onChange={(event) => {
+            const val = event.target.value;
+            setInputText(val);
+            setActiveIndex(0);
+            if (!open) setOpen(true);
+            onInputChange?.(null, val, "input");
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              if (!open) setOpen(true);
+              else if (listItems.length > 0) {
+                setActiveIndex((prev) => (prev + 1) % listItems.length);
+              }
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              if (listItems.length > 0) {
+                setActiveIndex(
+                  (prev) => (prev - 1 + listItems.length) % listItems.length
+                );
+              }
+            } else if (event.key === "Enter" && open) {
+              event.preventDefault();
+              if (activeIndex >= 0 && listItems[activeIndex]) {
+                commitItem(listItems[activeIndex]);
+              } else if (showCreate) {
+                commitItem({ kind: "create", name: trimmed });
+              }
+            } else if (event.key === "Escape") {
+              setOpen(false);
+              setInputText("");
+              onInputChange?.(null, "", "reset");
+            }
+          }}
+          className="min-w-[100px] flex-1 bg-transparent py-1 text-sm text-[#f4f4f5] placeholder:text-[#71717a] outline-none"
+        />
+
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {((!multiple && value) ||
+            (multiple && selectedValues.length > 0) ||
+            inputText) && (
+            <button
+              type="button"
+              aria-label={`ล้าง${label}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setInputText("");
+                if (multiple) onSelectMultiple?.([]);
+                else onSelectSingle?.(null);
+                onInputChange?.(null, "", "clear");
+              }}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-[#f4f4f5]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={open ? `ปิดรายการ${label}` : `เปิดรายการ${label}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen((prev) => !prev);
+            }}
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:text-[#f4f4f5]"
+          >
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-150",
+                open && "rotate-180"
+              )}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+
+      {errorText && (
+        <p role="alert" className="mt-1 text-xs text-[#f87171]">
+          {errorText}
+        </p>
+      )}
+
+      {open && (
+        <ul
+          id={`${id}-listbox`}
+          role="listbox"
+          aria-multiselectable={multiple || undefined}
+          className="absolute z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-white/[0.1] bg-[#1e1e22] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+        >
+          {loading ? (
+            <li className="flex items-center gap-2 px-3 py-2.5 text-sm text-[#a1a1aa]">
+              <Spinner size={16} />
+              {loadingText}
+            </li>
+          ) : listItems.length === 0 ? (
+            <li className="px-3 py-2.5 text-sm text-[#71717a]">
+              {noOptionsText}
+            </li>
+          ) : (
+            listItems.map((item, index) => {
+              if (item.kind === "create") {
+                return (
+                  <li
+                    key={`create-${item.name}`}
+                    role="option"
+                    aria-selected={false}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      commitItem(item);
+                    }}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#f59e0b] transition",
+                      index === activeIndex
+                        ? "bg-[#d97706]/15"
+                        : "hover:bg-[#d97706]/10"
+                    )}
+                  >
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>เพิ่ม &quot;{item.name}&quot;</span>
+                  </li>
+                );
+              }
+
+              const selected = isSelected(item.option);
+              return (
+                <li
+                  key={item.option.id}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    commitItem(item);
+                  }}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  className={cn(
+                    "flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition",
+                    index === activeIndex
+                      ? "bg-white/[0.08] text-[#f4f4f5]"
+                      : "text-[#f4f4f5] hover:bg-white/[0.06]",
+                    selected && "text-[#f59e0b]"
+                  )}
+                >
+                  <span className="truncate">{item.option.name}</span>
+                  {selected && (
+                    <Check
+                      className="h-4 w-4 shrink-0 text-[#f59e0b]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </li>
+              );
+            })
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function MangaForm({ manga, mode }: MangaFormProps) {
   const router = useRouter();
   const returnTo = useDashboardReturn(
-    mode === "admin" ? "/dashboard/admin/manga" : "/dashboard/submissions",
+    mode === "admin" ? "/dashboard/admin/manga" : "/dashboard/submissions"
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -100,8 +581,12 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   const scheduleInputRef = useRef<HTMLInputElement>(null);
   const pendingInvalidField = useRef<string | null>(null);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+
   const focusInvalidField = (field: string) => {
-    if (field === "scheduledPublishAt") { scheduleInputRef.current?.focus(); return; }
+    if (field === "scheduledPublishAt") {
+      scheduleInputRef.current?.focus();
+      return;
+    }
     if (scheduleDialogOpen) {
       pendingInvalidField.current = field;
       setScheduleDialogOpen(false);
@@ -125,16 +610,14 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     element?.focus();
     element?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
-  const [uploadFiles, setUploadFiles] = useState<UploadFileStatus[]>([]);
-  // Keep track of uploaded URLs to avoid re-uploading
-  const [uploadedUrls, setUploadedUrls] = useState<Record<string, string>>({});
 
-  // Data from API
+  const [uploadFiles, setUploadFiles] = useState<UploadFileStatus[]>([]);
+  const [uploadedUrls, setUploadedUrls] = useState<Record<string, string>>({});
 
   // Modal State
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notificationType, setNotificationType] = useState<"success" | "error">(
-    "success",
+    "success"
   );
   const [notificationTitle, setNotificationTitle] = useState("");
   const [notificationMessage, setNotificationMessage] = useState("");
@@ -154,40 +637,63 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   const [serverTime, setServerTime] = useState("");
   const [clockError, setClockError] = useState(false);
   const [clockRefresh, setClockRefresh] = useState(0);
-  const serverClock = useRef<{ milliseconds: number; receivedAt: number } | null>(null);
+  const serverClock = useRef<{
+    milliseconds: number;
+    receivedAt: number;
+  } | null>(null);
+
   useEffect(() => {
     if (mode !== "admin") return;
     setAdminTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     if (manga?.isHidden && manga.scheduledPublishAt)
       setScheduledLocalTime(toLocalPublicationInput(manga.scheduledPublishAt));
   }, [mode, manga?.isHidden, manga?.scheduledPublishAt]);
+
   useEffect(() => {
     if (mode !== "admin" || !scheduleDialogOpen) return;
     const controller = new AbortController();
     setClockError(false);
-    fetch("/api/admin/time", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
-      .then(async response => {
+    fetch("/api/admin/time", {
+      cache: "no-store",
+      signal: AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(10_000),
+      ]),
+    })
+      .then(async (response) => {
         if (!response.ok) throw new Error("Server time unavailable");
         const data: unknown = await response.json();
-        if (!data || typeof data !== "object" || !("now" in data) || typeof data.now !== "string" || !Number.isFinite(Date.parse(data.now)))
+        if (
+          !data ||
+          typeof data !== "object" ||
+          !("now" in data) ||
+          typeof data.now !== "string" ||
+          !Number.isFinite(Date.parse(data.now))
+        )
           throw new Error("Invalid server time");
         if (controller.signal.aborted) return;
-        serverClock.current = { milliseconds: Date.parse(data.now), receivedAt: performance.now() };
+        serverClock.current = {
+          milliseconds: Date.parse(data.now),
+          receivedAt: performance.now(),
+        };
         setServerTime(data.now);
-      }).catch(() => { if (!controller.signal.aborted) setClockError(true); });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setClockError(true);
+      });
     return () => controller.abort();
   }, [mode, clockRefresh, scheduleDialogOpen]);
+
   const [description, setDescription] = useState(manga?.description || "");
   const [authorName, setAuthorName] = useState(
-    (manga as any)?.authorName || "",
-  ); // ชื่อผู้แต่ง
+    (manga as (Manga & { authorName?: string | null }) | undefined)
+      ?.authorName || ""
+  );
   const [categoryId, setCategoryId] = useState(manga?.categoryId || "");
   const [selectedTags, setSelectedTags] = useState<Tag[]>(manga?.tags || []);
-
   const [selectedAuthor, setSelectedAuthor] = useState<Author | null>(
-    manga?.author || null,
+    manga?.author || null
   );
-  // Pending author name - will be created on form submit
   const [pendingAuthorName, setPendingAuthorName] = useState<string>("");
 
   const categoryOptions = useCatalogOptions<Category>("categories", [
@@ -195,18 +701,18 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   ]);
   const tagOptions = useCatalogOptions<Tag>(
     "tags",
-    selectedTags.map((tag) => tag.id),
+    selectedTags.map((tag) => tag.id)
   );
   const authorOptions = useCatalogOptions<Author>(
     "authors",
-    selectedAuthor ? [selectedAuthor.id] : [],
+    selectedAuthor ? [selectedAuthor.id] : []
   );
-  const availableCategories = categoryOptions.items,
-    setAvailableCategories = categoryOptions.setItems;
-  const availableTags = tagOptions.items,
-    setAvailableTags = tagOptions.setItems;
-  const availableAuthors = authorOptions.items,
-    setAvailableAuthors = authorOptions.setItems;
+  const availableCategories = categoryOptions.items;
+  const setAvailableCategories = categoryOptions.setItems;
+  const availableTags = tagOptions.items;
+  const setAvailableTags = tagOptions.setItems;
+  const availableAuthors = authorOptions.items;
+  const setAvailableAuthors = authorOptions.setItems;
   const optionsLoading =
     categoryOptions.loading || tagOptions.loading || authorOptions.loading;
   const optionsErrors = [
@@ -220,14 +726,9 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     authorOptions.refresh();
   };
 
-  const filter = createFilterOptions<Tag>();
-  const categoryFilter = createFilterOptions<Category>();
-  const authorFilter = createFilterOptions<Author>();
-
   // Unified Page State
   const [pageItems, setPageItems] = useState<PageItem[]>(() => {
     const initialPages = normalizeMangaPages(manga?.pages);
-
     return initialPages.map((page, index) => ({
       id: `existing-${index}-${Date.now()}`,
       type: "url",
@@ -251,7 +752,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   const pageItemsRef = useRef(pageItems);
   const coverItemRef = useRef(coverItem);
 
-  // Author Credits State (uses socialLinks from Author model)
+  // Author Credits State
   type AuthorCredit = { url: string; label: string; icon: string };
   const [credits, setCredits] = useState<AuthorCredit[]>(() => {
     if (!manga?.author?.socialLinks) return [];
@@ -269,7 +770,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    })
   );
 
   useEffect(() => {
@@ -309,15 +810,22 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
-    const error = mangaImageSelectionError(file);
-    if (error) { setFieldErrors(previous => ({ ...previous, coverImage: error })); return; }
-    setFieldErrors(previous => ({ ...previous, coverImage: "" }));
+    const selectionError = mangaImageSelectionError(file);
+    if (selectionError) {
+      setFieldErrors((previous) => ({
+        ...previous,
+        coverImage: selectionError,
+      }));
+      return;
+    }
+    setFieldErrors((previous) => ({ ...previous, coverImage: "" }));
 
-    // Revoke old preview if exists
     if (coverItem?.type === "file") {
       URL.revokeObjectURL(coverItem.preview);
     }
-    if (coverItem) setUploadFiles((files) => files.filter((file) => file.id !== coverItem.id));
+    if (coverItem) {
+      setUploadFiles((files) => files.filter((f) => f.id !== coverItem.id));
+    }
 
     setCoverItem(createFileItem(file));
     e.target.value = "";
@@ -335,11 +843,18 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
     const selectedFiles = Array.from(files);
     e.target.value = "";
-    const invalid = selectedFiles.map(mangaImageSelectionError).filter(Boolean);
-    if (invalid.length) { setFieldErrors(previous => ({ ...previous, pages: invalid.join(" · ") })); return; }
-    setFieldErrors(previous => ({ ...previous, pages: "" }));
+    const invalid = selectedFiles
+      .map(mangaImageSelectionError)
+      .filter(Boolean);
+    if (invalid.length) {
+      setFieldErrors((previous) => ({
+        ...previous,
+        pages: invalid.join(" · "),
+      }));
+      return;
+    }
+    setFieldErrors((previous) => ({ ...previous, pages: "" }));
     const newItems = selectedFiles.map(createFileItem);
-
     setPageItems((prev) => [...prev, ...newItems]);
   };
 
@@ -369,7 +884,9 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     if (coverItem?.type === "file") {
       URL.revokeObjectURL(coverItem.preview);
     }
-    if (coverItem) setUploadFiles((files) => files.filter((file) => file.id !== coverItem.id));
+    if (coverItem) {
+      setUploadFiles((files) => files.filter((f) => f.id !== coverItem.id));
+    }
     setCoverItem(null);
   };
 
@@ -389,47 +906,16 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     };
   }, []);
 
-  const filledInputProps = {
-    disableUnderline: true,
-    sx: { borderRadius: 2 },
-  };
-
-  const filledFieldSx = dashboardTextFieldSx;
-  const headerGhostButtonSx = {
-    ...dashboardGhostButtonSx,
-    color: dashboardTokens.text,
-    border: "1px solid rgba(255,255,255,0.1)",
-    bgcolor: "rgba(255,255,255,0.03)",
-    px: 1.6,
-    "&:hover": {
-      color: dashboardTokens.text,
-      bgcolor: "rgba(255,255,255,0.08)",
-      borderColor: "rgba(255,255,255,0.16)",
-    },
-  };
-  const headerSecondaryButtonSx = {
-    ...dashboardSecondaryButtonSx,
-    color: dashboardTokens.text,
-    borderColor: "rgba(251,191,36,0.26)",
-    bgcolor: "rgba(251,191,36,0.07)",
-    boxShadow: "0 10px 22px rgba(0,0,0,0.14)",
-  };
-  const headerPrimaryButtonSx = {
-    ...dashboardPrimaryButtonSx,
-    boxShadow: "0 12px 28px rgba(251,191,36,0.26)",
-  };
-  const mediaActionButtonSx = {
-    color: dashboardTokens.text,
-    borderColor: "rgba(251,191,36,0.24)",
-    bgcolor: "rgba(251,191,36,0.08)",
-    borderRadius: 1.4,
-    fontWeight: 700,
-    px: 1.4,
-    "&:hover": {
-      borderColor: "rgba(251,191,36,0.42)",
-      bgcolor: "rgba(251,191,36,0.14)",
-    },
-  };
+  const headerGhostBtnClass = cn(
+    dashboardGhostButtonClass,
+    "border border-white/10 bg-white/[0.03] px-3.5 text-[#f4f4f5] hover:border-white/[0.16] hover:bg-white/[0.08] hover:text-[#f4f4f5]"
+  );
+  const headerSecondaryBtnClass = cn(
+    dashboardSecondaryButtonClass,
+    "border-[#f59e0b]/25 bg-[#f59e0b]/[0.07] text-[#f4f4f5] shadow-[0_10px_22px_rgba(0,0,0,0.14)]"
+  );
+  const mediaActionBtnClass =
+    "inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#f59e0b]/25 bg-[#f59e0b]/[0.08] px-3.5 py-1.5 text-sm font-bold text-[#f4f4f5] transition hover:border-[#f59e0b]/45 hover:bg-[#f59e0b]/15 disabled:cursor-not-allowed disabled:opacity-45";
 
   const pageTitle = manga
     ? mode === "admin"
@@ -444,6 +930,18 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       ? "จัดการข้อมูลหลัก ปก เนื้อหา เมทาดาทา และลำดับหน้าของเรื่องให้พร้อมเผยแพร่"
       : "กรอกข้อมูลเรื่อง ปก หน้าอ่าน และรายละเอียดที่จำเป็นเพื่อส่งให้ทีมตรวจสอบ";
 
+  const primaryActionLabel = manga
+    ? mode === "admin"
+      ? manga.isHidden && manga.scheduledPublishAt
+        ? "บันทึกโดยคงเวลาเดิม"
+        : manga.isHidden
+          ? "บันทึกฉบับร่าง"
+          : "อัปเดตมังงะ"
+      : "อัปเดตรายการฝากลง"
+    : mode === "admin"
+      ? "สร้างมังงะ"
+      : "ส่งรายการฝากลง";
+
   // Credit Handlers
   const handleAddCredit = () =>
     setCredits([...credits, { url: "", label: "", icon: "" }]);
@@ -455,7 +953,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   const handleCreditChange = (
     index: number,
     field: keyof AuthorCredit,
-    value: string,
+    value: string
   ) => {
     const newCredits = [...credits];
     newCredits[index] = { ...newCredits[index], [field]: value };
@@ -467,13 +965,15 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     if (!url) return;
     try {
       const res = await authFetch(
-        `/api/metadata?url=${encodeURIComponent(url)}`,
+        `/api/metadata?url=${encodeURIComponent(url)}`
       );
       if (!res.ok) throw new Error("ไม่สามารถดึงข้อมูลลิงก์ได้");
       const data = await res.json();
       if (!submittingRef.current)
         setCredits((current) => enrichUnchangedItem(current, original, data));
-    } catch (error) {}
+    } catch {
+      // Ignore metadata preview failures
+    }
   };
 
   const handleCreateTag = async (inputValue: string) => {
@@ -487,8 +987,8 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       const newTag = await res.json();
       setAvailableTags((prev) => [...prev, newTag]);
       setSelectedTags((prev) => [...prev, newTag]);
-    } catch (error) {
-      console.error("Error creating tag:", error);
+    } catch (err) {
+      console.error("Error creating tag:", err);
       setError("ไม่สามารถสร้างแท็กได้");
     }
   };
@@ -504,40 +1004,43 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       const newCategory = await res.json();
       setAvailableCategories((prev) => [...prev, newCategory]);
       setCategoryId(newCategory.id);
-    } catch (error) {
-      console.error("Error creating category:", error);
+    } catch (err) {
+      console.error("Error creating category:", err);
       setError("ไม่สามารถสร้างหมวดหมู่ได้");
     }
   };
 
-  const handleCreateAuthor = async (inputValue: string) => {
-    // Don't create author yet - just mark as pending
-    // Author will be created during form submit with credits
+  const handleCreateAuthor = (inputValue: string) => {
     setPendingAuthorName(inputValue);
     setSelectedAuthor(null);
-
-    // Always auto-fill authorName for OG
     setAuthorName(inputValue);
   };
 
-  const handleSubmit = async (
-    e: React.FormEvent,
-    publicationAction?: "draft" | "publish" | "schedule",
-  ) => {
-    e.preventDefault();
+  const executeSubmit = async (
+    publicationAction?: "draft" | "publish" | "schedule"
+  ): Promise<boolean> => {
     if (
       submittingRef.current ||
       cachePendingRef.current ||
       retryingFiles.current.size
-    )
-      return;
+    ) {
+      return false;
+    }
     const nextErrors: Record<string, string> = {};
-    const scheduledPublishAt = publicationAction === "schedule" ? fromLocalPublicationInput(scheduledLocalTime) : null;
+    const scheduledPublishAt =
+      publicationAction === "schedule"
+        ? fromLocalPublicationInput(scheduledLocalTime)
+        : null;
     if (publicationAction === "schedule") {
       const clock = serverClock.current;
-      if (!scheduledPublishAt) nextErrors.scheduledPublishAt = "กรุณาเลือกวันและเวลาที่ถูกต้อง";
-      else if (!clock) nextErrors.scheduledPublishAt = "กรุณาอัปเดตเวลาระบบก่อนตั้งเวลา";
-      else if (Date.parse(scheduledPublishAt) <= clock.milliseconds + performance.now() - clock.receivedAt)
+      if (!scheduledPublishAt)
+        nextErrors.scheduledPublishAt = "กรุณาเลือกวันและเวลาที่ถูกต้อง";
+      else if (!clock)
+        nextErrors.scheduledPublishAt = "กรุณาอัปเดตเวลาระบบก่อนตั้งเวลา";
+      else if (
+        Date.parse(scheduledPublishAt) <=
+        clock.milliseconds + performance.now() - clock.receivedAt
+      )
         nextErrors.scheduledPublishAt = "กรุณาเลือกเวลาหลังเวลาปัจจุบันของระบบ";
     }
     if (!title.trim()) nextErrors.title = "กรุณากรอกชื่อเรื่อง";
@@ -550,7 +1053,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     const firstInvalid = Object.keys(nextErrors)[0];
     if (firstInvalid || !coverItem) {
       focusInvalidField(firstInvalid || "coverImage");
-      return;
+      return false;
     }
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -563,9 +1066,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
       if (pendingAuthorName) {
         try {
-          const authorBody: any = { name: pendingAuthorName };
+          const authorBody: { name: string; socialLinks?: string } = {
+            name: pendingAuthorName,
+          };
 
-          // Add socialLinks if credits exist
           if (credits.length > 0) {
             authorBody.socialLinks = JSON.stringify(credits);
           }
@@ -581,37 +1085,33 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           const newAuthor = await authorRes.json();
           finalAuthorId = newAuthor.id;
 
-          // Update available authors list
           setAvailableAuthors((prev) =>
             prev.some((author) => author.id === newAuthor.id)
               ? prev
-              : [...prev, newAuthor],
+              : [...prev, newAuthor]
           );
           setSelectedAuthor(newAuthor);
           setPendingAuthorName("");
-        } catch (error) {
+        } catch (err) {
           throw new Error(
             `ไม่สามารถสร้างข้อมูลผู้แต่งได้: ${
-              error instanceof Error
-                ? error.message
+              err instanceof Error
+                ? err.message
                 : "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ"
-            }`,
+            }`
           );
         }
       }
 
       // Cover and pages share progress, retry checkpoints, and the upload queue.
-      const fileItems = [coverItem, ...pageItems].filter((p) => p.type === "file");
-
-      // Filter out files that are already uploaded
+      const fileItems = [coverItem, ...pageItems].filter(
+        (p) => p.type === "file"
+      );
       const filesToUpload = fileItems.filter((item) => !uploadedUrls[item.id]);
 
       if (filesToUpload.length > 0) {
-        // Initialize progress state for NEW files only
-        // But we want to keep the state of already uploaded files if they exist in uploadFiles
         setUploadFiles((prev) => {
           const existing = new Map(prev.map((f) => [f.id, f]));
-
           const newFiles = filesToUpload.map((item) => ({
             id: item.id,
             name: item.content.name,
@@ -620,13 +1120,11 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             status: "pending" as const,
           }));
 
-          // Merge: keep existing (if any), add new
           const merged = [...prev];
           newFiles.forEach((f) => {
             if (!existing.has(f.id)) {
               merged.push(f);
             } else {
-              // Reset status if it was error
               const idx = merged.findIndex((x) => x.id === f.id);
               if (idx !== -1) merged[idx] = f;
             }
@@ -634,13 +1132,14 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           return merged;
         });
 
-        // Upload Queue Logic
         const queue = [...filesToUpload];
         const activeUploads = new Set<Promise<void>>();
         const CONCURRENCY = 6;
         let hasUploadErrors = false;
 
-        const uploadFile = async (item: Extract<PageItem, { type: "file" }>) => {
+        const uploadFile = async (
+          item: Extract<PageItem, { type: "file" }>
+        ) => {
           try {
             const url = await uploader().upload(
               item.id,
@@ -650,10 +1149,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   previous.map((file) =>
                     file.id === item.id
                       ? { ...file, progress, status: "uploading" }
-                      : file,
-                  ),
+                      : file
+                  )
                 );
-              },
+              }
             );
             uploadedUrlMap[item.id] = url;
             setUploadedUrls((previous) => ({ ...previous, [item.id]: url }));
@@ -666,24 +1165,23 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                       status: "completed",
                       error: undefined,
                     }
-                  : file,
-              ),
+                  : file
+              )
             );
-          } catch (error) {
+          } catch (err) {
             const message =
-              error instanceof Error ? error.message : "อัปโหลดไฟล์ไม่สำเร็จ";
+              err instanceof Error ? err.message : "อัปโหลดไฟล์ไม่สำเร็จ";
             setUploadFiles((previous) =>
               previous.map((file) =>
                 file.id === item.id
                   ? { ...file, status: "error", error: message }
-                  : file,
-              ),
+                  : file
+              )
             );
-            throw error;
+            throw err;
           }
         };
 
-        // Process queue
         while (queue.length > 0 || activeUploads.size > 0) {
           while (queue.length > 0 && activeUploads.size < CONCURRENCY) {
             const item = queue.shift()!;
@@ -695,7 +1193,6 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                 activeUploads.delete(promise);
                 hasUploadErrors = true;
                 console.error(`Failed to upload ${item.id}:`, err);
-                // Do NOT throw here, let other files continue
               });
             activeUploads.add(promise);
           }
@@ -710,18 +1207,18 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
         }
       }
 
-      const finalCoverUrl = coverItem.type === "url"
-        ? coverItem.content
-        : uploadedUrlMap[coverItem.id];
-      if (!finalCoverUrl) throw new Error("รูปปกยังไม่มี URL กรุณาลองอัปโหลดใหม่");
+      const finalCoverUrl =
+        coverItem.type === "url"
+          ? coverItem.content
+          : uploadedUrlMap[coverItem.id];
+      if (!finalCoverUrl)
+        throw new Error("รูปปกยังไม่มี URL กรุณาลองอัปโหลดใหม่");
 
-      // Reconstruct pages array in order
       const finalPages = pageItems.map((item) => {
         if (item.type === "url") return item.content;
         return uploadedUrlMap[item.id] || uploadedUrls[item.id];
       });
 
-      // Verify all pages have URLs
       if (finalPages.some((p) => !p)) {
         throw new Error("บางหน้าของเรื่องยังไม่มี URL กรุณาลองอัปโหลดใหม่");
       }
@@ -739,9 +1236,18 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
               categoryId: categoryId || null,
               authorId: finalAuthorId,
               // Ordinary edits preserve the current database visibility.
-              isHidden: publicationAction === "draft" || publicationAction === "schedule" ? true
-                : publicationAction === "publish" ? false : manga ? undefined : false,
-              ...(publicationAction === "schedule" ? { scheduledPublishAt, publicationTimeZone: adminTimeZone } : {}),
+              isHidden:
+                publicationAction === "draft" ||
+                publicationAction === "schedule"
+                  ? true
+                  : publicationAction === "publish"
+                    ? false
+                    : manga
+                      ? undefined
+                      : false,
+              ...(publicationAction === "schedule"
+                ? { scheduledPublishAt, publicationTimeZone: adminTimeZone }
+                : {}),
               selectedTags: selectedTagIds,
               authorName: authorName || null,
             }
@@ -779,19 +1285,19 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
         if (typeof errorMessage === "object") {
           if (errorMessage.fieldErrors) {
-            const nextErrors: Record<string, string> = {};
+            const nextFieldErrors: Record<string, string> = {};
             for (const [field, messages] of Object.entries(
-              errorMessage.fieldErrors,
+              errorMessage.fieldErrors
             )) {
               if (Array.isArray(messages) && typeof messages[0] === "string")
-                nextErrors[field] = messages[0];
+                nextFieldErrors[field] = messages[0];
             }
-            setFieldErrors(nextErrors);
-            const firstInvalid = Object.keys(nextErrors)[0];
-            if (firstInvalid) {
+            setFieldErrors(nextFieldErrors);
+            const firstServerInvalid = Object.keys(nextFieldErrors)[0];
+            if (firstServerInvalid) {
               setError("กรุณาตรวจสอบข้อมูลในช่องที่แจ้งข้อผิดพลาด");
-              focusInvalidField(firstInvalid);
-              return;
+              focusInvalidField(firstServerInvalid);
+              return false;
             }
             errorMessage =
               errorMessage.formErrors?.[0] || "ข้อมูลไม่ผ่านการตรวจสอบ";
@@ -821,40 +1327,52 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             : "อัปเดตรายการฝากลงสำเร็จ"
           : mode === "admin"
             ? "สร้างมังงะสำเร็จ"
-            : "ส่งรายการฝากลงสำเร็จ",
+            : "ส่งรายการฝากลงสำเร็จ"
       );
       setNotificationMessage(
         publicationAction === "schedule"
           ? `ตั้งเวลาเผยแพร่ "${title}" วันที่ ${new Date(scheduledPublishAt!).toLocaleString("th-TH")} (${adminTimeZone}) แล้ว`
           : mode === "admin" &&
-          (publicationAction === "draft" ||
-            (publicationAction === undefined && manga?.isHidden && !manga.scheduledPublishAt))
-          ? `บันทึกฉบับร่าง "${title}" เรียบร้อยแล้ว`
-          : manga
-            ? `อัปเดตรายการ "${title}" เรียบร้อยแล้ว`
-            : mode === "admin"
-              ? `สร้างรายการ "${title}" เรียบร้อยแล้ว`
-              : `ส่ง "${title}" เข้าตรวจเรียบร้อยแล้ว`,
+              (publicationAction === "draft" ||
+                (publicationAction === undefined &&
+                  manga?.isHidden &&
+                  !manga.scheduledPublishAt))
+            ? `บันทึกฉบับร่าง "${title}" เรียบร้อยแล้ว`
+            : manga
+              ? `อัปเดตรายการ "${title}" เรียบร้อยแล้ว`
+              : mode === "admin"
+                ? `สร้างรายการ "${title}" เรียบร้อยแล้ว`
+                : `ส่ง "${title}" เข้าตรวจเรียบร้อยแล้ว`
       );
       if (cachePending) {
         setNotificationTitle("บันทึกแล้ว แคชยังรออัปเดต");
         setNotificationMessage(
-          "ข้อมูลถูกบันทึกแล้ว แต่หน้าเว็บสาธารณะยังอาจแสดงข้อมูลเดิม กรุณากลับไปอัปเดตแคชโดยไม่ต้องบันทึกข้อมูลซ้ำ",
+          "ข้อมูลถูกบันทึกแล้ว แต่หน้าเว็บสาธารณะยังอาจแสดงข้อมูลเดิม กรุณากลับไปอัปเดตแคชโดยไม่ต้องบันทึกข้อมูลซ้ำ"
         );
       }
       setNotificationOpen(true);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
       setNotificationType("error");
       setNotificationTitle("เกิดข้อผิดพลาด");
       setNotificationMessage(
-        err instanceof Error ? err.message : "เกิดข้อผิดพลาดที่ไม่คาดคิด",
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาดที่ไม่คาดคิด"
       );
       setNotificationOpen(true);
+      return false;
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (
+    e: FormEvent,
+    publicationAction?: "draft" | "publish" | "schedule"
+  ) => {
+    e.preventDefault();
+    await executeSubmit(publicationAction);
   };
 
   const handleRetryUpload = async (fileId: string) => {
@@ -872,8 +1390,8 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       previous.map((file) =>
         file.id === fileId
           ? { ...file, status: "uploading", progress: 0, error: undefined }
-          : file,
-      ),
+          : file
+      )
     );
     try {
       const url = await uploader().upload(
@@ -882,20 +1400,20 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
         (progress) => {
           setUploadFiles((previous) =>
             previous.map((file) =>
-              file.id === fileId ? { ...file, progress } : file,
-            ),
+              file.id === fileId ? { ...file, progress } : file
+            )
           );
-        },
+        }
       );
       setUploadedUrls((previous) => ({ ...previous, [fileId]: url }));
       setUploadFiles((previous) =>
         previous.map((file) =>
           file.id === fileId
             ? { ...file, status: "completed", progress: 100, error: undefined }
-            : file,
-        ),
+            : file
+        )
       );
-    } catch (error) {
+    } catch (err) {
       setUploadFiles((previous) =>
         previous.map((file) =>
           file.id === fileId
@@ -903,12 +1421,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                 ...file,
                 status: "error",
                 error:
-                  error instanceof Error
-                    ? error.message
-                    : "อัปโหลดไฟล์ไม่สำเร็จ",
+                  err instanceof Error ? err.message : "อัปโหลดไฟล์ไม่สำเร็จ",
               }
-            : file,
-        ),
+            : file
+        )
       );
     } finally {
       retryingFiles.current.delete(fileId);
@@ -933,14 +1449,12 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     setPreviewZoom((prev) => Math.max(prev - 0.25, 0.75));
   };
 
-  const handlePreviewWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+  const handlePreviewWheel = (event: WheelEvent<HTMLDivElement>) => {
     event.preventDefault();
-
     if (event.deltaY < 0) {
       setPreviewZoom((prev) => Math.min(prev + 0.12, 3));
       return;
     }
-
     setPreviewZoom((prev) => Math.max(prev - 0.12, 0.75));
   };
 
@@ -948,6 +1462,17 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     setNotificationOpen(false);
     router.push(returnTo(), { scroll: false });
   };
+
+  const currentAuthorValue: Author | null = pendingAuthorName
+    ? ({ id: "pending", name: pendingAuthorName } as Author)
+    : selectedAuthor;
+
+  const currentCategoryValue: Category | null =
+    availableCategories.find((c) => c.id === categoryId) || null;
+
+  const noOptionsText = optionsErrors.length
+    ? "โหลดตัวเลือกไม่ได้ กรุณากดลองใหม่ด้านบน"
+    : "ไม่มีตัวเลือก";
 
   return (
     <>
@@ -960,14 +1485,14 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           }}
         />
       )}
-      <Box
+
+      <FormRoot
         component="form"
         ref={formRef}
         onChangeCapture={unsaved.markDirty}
         onSubmit={(e) => handleSubmit(e)}
       >
-        <Box
-          component="fieldset"
+        <fieldset
           disabled={isSubmitting || cacheRefreshPending || retryCount > 0}
           onClickCapture={(event) => {
             if (
@@ -977,227 +1502,249 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             )
               event.stopPropagation();
           }}
-          sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
+          className="m-0 min-w-0 border-0 p-0"
         >
-          <Typography
-            role="status"
-            sx={{ mb: 1, color: dashboardTokens.textMuted }}
-          >
+          <p role="status" className="mb-2 text-sm text-[#a1a1aa]">
             {unsaved.dirty
               ? "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก"
               : "ข้อมูลพร้อมแก้ไข"}
-          </Typography>
+          </p>
+
           <DashboardPageHeader
             eyebrow={mode === "admin" ? "CONTENT MANAGER" : "SUBMISSION"}
             title={pageTitle}
             description={pageDescription}
           >
-            <Button
-              variant="text"
+            <button
+              type="button"
               onClick={() => {
                 if (unsaved.confirmLeave())
                   router.push(returnTo(), { scroll: false });
               }}
               disabled={isSubmitting}
-              sx={headerGhostButtonSx}
+              className={headerGhostBtnClass}
             >
               ย้อนกลับ
-            </Button>
+            </button>
+
             {mode === "admin" && !manga && (
-              <Button
-                variant="outlined"
+              <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
-                  handleSubmit(e, "draft");
+                  void handleSubmit(e, "draft");
                 }}
                 disabled={isSubmitting}
-                sx={headerSecondaryButtonSx}
+                className={headerSecondaryBtnClass}
               >
                 บันทึกเป็นฉบับร่าง
-              </Button>
+              </button>
             )}
+
             {manga?.isHidden && mode === "admin" && (
-              <Button
+              <ActionButton
                 type="button"
-                variant="outlined"
-                startIcon={<PublishIcon />}
-                onClick={(e) => handleSubmit(e, "publish")}
+                startIcon={<Upload className="h-4 w-4" aria-hidden="true" />}
+                onClick={(e) => void handleSubmit(e, "publish")}
                 disabled={isSubmitting}
-                sx={headerSecondaryButtonSx}
+                className={headerSecondaryBtnClass}
               >
                 เผยแพร่มังงะ
-              </Button>
+              </ActionButton>
             )}
-            {mode === "admin" && <Button type="button" variant="text" disabled={isSubmitting}
-              onClick={() => {
-                setScheduledLocalTime(manga?.isHidden && manga.scheduledPublishAt ? toLocalPublicationInput(manga.scheduledPublishAt) : "");
-                setScheduleDialogOpen(true);
-              }} sx={headerGhostButtonSx}>
-              {manga?.isHidden && manga.scheduledPublishAt ? "จัดการเวลาเผยแพร่" : "ตั้งเวลาเผยแพร่"}
-            </Button>}
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={isSubmitting}
-              startIcon={
-                isSubmitting ? (
-                  <CircularProgress
-                    size={20}
-                    color="inherit"
-                    aria-label="Saving..."
-                  />
-                ) : null
-              }
-              sx={headerPrimaryButtonSx}
-            >
-              {isSubmitting
-                ? "กำลังบันทึก..."
-                : manga
-                  ? mode === "admin"
-                    ? manga.isHidden && manga.scheduledPublishAt
-                      ? "บันทึกโดยคงเวลาเดิม"
-                      : manga.isHidden
-                      ? "บันทึกฉบับร่าง"
-                      : "อัปเดตมังงะ"
-                    : "อัปเดตรายการฝากลง"
+
+            {mode === "admin" && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setScheduledLocalTime(
+                    manga?.isHidden && manga.scheduledPublishAt
+                      ? toLocalPublicationInput(manga.scheduledPublishAt)
+                      : ""
+                  );
+                  setScheduleDialogOpen(true);
+                }}
+                className={headerGhostBtnClass}
+              >
+                {manga?.isHidden && manga.scheduledPublishAt
+                  ? "จัดการเวลาเผยแพร่"
+                  : "ตั้งเวลาเผยแพร่"}
+              </button>
+            )}
+
+            <MaggaGlassActionButton
+              tone="gold"
+              size="md"
+              disabled={isSubmitting || cacheRefreshPending || retryCount > 0}
+              pendingLabel="กำลังบันทึก..."
+              successLabel={
+                manga
+                  ? "อัปเดตสำเร็จ"
                   : mode === "admin"
-                    ? "สร้างมังงะ"
-                    : "ส่งรายการฝากลง"}
-            </Button>
+                    ? "สร้างมังงะแล้ว"
+                    : "ส่งรายการแล้ว"
+              }
+              errorLabel="ลองบันทึกอีกครั้ง"
+              resetAfter={2400}
+              onAction={async () => {
+                const ok = await executeSubmit();
+                if (!ok) throw new Error("submit-failed");
+              }}
+            >
+              {primaryActionLabel}
+            </MaggaGlassActionButton>
           </DashboardPageHeader>
 
-          <Box sx={{ minHeight: 28, mb: 3 }} aria-live="polite">
-            {optionsLoading && <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <CircularProgress size={18} aria-label="กำลังโหลดตัวเลือก" />
-              กำลังโหลดหมวดหมู่ แท็ก และผู้แต่ง...
-            </Box>}
-          </Box>
-          <Grid container spacing={3}>
+          <div className="mb-6 min-h-[28px]" aria-live="polite">
+            {optionsLoading && (
+              <div
+                role="status"
+                className="flex items-center gap-2 text-sm text-[#a1a1aa]"
+              >
+                <Spinner size={18} label="กำลังโหลดตัวเลือก" />
+                <span>กำลังโหลดหมวดหมู่ แท็ก และผู้แต่ง...</span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {optionsErrors.length > 0 && (
-              <Grid size={12}>
+              <div className="lg:col-span-12">
                 <Alert
                   severity="error"
                   action={
-                    <Button
-                      color="inherit"
+                    <button
+                      type="button"
                       disabled={optionsLoading}
                       onClick={() => void loadOptions()}
+                      className="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-red-200 transition hover:bg-red-500/20 disabled:opacity-50"
                     >
                       ลองใหม่
-                    </Button>
+                    </button>
                   }
                 >
                   โหลดข้อมูล{optionsErrors.join(" / ")}ไม่ได้ กรุณาลองใหม่
                   โดยข้อมูลที่กรอกไว้ยังอยู่
                 </Alert>
-              </Grid>
+              </div>
             )}
+
             {error && (
-              <Grid size={12}>
-                <Alert
-                  severity="error"
-                  sx={{
-                    borderRadius: 2,
-                    bgcolor: "rgba(239, 68, 68, 0.08)",
-                    color: "#fecaca",
-                    border: "1px solid rgba(239, 68, 68, 0.18)",
-                  }}
-                >
-                  {error}
-                </Alert>
-              </Grid>
+              <div className="lg:col-span-12">
+                <Alert severity="error">{error}</Alert>
+              </div>
             )}
 
             {/* Supporting Column: Story Details */}
-            <Grid size={{ xs: 12, lg: 4 }} sx={{ order: { xs: 1, lg: 2 } }}>
-              <DashboardSurface sx={{ minHeight: 600 }}>
+            <div className="order-1 lg:order-2 lg:col-span-4">
+              <DashboardSurface className="min-h-[600px]">
                 <DashboardSectionTitle
                   title="ข้อมูลเรื่อง"
                   description="กรอกชื่อเรื่องและรายละเอียดประกอบภาพก่อนบันทึก"
                 />
-                <Grid container spacing={3}>
-                  <Grid size={12}>
-                    <TextField
-                      label="ชื่อเรื่อง"
+
+                <div className="flex flex-col gap-5">
+                  {/* Title */}
+                  <div>
+                    <label
+                      htmlFor="manga-title-input"
+                      className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+                    >
+                      ชื่อเรื่อง <span className="text-[#ef4444]">*</span>
+                    </label>
+                    <input
+                      id="manga-title-input"
                       name="title"
-                      error={Boolean(fieldErrors.title)}
-                      helperText={fieldErrors.title}
+                      type="text"
+                      required
                       value={title}
                       onChange={(e) => {
                         setTitle(e.target.value);
                         setFieldErrors((prev) => ({ ...prev, title: "" }));
                       }}
-                      fullWidth
-                      required
-                      variant="filled"
-                      sx={filledFieldSx}
-                      slotProps={{
-                        input: filledInputProps,
-                      }}
+                      className={cn(
+                        dashboardTextFieldClass,
+                        fieldErrors.title && "border-[#ef4444]"
+                      )}
                     />
-                  </Grid>
-                  <Grid size={12}>
-                    <TextField
-                      label="Slug"
-                      name="slug"
-                      error={Boolean(fieldErrors.slug)}
-                      value={slug}
-                      onChange={(e) => {
-                        setSlug(e.target.value);
-                        setFieldErrors((prev) => ({ ...prev, slug: "" }));
-                      }}
-                      fullWidth
-                      required
-                      variant="filled"
-                      sx={filledFieldSx}
-                      helperText={
-                        fieldErrors.slug ||
-                        `ตัวอย่างลิงก์: /${slug || "your-slug"}`
-                      }
-                      slotProps={{
-                        input: {
-                          ...filledInputProps,
-                          endAdornment: (
-                            <InputAdornment position="end">
-                              <Tooltip title="สร้างจากชื่อเรื่อง">
-                                <IconButton
-                                  aria-label="Generate slug"
-                                  onClick={() => {
-                                    const newSlug = title
-                                      .toLowerCase()
-                                      .trim()
-                                      .replace(/[\s]+/g, "-")
-                                      .replace(/[^\w\-\u0E00-\u0E7F]+/g, "")
-                                      .replace(/\-\-+/g, "-");
-                                    setSlug(newSlug);
-                                  }}
-                                  edge="end"
-                                  sx={{
-                                    color: "rgba(255,255,255,0.82)",
-                                    bgcolor: "transparent",
-                                    border: "none",
-                                    boxShadow: "none",
-                                    "&:hover": {
-                                      bgcolor: "transparent",
-                                      color: "#ffffff",
-                                    },
-                                  }}
-                                >
-                                  <AutoFixHighIcon />
-                                </IconButton>
-                              </Tooltip>
-                            </InputAdornment>
-                          ),
-                        },
-                      }}
-                    />
-                  </Grid>
-                  <Grid size={12}>
-                    <TextField
-                      label="คำอธิบาย"
+                    {fieldErrors.title && (
+                      <p role="alert" className="mt-1 text-xs text-[#f87171]">
+                        {fieldErrors.title}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Slug */}
+                  <div>
+                    <label
+                      htmlFor="manga-slug-input"
+                      className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+                    >
+                      Slug <span className="text-[#ef4444]">*</span>
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        id="manga-slug-input"
+                        name="slug"
+                        type="text"
+                        required
+                        value={slug}
+                        onChange={(e) => {
+                          setSlug(e.target.value);
+                          setFieldErrors((prev) => ({ ...prev, slug: "" }));
+                        }}
+                        className={cn(
+                          dashboardTextFieldClass,
+                          "pr-11",
+                          fieldErrors.slug && "border-[#ef4444]"
+                        )}
+                      />
+                      <Tooltip
+                        title="สร้างจากชื่อเรื่อง"
+                        className="absolute right-1.5"
+                      >
+                        <button
+                          type="button"
+                          aria-label="Generate slug"
+                          onClick={() => {
+                            const newSlug = title
+                              .toLowerCase()
+                              .trim()
+                              .replace(/[\s]+/g, "-")
+                              .replace(/[^\w\-\u0E00-\u0E7F]+/g, "")
+                              .replace(/\-\-+/g, "-");
+                            setSlug(newSlug);
+                          }}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/[0.08] hover:text-white"
+                        >
+                          <Wand2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </Tooltip>
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-1 text-xs",
+                        fieldErrors.slug ? "text-[#f87171]" : "text-[#71717a]"
+                      )}
+                    >
+                      {fieldErrors.slug ||
+                        `ตัวอย่างลิงก์: /${slug || "your-slug"}`}
+                    </p>
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label
+                      htmlFor="manga-description-input"
+                      className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+                    >
+                      คำอธิบาย
+                    </label>
+                    <textarea
+                      id="manga-description-input"
                       name="description"
-                      error={Boolean(fieldErrors.description)}
-                      helperText={fieldErrors.description}
+                      rows={4}
                       value={description ?? ""}
                       onChange={(e) => {
                         setDescription(e.target.value);
@@ -1206,626 +1753,326 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                           description: "",
                         }));
                       }}
-                      fullWidth
-                      multiline
-                      rows={4}
-                      variant="filled"
-                      sx={filledFieldSx}
-                      slotProps={{
-                        input: filledInputProps,
-                      }}
-                    />
-                  </Grid>
-                  <Grid size={12}>
-                    <Autocomplete
-                      forcePopupIcon
-                      sx={metadataAutocompleteSx}
-                      value={
-                        pendingAuthorName
-                          ? ({
-                              id: "pending",
-                              name: pendingAuthorName,
-                            } as Author)
-                          : selectedAuthor
-                      }
-                      onChange={(event, newValue) => {
-                        unsaved.markDirty();
-                        if (typeof newValue === "string") {
-                          handleCreateAuthor(newValue);
-                        } else if (newValue && (newValue as any).inputValue) {
-                          handleCreateAuthor((newValue as any).inputValue);
-                        } else {
-                          setSelectedAuthor(newValue);
-                          setPendingAuthorName(""); // Clear pending when selecting existing
-                          // Always auto-fill authorName for OG
-                          if (newValue) {
-                            setAuthorName(newValue.name);
-                          } else {
-                            setAuthorName(""); // Clear if deselected
-                          }
-                        }
-                      }}
-                      filterOptions={(options, params) => {
-                        const filtered = authorFilter(options, params);
-                        const { inputValue } = params;
-                        const isExisting = options.some(
-                          (option) =>
-                            option.name.toLowerCase() ===
-                            inputValue.toLowerCase(),
-                        );
-                        if (
-                          inputValue !== "" &&
-                          !isExisting &&
-                          !optionsLoading
-                        ) {
-                          filtered.push({
-                            inputValue,
-                            name: `เพิ่ม "${inputValue}"`,
-                            id: "new-author",
-                          } as any);
-                        }
-                        return filtered;
-                      }}
-                      selectOnFocus
-                      clearOnBlur
-                      handleHomeEndKeys
-                      id="author-autocomplete"
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "input" || reason === "clear" || value === "")
-                          authorOptions.setSearch(value);
-                      }}
-                      loading={optionsLoading}
-                      loadingText="กำลังโหลดตัวเลือก..."
-                      noOptionsText={
-                        optionsErrors.length
-                          ? "โหลดตัวเลือกไม่ได้ กรุณากดลองใหม่ด้านบน"
-                          : "ไม่มีตัวเลือก"
-                      }
-                      options={availableAuthors}
-                      getOptionLabel={(option) => {
-                        if (typeof option === "string") return option;
-                        if ((option as any).inputValue)
-                          return (option as any).inputValue;
-                        return option.name;
-                      }}
-                      renderOption={(props, option) => {
-                        const { key, ...optionProps } = props;
-                        return (
-                          <li key={key} {...optionProps}>
-                            {option.name}
-                          </li>
-                        );
-                      }}
-                      freeSolo
-                      slotProps={{
-                        chip: {
-                          sx: {
-                            bgcolor: "rgba(251,191,36,0.14)",
-                            color: "#f7e3a2",
-                            border: "1px solid rgba(251,191,36,0.2)",
-                            fontWeight: 600,
-                            "& .MuiChip-deleteIcon": {
-                              color: "rgba(247,227,162,0.72)",
-                              "&:hover": {
-                                color: dashboardTokens.accent,
-                              },
-                            },
-                          },
-                        },
-                      }}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          label="ผู้แต่ง"
-                          error={Boolean(fieldErrors.authorId)}
-                          helperText={fieldErrors.authorId}
-                          variant="filled"
-                          placeholder="เลือกหรือสร้างผู้แต่ง"
-                          sx={filledFieldSx}
-                          slotProps={{
-                            ...params.slotProps,
-
-                            input: {
-                              ...params.slotProps.input,
-                              ...filledInputProps,
-                            },
-                          }}
-                        />
+                      className={cn(
+                        dashboardTextFieldClass,
+                        "resize-y",
+                        fieldErrors.description && "border-[#ef4444]"
                       )}
                     />
-                  </Grid>
-                  <Grid size={12}>
-                    <TextField
-                      label="ชื่อผู้แต่ง (Author Name for OG)"
+                    {fieldErrors.description && (
+                      <p role="alert" className="mt-1 text-xs text-[#f87171]">
+                        {fieldErrors.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Author Autocomplete */}
+                  <MetadataCombobox
+                    id="author-autocomplete"
+                    label="ผู้แต่ง"
+                    placeholder="เลือกหรือสร้างผู้แต่ง"
+                    options={availableAuthors}
+                    value={currentAuthorValue}
+                    loading={optionsLoading}
+                    noOptionsText={noOptionsText}
+                    errorText={fieldErrors.authorId}
+                    onInputChange={(_, value, reason) => {
+                      if (
+                        reason === "input" ||
+                        reason === "clear" ||
+                        value === ""
+                      )
+                        authorOptions.setSearch(value);
+                    }}
+                    onCreate={(inputValue) => {
+                      unsaved.markDirty();
+                      handleCreateAuthor(inputValue);
+                    }}
+                    onSelectSingle={(newValue) => {
+                      unsaved.markDirty();
+                      setSelectedAuthor(newValue);
+                      setPendingAuthorName("");
+                      setAuthorName(newValue ? newValue.name : "");
+                    }}
+                  />
+
+                  {/* Author Name for OG */}
+                  <div>
+                    <label
+                      htmlFor="manga-author-name-input"
+                      className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+                    >
+                      ชื่อผู้แต่ง (Author Name for OG)
+                    </label>
+                    <input
+                      id="manga-author-name-input"
                       name="authorName"
+                      type="text"
+                      placeholder="เช่น Aokana, Doujin Circle"
                       value={authorName}
                       onChange={(e) => {
                         setAuthorName(e.target.value);
-                        setFieldErrors((prev) => ({ ...prev, authorName: "" }));
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          authorName: "",
+                        }));
                       }}
-                      fullWidth
-                      variant="filled"
-                      placeholder="เช่น Aokana, Doujin Circle"
-                      error={Boolean(fieldErrors.authorName)}
-                      helperText={
-                        fieldErrors.authorName ||
-                        "สำหรับแสดงใน og:title เมื่อแชร์ลิงก์ (auto-filled from author)"
-                      }
-                      sx={filledFieldSx}
-                      slotProps={{
-                        input: filledInputProps,
-                      }}
+                      className={cn(
+                        dashboardTextFieldClass,
+                        fieldErrors.authorName && "border-[#ef4444]"
+                      )}
                     />
-                  </Grid>
+                    <p
+                      className={cn(
+                        "mt-1 text-xs",
+                        fieldErrors.authorName
+                          ? "text-[#f87171]"
+                          : "text-[#71717a]"
+                      )}
+                    >
+                      {fieldErrors.authorName ||
+                        "สำหรับแสดงใน og:title เมื่อแชร์ลิงก์ (auto-filled from author)"}
+                    </p>
+                  </div>
 
                   {/* Author Credits - Show only when adding new author */}
                   {pendingAuthorName && (
-                    <Grid size={12}>
-                      <Box
-                        sx={{
-                          p: 2,
-                          ...dashboardInsetSurfaceSx,
-                        }}
-                      >
-                        <Box
-                          sx={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            mb: 2,
-                          }}
+                    <div className={cn(dashboardInsetSurfaceClass, "p-4")}>
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[#a1a1aa]">
+                          เครดิตผู้แต่งและโซเชียลลิงก์
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={handleAddCredit}
+                          className={cn(
+                            dashboardGhostButtonClass,
+                            "min-h-[36px] px-2.5 text-xs"
+                          )}
                         >
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              color: dashboardTokens.textMuted,
-                              fontWeight: 700,
-                            }}
-                          >
-                            เครดิตผู้แต่งและโซเชียลลิงก์
-                          </Typography>
-                          <Button
-                            size="small"
-                            onClick={handleAddCredit}
-                            sx={dashboardGhostButtonSx}
-                          >
-                            เพิ่มเครดิต
-                          </Button>
-                        </Box>
-                        {credits.length === 0 ? (
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: dashboardTokens.textSoft,
-                              textAlign: "center",
-                              py: 2,
-                            }}
-                          >
-                            ยังไม่มีเครดิตเพิ่มเติม
-                          </Typography>
-                        ) : (
-                          <Stack spacing={2}>
-                            {credits.map((credit, index) => (
-                              <Box
-                                key={index}
-                                sx={{
-                                  p: 2,
-                                  ...dashboardInsetSurfaceSx,
-                                  bgcolor: "rgba(0,0,0,0.18)",
-                                }}
-                              >
-                                <Grid container spacing={2}>
-                                  <Grid size={12}>
-                                    <Box
-                                      sx={{
-                                        display: "flex",
-                                        gap: 1,
-                                        alignItems: "center",
-                                      }}
+                          เพิ่มเครดิต
+                        </button>
+                      </div>
+                      {credits.length === 0 ? (
+                        <p className="py-4 text-center text-sm text-[#9ca3af]">
+                          ยังไม่มีเครดิตเพิ่มเติม
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-3">
+                          {credits.map((credit, index) => (
+                            <div
+                              key={index}
+                              className={cn(
+                                dashboardInsetSurfaceClass,
+                                "bg-black/20 p-3.5"
+                              )}
+                            >
+                              <div className="flex flex-col gap-3">
+                                <div className="flex items-end gap-1.5">
+                                  <div className="min-w-0 flex-1">
+                                    <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+                                      URL
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={credit.url}
+                                      placeholder="https://example.com"
+                                      onChange={(e) =>
+                                        handleCreditChange(
+                                          index,
+                                          "url",
+                                          e.target.value
+                                        )
+                                      }
+                                      className={cn(
+                                        dashboardTextFieldClass,
+                                        "py-2"
+                                      )}
+                                    />
+                                  </div>
+                                  <Tooltip title="ดึงชื่อและไอคอนอัตโนมัติ">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void handleFetchCreditInfo(index)
+                                      }
+                                      disabled={!credit.url}
+                                      aria-label="ดึงชื่อและไอคอนอัตโนมัติ"
+                                      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                      <TextField
-                                        label="URL"
-                                        value={credit.url}
-                                        onChange={(e) =>
-                                          handleCreditChange(
-                                            index,
-                                            "url",
-                                            e.target.value,
-                                          )
-                                        }
-                                        fullWidth
-                                        variant="filled"
-                                        placeholder="https://example.com"
-                                        size="small"
-                                        sx={filledFieldSx}
-                                        slotProps={{
-                                          input: filledInputProps,
-                                        }}
+                                      <Wand2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
                                       />
-                                      <Tooltip title="ดึงชื่อและไอคอนอัตโนมัติ">
-                                        <span>
-                                          <IconButton
-                                            size="small"
-                                            onClick={() =>
-                                              handleFetchCreditInfo(index)
-                                            }
-                                            disabled={!credit.url}
-                                            sx={{
-                                              color: "rgba(255,255,255,0.82)",
-                                              bgcolor: "transparent",
-                                              border: "none",
-                                              boxShadow: "none",
-                                              "&:hover": {
-                                                bgcolor: "transparent",
-                                                color: "#ffffff",
-                                              },
-                                            }}
-                                          >
-                                            <AutoFixHighIcon
-                                              sx={{ fontSize: 20 }}
-                                            />
-                                          </IconButton>
-                                        </span>
-                                      </Tooltip>
-                                      <Tooltip title="ลบเครดิต">
-                                        <IconButton
-                                          size="small"
-                                          onClick={() =>
-                                            handleRemoveCredit(index)
-                                          }
-                                          sx={{
-                                            bgcolor: "rgba(239,68,68,0.1)",
-                                            "&:hover": {
-                                              bgcolor: "rgba(239,68,68,0.2)",
-                                            },
-                                          }}
-                                        >
-                                          <DeleteIcon sx={{ fontSize: 20 }} />
-                                        </IconButton>
-                                      </Tooltip>
-                                    </Box>
-                                  </Grid>
-                                  <Grid size={{ xs: 12, sm: 6 }}>
-                                    <TextField
-                                      label="ชื่อที่จะแสดง"
+                                    </button>
+                                  </Tooltip>
+                                  <Tooltip title="ลบเครดิต">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveCredit(index)}
+                                      aria-label="ลบเครดิต"
+                                      className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-red-500/10 text-[#f87171] transition hover:bg-red-500/20"
+                                    >
+                                      <Trash2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                    </button>
+                                  </Tooltip>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                  <div>
+                                    <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+                                      ชื่อที่จะแสดง
+                                    </label>
+                                    <input
+                                      type="text"
                                       value={credit.label}
+                                      placeholder="เช่น Website, Twitter"
                                       onChange={(e) =>
                                         handleCreditChange(
                                           index,
                                           "label",
-                                          e.target.value,
+                                          e.target.value
                                         )
                                       }
-                                      fullWidth
-                                      variant="filled"
-                                      placeholder="เช่น Website, Twitter"
-                                      size="small"
-                                      sx={filledFieldSx}
-                                      slotProps={{
-                                        input: filledInputProps,
-                                      }}
+                                      className={cn(
+                                        dashboardTextFieldClass,
+                                        "py-2"
+                                      )}
                                     />
-                                  </Grid>
-                                  <Grid size={{ xs: 12, sm: 6 }}>
-                                    <TextField
-                                      label="ลิงก์ไอคอน"
+                                  </div>
+                                  <div>
+                                    <label className="mb-1 block text-xs font-medium text-[#a1a1aa]">
+                                      ลิงก์ไอคอน
+                                    </label>
+                                    <input
+                                      type="text"
                                       value={credit.icon}
+                                      placeholder="https://example.com/icon.png"
                                       onChange={(e) =>
                                         handleCreditChange(
                                           index,
                                           "icon",
-                                          e.target.value,
+                                          e.target.value
                                         )
                                       }
-                                      fullWidth
-                                      variant="filled"
-                                      placeholder="https://example.com/icon.png"
-                                      size="small"
-                                      sx={filledFieldSx}
-                                      slotProps={{
-                                        input: filledInputProps,
-                                      }}
+                                      className={cn(
+                                        dashboardTextFieldClass,
+                                        "py-2"
+                                      )}
                                     />
-                                  </Grid>
-                                </Grid>
-                              </Box>
-                            ))}
-                          </Stack>
-                        )}
-                      </Box>
-                    </Grid>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
 
-                  <Grid size={12}>
-                    <Autocomplete
-                      forcePopupIcon
-                      sx={metadataAutocompleteSx}
-                      value={
-                        availableCategories.find((c) => c.id === categoryId) ||
-                        null
-                      }
-                      onChange={(event, newValue) => {
-                        unsaved.markDirty();
-                        if (typeof newValue === "string") {
-                          handleCreateCategory(newValue);
-                        } else if (newValue && (newValue as any).inputValue) {
-                          // Create a new value from the user input
-                          handleCreateCategory((newValue as any).inputValue);
-                        } else {
-                          setCategoryId(newValue?.id || "");
-                        }
-                      }}
-                      filterOptions={(options, params) => {
-                        const filtered = categoryFilter(options, params);
-                        const { inputValue } = params;
-                        // Suggest the creation of a new value
-                        const isExisting = options.some(
-                          (option) => option.name === inputValue,
-                        );
-                        if (
-                          inputValue !== "" &&
-                          !isExisting &&
-                          !optionsLoading
-                        ) {
-                          filtered.push({
-                            inputValue,
-                            name: `เพิ่ม "${inputValue}"`,
-                            id: "new-category",
-                          } as any);
-                        }
-                        return filtered;
-                      }}
-                      selectOnFocus
-                      clearOnBlur
-                      handleHomeEndKeys
-                      id="category-autocomplete"
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "input" || reason === "clear" || value === "")
-                          categoryOptions.setSearch(value);
-                      }}
-                      loading={optionsLoading}
-                      loadingText="กำลังโหลดตัวเลือก..."
-                      noOptionsText={
-                        optionsErrors.length
-                          ? "โหลดตัวเลือกไม่ได้ กรุณากดลองใหม่ด้านบน"
-                          : "ไม่มีตัวเลือก"
-                      }
-                      options={availableCategories}
-                      getOptionLabel={(option) => {
-                        // Value selected with enter, right from the input
-                        if (typeof option === "string") {
-                          return option;
-                        }
-                        // Add "xxx" option created dynamically
-                        if ((option as any).inputValue) {
-                          return (option as any).inputValue;
-                        }
-                        // Regular option
-                        return option.name;
-                      }}
-                      renderOption={(props, option) => {
-                        const { key, ...optionProps } = props;
-                        return (
-                          <li key={key} {...optionProps}>
-                            {option.name}
-                          </li>
-                        );
-                      }}
-                      freeSolo
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          label="หมวดหมู่"
-                          error={Boolean(fieldErrors.categoryId)}
-                          helperText={fieldErrors.categoryId}
-                          variant="filled"
-                          sx={filledFieldSx}
-                          slotProps={{
-                            ...params.slotProps,
+                  {/* Category Autocomplete */}
+                  <MetadataCombobox
+                    id="category-autocomplete"
+                    label="หมวดหมู่"
+                    placeholder="เลือกหรือสร้างหมวดหมู่"
+                    options={availableCategories}
+                    value={currentCategoryValue}
+                    loading={optionsLoading}
+                    noOptionsText={noOptionsText}
+                    errorText={fieldErrors.categoryId}
+                    onInputChange={(_, value, reason) => {
+                      if (
+                        reason === "input" ||
+                        reason === "clear" ||
+                        value === ""
+                      )
+                        categoryOptions.setSearch(value);
+                    }}
+                    onCreate={(inputValue) => {
+                      unsaved.markDirty();
+                      void handleCreateCategory(inputValue);
+                    }}
+                    onSelectSingle={(newValue) => {
+                      unsaved.markDirty();
+                      setCategoryId(newValue?.id || "");
+                    }}
+                  />
 
-                            input: {
-                              ...params.slotProps.input,
-                              ...filledInputProps,
-                            },
-                          }}
-                        />
-                      )}
-                    />
-                  </Grid>
-                  <Grid size={12}>
-                    <Autocomplete
-                      forcePopupIcon
-                      sx={metadataAutocompleteSx}
-                      multiple
-                      id="tags-autocomplete"
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "input" || reason === "clear" || value === "")
-                          tagOptions.setSearch(value);
-                      }}
-                      loading={optionsLoading}
-                      loadingText="กำลังโหลดตัวเลือก..."
-                      noOptionsText={
-                        optionsErrors.length
-                          ? "โหลดตัวเลือกไม่ได้ กรุณากดลองใหม่ด้านบน"
-                          : "ไม่มีตัวเลือก"
-                      }
-                      options={availableTags}
-                      getOptionLabel={(option) => {
-                        if (typeof option === "string") return option;
-                        if ((option as any).inputValue)
-                          return (option as any).inputValue;
-                        return option.name;
-                      }}
-                      value={selectedTags}
-                      onChange={(event, newValue) => {
-                        unsaved.markDirty();
-                        // Filter out any string values or special "Add" options and handle creation
-                        const processedTags: Tag[] = [];
-
-                        newValue.forEach((item) => {
-                          if (typeof item === "string") {
-                            handleCreateTag(item);
-                          } else if ((item as any).inputValue) {
-                            handleCreateTag((item as any).inputValue);
-                          } else {
-                            processedTags.push(item as Tag);
-                          }
-                        });
-
-                        // Update state only with valid existing tags
-                        // New tags will be added via handleCreateTag
-                        const validTags = newValue.filter(
-                          (t) =>
-                            !(t as any).inputValue && typeof t !== "string",
-                        ) as Tag[];
-                        setSelectedTags(validTags);
-                      }}
-                      filterOptions={(options, params) => {
-                        const filtered = filter(options, params);
-                        const { inputValue } = params;
-                        const isExisting = options.some(
-                          (option) =>
-                            option.name.toLowerCase() ===
-                            inputValue.toLowerCase(),
-                        );
-                        if (
-                          inputValue !== "" &&
-                          !isExisting &&
-                          !optionsLoading
-                        ) {
-                          filtered.push({
-                            inputValue,
-                            name: `เพิ่ม "${inputValue}"`,
-                            id: "new-tag",
-                          } as any);
-                        }
-                        return filtered;
-                      }}
-                      isOptionEqualToValue={(option, value) =>
-                        typeof option !== "string" &&
-                        typeof value !== "string" &&
-                        option.id === value.id
-                      }
-                      renderOption={(props, option) => {
-                        const { key, ...optionProps } = props;
-                        return (
-                          <li key={key} {...optionProps}>
-                            {typeof option === "string" ? option : option.name}
-                          </li>
-                        );
-                      }}
-                      renderValue={(value, getItemProps) =>
-                        value.map((option, index) => {
-                          const { key, ...tagProps } = getItemProps({ index });
-
-                          return (
-                            <Chip
-                              key={
-                                key ??
-                                (typeof option === "string"
-                                  ? option
-                                  : option.id)
-                              }
-                              label={
-                                typeof option === "string"
-                                  ? option
-                                  : option.name
-                              }
-                              {...tagProps}
-                              sx={{
-                                ...getMetadataChipSx(
-                                  typeof option === "string"
-                                    ? option
-                                    : option.name,
-                                ),
-                                height: 30,
-                                px: 0.25,
-                                fontSize: "0.82rem",
-                                textTransform: "none",
-                              }}
-                            />
-                          );
-                        })
-                      }
-                      freeSolo
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          variant="filled"
-                          label="แท็ก"
-                          error={Boolean(fieldErrors.tagIds)}
-                          helperText={fieldErrors.tagIds}
-                          placeholder="เลือกหรือสร้างแท็ก"
-                          sx={filledFieldSx}
-                          slotProps={{
-                            ...params.slotProps,
-
-                            input: {
-                              ...params.slotProps.input,
-                              ...filledInputProps,
-                            },
-                          }}
-                        />
-                      )}
-                    />
-                  </Grid>
-                </Grid>
+                  {/* Tags Autocomplete */}
+                  <MetadataCombobox
+                    id="tags-autocomplete"
+                    label="แท็ก"
+                    placeholder="เลือกหรือสร้างแท็ก"
+                    multiple
+                    options={availableTags}
+                    selectedValues={selectedTags}
+                    loading={optionsLoading}
+                    noOptionsText={noOptionsText}
+                    errorText={fieldErrors.tagIds}
+                    onInputChange={(_, value, reason) => {
+                      if (
+                        reason === "input" ||
+                        reason === "clear" ||
+                        value === ""
+                      )
+                        tagOptions.setSearch(value);
+                    }}
+                    onCreate={(inputValue) => {
+                      unsaved.markDirty();
+                      void handleCreateTag(inputValue);
+                    }}
+                    onSelectMultiple={(nextTags) => {
+                      unsaved.markDirty();
+                      setSelectedTags(nextTags);
+                    }}
+                  />
+                </div>
               </DashboardSurface>
-            </Grid>
+            </div>
 
             {/* Primary Column: Page Workspace */}
-            <Grid size={{ xs: 12, lg: 8 }} sx={{ order: { xs: 2, lg: 1 } }}>
-              <DashboardSurface sx={{ height: "100%" }}>
+            <div className="order-2 lg:order-1 lg:col-span-8">
+              <DashboardSurface className="h-full">
                 {/* Pages */}
-                <Box
+                <div
                   id="manga-pages-field"
                   tabIndex={-1}
                   aria-describedby={
                     fieldErrors.pages ? "manga-pages-error" : undefined
                   }
                 >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      minHeight: 44,
-                      gap: 1,
-                      mb: 1,
-                    }}
-                  >
-                    <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
+                  <div className="mb-2 flex min-h-[44px] items-center justify-between gap-2">
+                    <h2 className="text-base font-bold text-[#f4f4f5]">
                       จัดลำดับหน้า · {pageItems.length}
-                    </Typography>
-                    <Button
-                      size="small"
-                      startIcon={<AddPhotoAlternateIcon />}
+                    </h2>
+                    <button
                       type="button"
                       onClick={() => pagesInputRef.current?.click()}
-                      sx={{
-                        ...(mediaActionButtonSx as any),
-                        cursor: "pointer",
-                      }}
+                      className={mediaActionBtnClass}
                     >
-                      เพิ่มหน้า
-                    </Button>
-                    <input ref={pagesInputRef} type="file" hidden accept={MANGA_IMAGE_ACCEPT} multiple onChange={handlePagesUpload} />
-                  </Box>
-                  <Typography variant="caption" sx={{ display: "block", mb: 1, color: maggaColors.textSecondary }}>
+                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                      <span>เพิ่มหน้า</span>
+                    </button>
+                    <input
+                      ref={pagesInputRef}
+                      type="file"
+                      hidden
+                      accept={MANGA_IMAGE_ACCEPT}
+                      multiple
+                      onChange={handlePagesUpload}
+                    />
+                  </div>
+                  <p className="mb-2 text-xs text-[#a1a1aa]">
                     JPEG, PNG, WebP, GIF, AVIF · ไม่เกิน 4 MiB ต่อรูป
-                  </Typography>
+                  </p>
 
                   {pageItems.length > 0 && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        display: "block",
-                        color: dashboardTokens.textSoft,
-                        mb: 1.5,
-                      }}
-                    >
+                    <p className="mb-3 text-xs text-[#9ca3af]">
                       ลากเพื่อเรียงหน้า หรือแก้เลขแล้วกด Enter
-                    </Typography>
+                    </p>
                   )}
 
                   <DndContext
@@ -1837,20 +2084,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                       items={pageItems.map((p) => p.id)}
                       strategy={rectSortingStrategy}
                     >
-                      <Box
-                        sx={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,192px),1fr))",
-                          gap: 1.5,
-                          alignItems: "start",
-                          maxHeight: {
-                            xs: "none",
-                            lg: "max(580px, calc(100dvh - 280px))",
-                          },
-                          overflowY: { xs: "visible", lg: "auto" },
-                          scrollbarGutter: { lg: "stable" },
-                        }}
-                      >
+                      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,192px),1fr))] items-start gap-3 lg:max-h-[max(580px,calc(100dvh-280px))] lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
                         {pageItems.map((item, index) => (
                           <SortableItem
                             key={item.id}
@@ -1861,7 +2095,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                             onMove={(to) => {
                               unsaved.markDirty();
                               setPageItems((items) =>
-                                arrayMove(items, index, to),
+                                arrayMove(items, index, to)
                               );
                             }}
                             onRemove={() => {
@@ -1869,208 +2103,303 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                               handleRemovePage(item.id);
                             }}
                             onPreview={() =>
-                              setPreviewPage({ src: item.preview, title: `หน้า ${index + 1}` })
+                              setPreviewPage({
+                                src: item.preview,
+                                title: `หน้า ${index + 1}`,
+                              })
                             }
                           />
                         ))}
-                      </Box>
+                      </div>
                     </SortableContext>
                   </DndContext>
 
                   {fieldErrors.pages && (
-                    <Typography
+                    <p
                       id="manga-pages-error"
                       role="alert"
-                      color="error"
-                      variant="body2"
+                      className="mt-2 text-sm text-[#f87171]"
                     >
                       {fieldErrors.pages}
-                    </Typography>
+                    </p>
                   )}
+
                   {pageItems.length === 0 && (
-                    <Box
-                      sx={{
-                        p: 4,
-                        border: "1px dashed rgba(255,255,255,0.1)",
-                        borderRadius: 2,
-                        textAlign: "center",
-                        color: dashboardTokens.textMuted,
-                      }}
-                    >
-                      <Typography variant="body2">
+                    <div className="rounded-xl border border-dashed border-white/10 p-8 text-center text-[#a1a1aa]">
+                      <p className="text-sm">
                         เริ่มจากเพิ่มภาพหน้าอ่าน แล้วตรวจและเรียงภาพในพื้นที่นี้
-                      </Typography>
-                    </Box>
+                      </p>
+                    </div>
                   )}
-                </Box>
+                </div>
+
                 {/* Cover Image */}
-                <Box
+                <div
                   id="manga-cover-field"
                   tabIndex={-1}
                   aria-describedby={
                     fieldErrors.coverImage ? "manga-cover-error" : undefined
                   }
-                  sx={{
-                    mt: 4,
-                    pt: 3,
-                    borderTop: `1px solid ${dashboardTokens.border}`,
-                  }}
+                  className="mt-8 border-t border-white/[0.08] pt-6"
                 >
                   {fieldErrors.coverImage && (
-                    <Typography
+                    <p
                       id="manga-cover-error"
                       role="alert"
-                      color="error"
-                      variant="body2"
+                      className="mb-2 text-sm text-[#f87171]"
                     >
                       {fieldErrors.coverImage}
-                    </Typography>
+                    </p>
                   )}
-                  <Typography variant="subtitle1" component="h3" gutterBottom>
+                  <h3 className="mb-3 text-base font-bold text-[#f4f4f5]">
                     รูปปกเรื่อง
-                  </Typography>
+                  </h3>
 
-                  <input ref={coverInputRef} type="file" hidden accept={MANGA_IMAGE_ACCEPT} onChange={handleCoverUpload} />
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    hidden
+                    accept={MANGA_IMAGE_ACCEPT}
+                    onChange={handleCoverUpload}
+                  />
+
                   {!coverItem ? (
-                    <Button
-                      variant="outlined"
-                      fullWidth
+                    <button
                       type="button"
                       onClick={() => coverInputRef.current?.click()}
-                      sx={{
-                        ...mediaActionButtonSx,
-                        height: 120,
-                        borderStyle: "dashed",
-                        flexDirection: "column",
-                        gap: 1,
-                        cursor: "pointer",
-                      }}
+                      className={cn(
+                        mediaActionBtnClass,
+                        "h-[120px] w-full flex-col gap-2 border-dashed"
+                      )}
                     >
-                      <AddPhotoAlternateIcon
-                        sx={{ fontSize: 40, opacity: 0.5 }}
+                      <ImagePlus
+                        className="h-9 w-9 opacity-60"
+                        aria-hidden="true"
                       />
-                      เลือกรูปปก
-                    </Button>
+                      <span>เลือกรูปปก</span>
+                    </button>
                   ) : (
-                    <Box
-                      sx={{
-                        position: "relative",
-                        width: "100%",
-                        maxWidth: 220,
-                        margin: "0 auto",
-                        borderRadius: 2.5,
-                        overflow: "hidden",
-                        border: "1px solid rgba(255,255,255,0.08)",
-                        boxShadow: "0 16px 30px rgba(0,0,0,0.24)",
-                      }}
-                    >
-                      <Box
-                        component="button"
+                    <div className="relative mx-auto w-full max-w-[220px] overflow-hidden rounded-[10px] border border-white/[0.08] shadow-[0_16px_30px_rgba(0,0,0,0.24)]">
+                      <button
                         type="button"
                         aria-label="ดูตัวอย่างรูปปก"
-                        onClick={() => setPreviewPage({ src: coverItem.preview, title: "รูปปกเรื่อง" })}
-                        sx={{ width: "100%", p: 0, border: 0, display: "block", cursor: "zoom-in", bgcolor: maggaColors.surfaceElevated, "&:focus-visible": { outline: `2px solid ${maggaColors.archiveGold}`, outlineOffset: -2 } }}
+                        onClick={() =>
+                          setPreviewPage({
+                            src: coverItem.preview,
+                            title: "รูปปกเรื่อง",
+                          })
+                        }
+                        className="block w-full cursor-zoom-in border-0 bg-[#26262c] p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d97706]"
                       >
-                        <Box
-                          component="img"
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
                           src={coverItem.preview}
                           alt="รูปปกเรื่อง"
-                          sx={{ width: "100%", aspectRatio: "3 / 4", objectFit: "contain", display: "block" }}
+                          className="block aspect-[3/4] w-full object-contain"
                         />
-                      </Box>
-                      <IconButton
+                      </button>
+                      <button
+                        type="button"
                         aria-label="Remove cover image"
-                        size="small"
-                        onClick={() => { unsaved.markDirty(); handleRemoveCover(); }}
-                        sx={{
-                          position: "absolute",
-                          top: 4,
-                          right: 4,
-                          color: "#fff",
-                          bgcolor: "rgba(220,38,38,0.84)",
-                          border: "1px solid rgba(254,202,202,0.22)",
-                          "&:hover": { bgcolor: "rgba(185,28,28,0.96)" },
+                        onClick={() => {
+                          unsaved.markDirty();
+                          handleRemoveCover();
                         }}
+                        className="absolute top-1.5 right-1.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-red-200/25 bg-red-600/85 text-white transition hover:bg-red-700"
                       >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    </Box>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   )}
-                  <Typography variant="caption" sx={{ display: "block", mt: 1, color: maggaColors.textSecondary }}>
-                    เลือกเพื่อดูตัวอย่างก่อน อัปโหลดเมื่อบันทึก · ไม่เกิน 4 MiB ต่อรูป
-                  </Typography>
+
+                  <p className="mt-2.5 text-xs text-[#a1a1aa]">
+                    เลือกเพื่อดูตัวอย่างก่อน อัปโหลดเมื่อบันทึก · ไม่เกิน 4 MiB
+                    ต่อรูป
+                  </p>
+
                   {coverItem && (
-                    <Button type="button" size="small" onClick={() => coverInputRef.current?.click()} sx={mediaActionButtonSx}>
+                    <button
+                      type="button"
+                      onClick={() => coverInputRef.current?.click()}
+                      className={cn(mediaActionBtnClass, "mt-2")}
+                    >
                       เปลี่ยนรูปปก
-                    </Button>
+                    </button>
                   )}
-                </Box>
+                </div>
               </DashboardSurface>
-            </Grid>
-          </Grid>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 2,
-              alignItems: "center",
-              minHeight: 64,
-              mt: 3,
-            }}
-          >
-            <Typography variant="body2">
+            </div>
+          </div>
+
+          {/* Bottom Submit Bar */}
+          <div className="mt-6 flex min-h-[64px] items-center justify-end gap-4">
+            <p className="text-sm text-[#a1a1aa]">
               {unsaved.dirty ? "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก" : ""}
-            </Typography>
-            <Button
+            </p>
+            <button
               type="submit"
-              variant="contained"
               disabled={isSubmitting || cacheRefreshPending || retryCount > 0}
+              className={dashboardPrimaryButtonClass}
             >
               {isSubmitting ? "กำลังบันทึก…" : "บันทึกข้อมูล"}
-            </Button>
-          </Box>
-        </Box>
-      </Box>
+            </button>
+          </div>
+        </fieldset>
+      </FormRoot>
+
+      {/* Schedule Publication Dialog */}
+      {mode === "admin" && (
+        <MangaDialog
+          open={scheduleDialogOpen}
+          onClose={() => {
+            if (!isSubmitting) setScheduleDialogOpen(false);
+          }}
+          onExited={() => {
+            const field = pendingInvalidField.current;
+            pendingInvalidField.current = null;
+            if (field) focusInvalidField(field);
+          }}
+          maxWidth="sm"
+          aria-labelledby="publication-dialog-title"
+        >
+          <div className="border-b border-white/[0.08] px-6 py-4">
+            <h2
+              id="publication-dialog-title"
+              className="text-lg font-bold text-[#f4f4f5]"
+            >
+              {manga?.isHidden && manga.scheduledPublishAt
+                ? "จัดการเวลาเผยแพร่"
+                : "ตั้งเวลาเผยแพร่"}
+            </h2>
+          </div>
+
+          <div className="overflow-y-auto px-6 py-5">
+            {error && (
+              <Alert severity="error" className="mb-4">
+                {error}
+              </Alert>
+            )}
+            <p className="mb-3 text-sm text-[#a1a1aa]">
+              บันทึกข้อมูลเรื่องพร้อมกำหนดเวลาเผยแพร่ โดยใช้เขตเวลาของคุณ
+            </p>
+            {manga && !manga.isHidden && (
+              <p className="mb-2 text-sm text-[#a1a1aa]">
+                การตั้งเวลาใหม่จะซ่อนเรื่องนี้จนกว่าจะถึงกำหนด
+              </p>
+            )}
+            <p
+              className="mb-2 min-h-[24px] text-sm text-[#a1a1aa]"
+              aria-live="polite"
+            >
+              เขตเวลา: {adminTimeZone || "กำลังตรวจสอบ..."} ·
+              เวลาระบบที่ตรวจสอบล่าสุด:{" "}
+              {serverTime
+                ? new Date(serverTime).toLocaleString("th-TH", {
+                    timeZone: adminTimeZone || undefined,
+                  })
+                : "กำลังอ่าน..."}
+            </p>
+            {manga?.isHidden && manga.scheduledPublishAt && (
+              <p className="mb-2 text-sm text-[#f59e0b]">
+                กำหนดเดิม:{" "}
+                {adminTimeZone
+                  ? new Date(manga.scheduledPublishAt).toLocaleString("th-TH", {
+                      timeZone: adminTimeZone,
+                    })
+                  : "กำลังอ่าน..."}{" "}
+                ({adminTimeZone || "..."})
+              </p>
+            )}
+            {clockError && (
+              <Alert severity="warning" className="mb-3">
+                อ่านเวลาระบบไม่สำเร็จ กดอัปเดตเวลาระบบเพื่อลองอีกครั้ง
+              </Alert>
+            )}
+
+            <div className="mt-3 flex flex-col gap-3 sm:items-start">
+              <div className="w-full min-w-0">
+                <label
+                  htmlFor="scheduled-publish-at"
+                  className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
+                >
+                  วันและเวลาเผยแพร่
+                </label>
+                <input
+                  ref={scheduleInputRef}
+                  id="scheduled-publish-at"
+                  type="datetime-local"
+                  autoFocus
+                  value={scheduledLocalTime}
+                  onChange={(event) =>
+                    setScheduledLocalTime(event.target.value)
+                  }
+                  disabled={isSubmitting}
+                  className={cn(
+                    dashboardTextFieldClass,
+                    fieldErrors.scheduledPublishAt && "border-[#ef4444]"
+                  )}
+                />
+                <p
+                  className={cn(
+                    "mt-1 text-xs",
+                    fieldErrors.scheduledPublishAt
+                      ? "text-[#f87171]"
+                      : "text-[#71717a]"
+                  )}
+                >
+                  {fieldErrors.scheduledPublishAt ||
+                    (fromLocalPublicationInput(scheduledLocalTime)
+                      ? `เวลาที่เลือก: ${new Date(fromLocalPublicationInput(scheduledLocalTime)!).toLocaleString("th-TH", { timeZoneName: "shortOffset" })}`
+                      : "ตรวจคิวทุกนาที อาจคลาดเคลื่อนตามการประมวลผล")}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setClockRefresh((value) => value + 1)}
+                className={cn(dashboardGhostButtonClass, "min-h-[44px]")}
+              >
+                อัปเดตเวลาระบบ
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2 border-t border-white/[0.08] px-6 py-4">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setScheduleDialogOpen(false)}
+              className={dashboardGhostButtonClass}
+            >
+              ปิด
+            </button>
+            {manga?.isHidden && manga.scheduledPublishAt && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={(event) => void handleSubmit(event, "draft")}
+                className={dashboardSecondaryButtonClass}
+              >
+                ยกเลิกเวลาและเก็บเป็นฉบับร่าง
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={isSubmitting || !adminTimeZone}
+              onClick={(event) => void handleSubmit(event, "schedule")}
+              className={dashboardPrimaryButtonClass}
+            >
+              {isSubmitting
+                ? "กำลังบันทึก..."
+                : manga?.isHidden && manga.scheduledPublishAt
+                  ? "ยืนยันเปลี่ยนเวลา"
+                  : "ยืนยันตั้งเวลาเผยแพร่"}
+            </button>
+          </div>
+        </MangaDialog>
+      )}
 
       {/* Notification Modal */}
-      {mode === "admin" && <Dialog open={scheduleDialogOpen} onClose={() => { if (!isSubmitting) setScheduleDialogOpen(false); }} fullWidth maxWidth="sm"
-        aria-labelledby="publication-dialog-title" slotProps={{ paper: { sx: { bgcolor: maggaColors.surface, backgroundImage: "none", border: `1px solid ${maggaColors.border}` } }, transition: { onExited: () => {
-          const field = pendingInvalidField.current;
-          pendingInvalidField.current = null;
-          if (field) focusInvalidField(field);
-        } } }}>
-        <DialogTitle id="publication-dialog-title">{manga?.isHidden && manga.scheduledPublishAt ? "จัดการเวลาเผยแพร่" : "ตั้งเวลาเผยแพร่"}</DialogTitle>
-        <DialogContent>
-          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-            <Typography sx={{ color: maggaColors.textSecondary, mb: 2 }}>บันทึกข้อมูลเรื่องพร้อมกำหนดเวลาเผยแพร่ โดยใช้เขตเวลาของคุณ</Typography>
-            {manga && !manga.isHidden && <Typography sx={{ color: maggaColors.textSecondary, mb: 1 }}>การตั้งเวลาใหม่จะซ่อนเรื่องนี้จนกว่าจะถึงกำหนด</Typography>}
-            <Typography sx={{ color: maggaColors.textSecondary, minHeight: 24, mb: 1 }} aria-live="polite">
-              เขตเวลา: {adminTimeZone || "กำลังตรวจสอบ..."} · เวลาระบบที่ตรวจสอบล่าสุด: {serverTime ? new Date(serverTime).toLocaleString("th-TH", { timeZone: adminTimeZone || undefined }) : "กำลังอ่าน..."}
-            </Typography>
-            {manga?.isHidden && manga.scheduledPublishAt && <Typography sx={{ color: maggaColors.archiveGoldHover, mb: 1 }}>
-              กำหนดเดิม: {adminTimeZone ? new Date(manga.scheduledPublishAt).toLocaleString("th-TH", { timeZone: adminTimeZone }) : "กำลังอ่าน..."} ({adminTimeZone || "..."})
-            </Typography>}
-            {clockError && <Alert severity="warning" sx={{ mb: 1 }}>อ่านเวลาระบบไม่สำเร็จ กดอัปเดตเวลาระบบเพื่อลองอีกครั้ง</Alert>}
-            <Stack direction="column" spacing={2} sx={{ alignItems: { sm: "flex-start" } }}>
-              <TextField autoFocus inputRef={scheduleInputRef} id="scheduled-publish-at" label="วันและเวลาเผยแพร่" type="datetime-local"
-                value={scheduledLocalTime} onChange={event => { setScheduledLocalTime(event.target.value); }}
-                disabled={isSubmitting} error={Boolean(fieldErrors.scheduledPublishAt)}
-                helperText={fieldErrors.scheduledPublishAt || (fromLocalPublicationInput(scheduledLocalTime)
-                  ? `เวลาที่เลือก: ${new Date(fromLocalPublicationInput(scheduledLocalTime)!).toLocaleString("th-TH", { timeZoneName: "shortOffset" })}`
-                  : "ตรวจคิวทุกนาที อาจคลาดเคลื่อนตามการประมวลผล")}
-                slotProps={{ inputLabel: { shrink: true } }} sx={{ ...dashboardTextFieldSx, minWidth: 0, width: "100%" }} />
-              <Button type="button" disabled={isSubmitting} onClick={() => setClockRefresh(value => value + 1)} sx={{ ...dashboardGhostButtonSx, minHeight: 56 }}>อัปเดตเวลาระบบ</Button>
-            </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3, flexWrap: "wrap", gap: 1 }}>
-          <Button type="button" disabled={isSubmitting} onClick={() => setScheduleDialogOpen(false)} sx={dashboardGhostButtonSx}>ปิด</Button>
-          {manga?.isHidden && manga.scheduledPublishAt && <Button type="button" disabled={isSubmitting} onClick={event => handleSubmit(event, "draft")} sx={dashboardSecondaryButtonSx}>ยกเลิกเวลาและเก็บเป็นฉบับร่าง</Button>}
-          <Button type="button" disabled={isSubmitting || !adminTimeZone} onClick={event => handleSubmit(event, "schedule")} sx={dashboardPrimaryButtonSx}>
-            {isSubmitting ? "กำลังบันทึก..." : manga?.isHidden && manga.scheduledPublishAt ? "ยืนยันเปลี่ยนเวลา" : "ยืนยันตั้งเวลาเผยแพร่"}
-          </Button>
-        </DialogActions>
-      </Dialog>}
-
       <NotificationModal
         open={notificationOpen}
         onClose={handleCloseNotification}
@@ -2092,150 +2421,75 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
         }
       />
 
-      <Dialog
+      {/* Fullscreen Page / Cover Preview Dialog */}
+      <MangaDialog
         open={Boolean(previewPage)}
         onClose={handleClosePreview}
         fullScreen
-        slotProps={{
-          backdrop: {
-            sx: { bgcolor: "rgba(0,0,0,0.68)", backdropFilter: "blur(2px)" },
-          },
-
-          paper: {
-            sx: {
-              bgcolor: "rgba(0,0,0,0.82)",
-              color: dashboardTokens.text,
-              backgroundImage: "none",
-              overflow: "hidden",
-              boxShadow: "none",
-            },
-          },
-        }}
       >
-        <DialogContent
-          sx={{
-            p: 0,
-            height: "100vh",
-            overflow: "hidden",
-            position: "relative",
-            bgcolor: "rgba(0,0,0,0.78)",
-          }}
-        >
-          <Box
-            sx={{
-              position: "absolute",
-              top: 18,
-              left: 20,
-              zIndex: 3,
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              px: 1.4,
-              py: 0.9,
-              borderRadius: 2,
-              bgcolor: "rgba(0,0,0,0.42)",
-              border: "1px solid rgba(255,255,255,0.1)",
-            }}
-          >
-            <Typography
-              variant="body2"
-              sx={{ color: dashboardTokens.text, fontWeight: 700 }}
-            >
+        <div className="relative h-screen overflow-hidden bg-black/78">
+          <div className="absolute top-[18px] left-5 z-[3] flex items-center gap-2 rounded-xl border border-white/10 bg-black/45 px-3 py-2">
+            <span className="text-sm font-bold text-[#f4f4f5]">
               {previewPage?.title || ""}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{ color: dashboardTokens.textSoft }}
-            >
+            </span>
+            <span className="text-xs text-[#9ca3af] tabular-nums">
               {Math.round(previewZoom * 100)}%
-            </Typography>
-          </Box>
+            </span>
+          </div>
 
-          <Box
-            sx={{
-              position: "absolute",
-              top: 18,
-              right: 20,
-              zIndex: 3,
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            <IconButton
+          <div className="absolute top-[18px] right-5 z-[3] flex items-center gap-2">
+            <button
+              type="button"
               onClick={handleZoomOut}
-              sx={{
-                width: 40,
-                height: 40,
-                bgcolor: "rgba(0,0,0,0.42)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                color: "#fafafa",
-                "&:hover": { bgcolor: "rgba(0,0,0,0.8)" },
-              }}
+              aria-label="ย่อภาพ"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/45 text-[#fafafa] transition hover:bg-black/80"
             >
-              <ZoomOutRoundedIcon />
-            </IconButton>
-            <IconButton
+              <ZoomOut className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={handleZoomIn}
-              sx={{
-                width: 40,
-                height: 40,
-                bgcolor: "rgba(0,0,0,0.42)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                color: "#fafafa",
-                "&:hover": { bgcolor: "rgba(0,0,0,0.8)" },
-              }}
+              aria-label="ขยายภาพ"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/45 text-[#fafafa] transition hover:bg-black/80"
             >
-              <ZoomInRoundedIcon />
-            </IconButton>
-            <IconButton
+              <ZoomIn className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={handleClosePreview}
-              sx={{
-                width: 42,
-                height: 42,
-                bgcolor: "rgba(220,38,38,0.9)",
-                border: "1px solid rgba(254,202,202,0.22)",
-                color: "#fff",
-                "&:hover": { bgcolor: "rgba(185,28,28,0.96)" },
-              }}
+              aria-label="ปิดตัวอย่างภาพ"
+              className="inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border border-red-200/25 bg-red-600/90 text-white transition hover:bg-red-700"
             >
-              <CloseRoundedIcon />
-            </IconButton>
-          </Box>
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
 
-          <Box
+          <div
             onWheel={handlePreviewWheel}
-            sx={{
-              width: "100%",
-              height: "100%",
-              overflow: previewZoom > 1 ? "auto" : "hidden",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              p: { xs: 2, md: 4 },
-            }}
+            className={cn(
+              "flex h-full w-full items-center justify-center p-4 md:p-8",
+              previewZoom > 1 ? "overflow-auto" : "overflow-hidden"
+            )}
           >
             {previewPage ? (
-              <Box
-                component="img"
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={previewPage.src}
                 alt={previewPage.title}
-                sx={{
-                  display: "block",
+                style={{
                   width: previewZoom > 1 ? `${previewZoom * 100}%` : "auto",
                   maxWidth: previewZoom > 1 ? "none" : "100%",
                   maxHeight: previewZoom > 1 ? "none" : "100%",
-                  height: "auto",
-                  objectFit: "contain",
                   transform:
                     previewZoom <= 1 ? `scale(${previewZoom})` : "none",
                   transformOrigin: "center center",
                 }}
+                className="block h-auto object-contain"
               />
             ) : null}
-          </Box>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </div>
+      </MangaDialog>
 
       {/* Floating Upload Progress */}
       {uploadFiles.length > 0 && (

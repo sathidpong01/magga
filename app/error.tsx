@@ -1,6 +1,5 @@
 "use client";
 
-import { Container } from "@mui/material";
 import ErrorFallback from "@/app/components/ui/ErrorFallback";
 
 export default function GlobalError({
@@ -11,13 +10,13 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <Container maxWidth="lg" sx={{ py: 8 }}>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6">
       <ErrorFallback
         error={error}
         reset={reset}
         title="เกิดข้อผิดพลาด"
         description="ขออภัย เกิดข้อผิดพลาดในการโหลดหน้านี้ กรุณาลองใหม่อีกครั้ง"
       />
-    </Container>
+    </div>
   );
 }

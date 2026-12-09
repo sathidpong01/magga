@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { eq, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Container, Box, Typography } from "@mui/material";
 import ProfileView from "../ProfileView";
 
 interface Props {
@@ -57,11 +56,11 @@ export default async function ProfilePage({ params }: Props) {
   };
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+    <div className="mx-auto w-full max-w-[900px] px-4 py-6 md:px-6 md:py-10">
       <ProfileView
         profileUser={profileUser}
         isOwnProfile={isOwnProfile}
       />
-    </Container>
+    </div>
   );
 }

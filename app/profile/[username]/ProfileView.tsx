@@ -2,32 +2,26 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Calendar,
+  Camera,
+  ChevronRight,
+  Home,
+  MessageCircle,
+  Pencil,
+  User,
+} from "lucide-react";
 import {
   Avatar,
-  Box,
-  Breadcrumbs,
-  Button,
   Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Typography,
-} from "@mui/material";
-import Link from "next/link";
-import NavigateNextIcon from "@mui/icons-material/NavigateNext";
-import CameraAltIcon from "@mui/icons-material/CameraAlt";
-import EditIcon from "@mui/icons-material/Edit";
-import HomeIcon from "@mui/icons-material/Home";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
-import GoogleIcon from "@mui/icons-material/Google";
+  MaggaGlassButton,
+  Modal,
+  Spinner,
+} from "@/app/components/ui/primitives";
+import { GoogleBrandIcon } from "@/app/components/ui/icons";
 import { syncClientSession } from "@/lib/auth-client";
 import { useToast } from "@/app/contexts/ToastContext";
-import { maggaColors } from "@/lib/design-tokens";
 
 interface ProfileUser {
   id: string;
@@ -68,22 +62,8 @@ function formatJoinDate(date: Date): string {
   return dateStr;
 }
 
-const rowSx = {
-  display: "flex",
-  alignItems: "center",
-  p: 2.1,
-  bgcolor: maggaColors.surface,
-  border: `1px solid ${maggaColors.border}`,
-  borderRadius: "12px",
-  textDecoration: "none",
-  color: "inherit",
-  transition: "border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease",
-  "&:hover": {
-    borderColor: maggaColors.archiveGoldBorder,
-    bgcolor: maggaColors.surfaceElevated,
-    boxShadow: "0 6px 20px rgba(0,0,0,0.3)",
-  },
-};
+const rowClass =
+  "flex items-center rounded-xl border border-white/[0.08] bg-[#1e1e22] p-4 text-inherit no-underline transition hover:border-magga-gold/35 hover:bg-[#26262c] hover:shadow-[0_6px_20px_rgba(0,0,0,0.3)]";
 
 export default function ProfileView({ profileUser, isOwnProfile }: Props) {
   const router = useRouter();
@@ -99,26 +79,29 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
   const [uploadError, setUploadError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      return;
-    }
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) {
+        return;
+      }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("ไฟล์ต้องมีขนาดไม่เกิน 5MB");
-      return;
-    }
+      if (file.size > 5 * 1024 * 1024) {
+        setUploadError("ไฟล์ต้องมีขนาดไม่เกิน 5MB");
+        return;
+      }
 
-    setUploadError("");
-    setPreviewFile(file);
-    const reader = new FileReader();
-    reader.onload = (ev) => setPreviewSrc(ev.target?.result as string);
-    reader.readAsDataURL(file);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }, []);
+      setUploadError("");
+      setPreviewFile(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => setPreviewSrc(ev.target?.result as string);
+      reader.readAsDataURL(file);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    },
+    [],
+  );
 
   const handleConfirmUpload = useCallback(async () => {
     if (!previewFile) {
@@ -151,319 +134,238 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
     }
   }, [previewFile, router, showSuccess]);
 
-  return (
-    <Box>
-      <Breadcrumbs
-        separator={<NavigateNextIcon fontSize="small" sx={{ color: maggaColors.textMuted }} />}
-        sx={{ mb: 3, "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" } }}
+  const avatarElement = (
+    <>
+      <Avatar
+        src={avatarSrc || undefined}
+        alt={displayName}
+        size={104}
+        className="border-2 border-white/[0.12] bg-[#26262c] text-4xl"
       >
-        <Link
-          href="/"
-          style={{ display: "flex", alignItems: "center", color: maggaColors.archiveGold, textDecoration: "none", fontSize: "0.875rem" }}
-        >
-          <HomeIcon sx={{ fontSize: 16, mr: 0.5 }} />
-          หน้าแรก
-        </Link>
-        <Typography sx={{ color: maggaColors.textSecondary, fontSize: "0.875rem" }}>
-          {isOwnProfile ? "ฉัน" : displayName}
-        </Typography>
-        <Typography sx={{ color: "#fafafa", fontSize: "0.875rem" }}>โปรไฟล์</Typography>
-      </Breadcrumbs>
+        {displayName.charAt(0).toUpperCase()}
+      </Avatar>
+      {isOwnProfile && (
+        <span className="absolute right-0 bottom-0 flex h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-[#141416] bg-magga-gold text-[#141416]">
+          <Camera className="h-[15px] w-[15px]" />
+        </span>
+      )}
+    </>
+  );
 
-      <Box
-        sx={{
-          mb: 3,
-          borderRadius: "14px",
-          border: `1px solid ${maggaColors.border}`,
-          bgcolor: maggaColors.surface,
-          overflow: "hidden",
-        }}
-      >
-        <Box sx={{ px: { xs: 2.5, sm: 3.5 }, pt: { xs: 2.8, sm: 3.5 }, pb: { xs: 2.4, sm: 3 } }}>
-          <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 2.5, alignItems: { xs: "flex-start", sm: "center" } }}>
-            <Box
-              component={isOwnProfile ? "button" : "div"}
-              type={isOwnProfile ? "button" : undefined}
-              aria-label={isOwnProfile ? `เปลี่ยนรูปโปรไฟล์ ${displayName}` : undefined}
-              sx={{ position: "relative", flexShrink: 0, cursor: isOwnProfile ? "pointer" : "default", p: 0, border: 0, bgcolor: "transparent", borderRadius: "50%", "&:focus-visible": { outline: `2px solid ${maggaColors.archiveGoldHover}`, outlineOffset: 4 } }}
-              onClick={() => isOwnProfile && fileInputRef.current?.click()}
+  return (
+    <div>
+      <nav aria-label="breadcrumb" className="mb-6">
+        <ol className="flex flex-nowrap items-center gap-1.5 overflow-x-auto text-sm">
+          <li className="shrink-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-magga-gold no-underline hover:text-magga-gold-hover"
             >
-              <Avatar
-                src={avatarSrc || undefined}
-                alt={displayName}
-                sx={{
-                  width: 104,
-                  height: 104,
-                  bgcolor: maggaColors.surfaceElevated,
-                  border: "2px solid rgba(255,255,255,0.12)",
-                  fontSize: "2.25rem",
-                }}
+              <Home className="h-4 w-4" />
+              <span>หน้าแรก</span>
+            </Link>
+          </li>
+          <li aria-hidden="true" className="shrink-0 text-magga-text-muted">
+            <ChevronRight className="h-4 w-4" />
+          </li>
+          <li className="shrink-0 text-magga-text-secondary">
+            {isOwnProfile ? "ฉัน" : displayName}
+          </li>
+          <li aria-hidden="true" className="shrink-0 text-magga-text-muted">
+            <ChevronRight className="h-4 w-4" />
+          </li>
+          <li aria-current="page" className="shrink-0 text-[#fafafa]">
+            โปรไฟล์
+          </li>
+        </ol>
+      </nav>
+
+      <div className="mb-6 overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#1e1e22]">
+        <div className="px-5 pt-6 pb-5 sm:px-7 sm:pt-7 sm:pb-6">
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            {isOwnProfile ? (
+              <button
+                type="button"
+                aria-label={`เปลี่ยนรูปโปรไฟล์ ${displayName}`}
+                onClick={() => fileInputRef.current?.click()}
+                className="relative shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-magga-gold-hover"
               >
-                {displayName.charAt(0).toUpperCase()}
-              </Avatar>
-              {isOwnProfile && (
-                <Box
-                  sx={{
-                    position: "absolute",
-                    bottom: 0,
-                    right: 0,
-                    width: 30,
-                    height: 30,
-                    borderRadius: "50%",
-                    bgcolor: maggaColors.archiveGold,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    border: `2px solid ${maggaColors.background}`,
-                  }}
-                >
-                  <CameraAltIcon sx={{ fontSize: 15, color: "#000" }} />
-                </Box>
-              )}
-            </Box>
+                {avatarElement}
+              </button>
+            ) : (
+              <div className="relative shrink-0 rounded-full">
+                {avatarElement}
+              </div>
+            )}
 
             <input
               ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
-              style={{ display: "none" }}
+              className="hidden"
               onChange={handleFileSelect}
             />
 
-            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.75, flexWrap: "wrap" }}>
-                <Typography
-                  variant="h4"
-                  component="h1"
-                  sx={{
-                    fontWeight: 700,
-                    letterSpacing: -0.5
-                  }}>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                <h1 className="text-3xl font-bold tracking-[-0.5px] text-magga-text">
                   {displayName}
-                </Typography>
+                </h1>
                 {profileUser.role === "admin" && (
                   <Chip
                     label="Admin"
-                    size="small"
-                    sx={{
-                      bgcolor: "rgba(239,68,68,0.15)",
-                      color: maggaColors.dangerRedText,
-                      border: "1px solid rgba(239,68,68,0.3)",
-                      height: 22,
-                      fontSize: "0.75rem",
-                      fontWeight: 600,
-                    }}
+                    tone="danger"
+                    size="sm"
+                    className="min-h-[22px] px-2 text-xs"
                   />
                 )}
-              </Box>
+              </div>
 
-              <Typography variant="body2" sx={{ color: "#9b9b9b", lineHeight: 1.8, maxWidth: 520 }}>
+              <p className="max-w-[520px] text-sm leading-[1.8] text-[#9b9b9b]">
                 {isOwnProfile
                   ? "จัดการตัวตน บัญชีที่เชื่อมต่อ และประวัติการใช้งานของคุณจากพื้นที่เดียว"
                   : "พื้นที่โปรไฟล์สาธารณะของสมาชิกคนนี้"}
-              </Typography>
+              </p>
 
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 2 }}>
+              <div className="mt-4 flex flex-wrap gap-2">
                 {profileUser.username && (
-                  <Box
-                    sx={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 0.75,
-                      px: 1.3,
-                      py: 0.75,
-                      borderRadius: 999,
-                      bgcolor: "rgba(255,255,255,0.04)",
-                      border: "1px solid rgba(255,255,255,0.07)",
-                    }}
-                  >
-                    <PersonOutlineRoundedIcon sx={{ fontSize: 16, color: "#fbbf24" }} />
-                    <Typography variant="caption" sx={{ color: "#d4d4d4", fontWeight: 600 }}>
-                      @{profileUser.username}
-                    </Typography>
-                  </Box>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#d4d4d4]">
+                    <User className="h-4 w-4 text-[#fbbf24]" />
+                    <span>@{profileUser.username}</span>
+                  </span>
                 )}
 
-                <Box
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 0.75,
-                    px: 1.3,
-                    py: 0.75,
-                    borderRadius: 999,
-                    bgcolor: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.07)",
-                  }}
-                >
-                  <CalendarMonthRoundedIcon sx={{ fontSize: 16, color: maggaColors.archiveGold }} />
-                  <Typography variant="caption" sx={{ color: "#d4d4d4", fontWeight: 600 }}>
-                    สมาชิกตั้งแต่ {joinDate}
-                  </Typography>
-                </Box>
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-      </Box>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-[#d4d4d4]">
+                  <Calendar className="h-4 w-4 text-magga-gold" />
+                  <span>สมาชิกตั้งแต่ {joinDate}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {isOwnProfile ? (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Box component={Link} href="/settings?section=name" sx={rowSx}>
-            <Box
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: 2,
-                bgcolor: "rgba(251,191,36,0.1)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                mr: 2,
-                flexShrink: 0,
-              }}
-            >
-              <EditIcon sx={{ color: maggaColors.archiveGold, fontSize: 20 }} />
-            </Box>
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="caption" sx={{ color: maggaColors.archiveGold, display: "block", lineHeight: 1.75 }}>
+        <div className="flex flex-col gap-3">
+          <Link href="/settings?section=name" className={rowClass}>
+            <div className="mr-4 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-magga-gold">
+              <Pencil className="h-5 w-5" />
+            </div>
+            <div className="flex-1">
+              <span className="block text-xs leading-[1.75] text-magga-gold">
                 โปรไฟล์
-              </Typography>
-              <Typography variant="body2" sx={{
-                fontWeight: 500
-              }}>
+              </span>
+              <span className="text-sm font-medium text-magga-text">
                 ตั้งชื่อแสดงและรายละเอียดบัญชี
-              </Typography>
-            </Box>
-            <ChevronRightIcon sx={{ color: "#a3a3a3" }} />
-          </Box>
+              </span>
+            </div>
+            <ChevronRight className="h-5 w-5 text-[#a3a3a3]" />
+          </Link>
 
-          <Box component={Link} href="/settings?section=linked" sx={rowSx}>
-            <Box
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: 2,
-                bgcolor: "rgba(251,191,36,0.1)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                mr: 2,
-                flexShrink: 0,
-              }}
-            >
-              <GoogleIcon sx={{ color: maggaColors.archiveGold, fontSize: 20 }} />
-            </Box>
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="caption" sx={{ color: maggaColors.archiveGold, display: "block", lineHeight: 1.75 }}>
+          <Link href="/settings?section=linked" className={rowClass}>
+            <div className="mr-4 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-magga-gold">
+              <GoogleBrandIcon className="h-5 w-5" />
+            </div>
+            <div className="flex-1">
+              <span className="block text-xs leading-[1.75] text-magga-gold">
                 การเข้าสู่ระบบ
-              </Typography>
-              <Typography variant="body2" sx={{
-                fontWeight: 500
-              }}>
+              </span>
+              <span className="text-sm font-medium text-magga-text">
                 จัดการ Google และความปลอดภัย
-              </Typography>
-            </Box>
-            <ChevronRightIcon sx={{ color: "#a3a3a3" }} />
-          </Box>
+              </span>
+            </div>
+            <ChevronRight className="h-5 w-5 text-[#a3a3a3]" />
+          </Link>
 
-          <Box component={Link} href={`/profile/${profileSlug}/comments`} sx={rowSx}>
-            <Box
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: 2,
-                bgcolor: "rgba(251,191,36,0.1)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                mr: 2,
-                flexShrink: 0,
-              }}
-            >
-              <ChatBubbleOutlineIcon sx={{ color: maggaColors.archiveGold, fontSize: 20 }} />
-            </Box>
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="caption" sx={{ color: maggaColors.archiveGold, display: "block", lineHeight: 1.75 }}>
+          <Link href={`/profile/${profileSlug}/comments`} className={rowClass}>
+            <div className="mr-4 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-magga-gold">
+              <MessageCircle className="h-5 w-5" />
+            </div>
+            <div className="flex-1">
+              <span className="block text-xs leading-[1.75] text-magga-gold">
                 ประวัติ
-              </Typography>
-              <Typography variant="body2" sx={{
-                fontWeight: 500
-              }}>
+              </span>
+              <span className="text-sm font-medium text-magga-text">
                 ความคิดเห็นทั้งหมด
-              </Typography>
-            </Box>
-            <ChevronRightIcon sx={{ color: "#a3a3a3" }} />
-          </Box>
-        </Box>
+              </span>
+            </div>
+            <ChevronRight className="h-5 w-5 text-[#a3a3a3]" />
+          </Link>
+        </div>
       ) : (
-        <Box sx={{ mt: 2, px: 0.5 }}>
-          <Typography variant="body2" sx={{ color: "#737373" }}>
+        <div className="mt-4 px-1">
+          <p className="text-sm text-[#737373]">
             โปรไฟล์นี้แสดงข้อมูลสาธารณะของสมาชิกเท่านั้น
-          </Typography>
-        </Box>
+          </p>
+        </div>
       )}
 
-      <Dialog
+      <Modal
         open={Boolean(previewSrc)}
-        onClose={() => !uploading && (setPreviewSrc(null), setPreviewFile(null))}
-        slotProps={{
-          paper: {
-            sx: {
-              bgcolor: maggaColors.surfaceAlt,
-              border: `1px solid ${maggaColors.border}`,
-              color: "#fafafa",
-              maxWidth: 360,
-              borderRadius: 2,
-            },
+        onClose={() => {
+          if (!uploading) {
+            setPreviewSrc(null);
+            setPreviewFile(null);
           }
         }}
+        title="ยืนยันการเปลี่ยนรูปโปรไฟล์"
+        maxWidth="xs"
+        disableBackdropClose={uploading}
+        className="max-w-[360px] rounded-2xl border-white/[0.08] bg-[#24242a] text-[#fafafa]"
       >
-        <DialogTitle sx={{ fontWeight: 700 }}>ยืนยันการเปลี่ยนรูปโปรไฟล์</DialogTitle>
-        <DialogContent>
+        <div className="px-6 py-5">
           {previewSrc && (
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+            <div className="flex flex-col items-center gap-4">
               <Avatar
                 src={previewSrc}
                 alt="preview"
-                sx={{ width: 120, height: 120, border: "3px solid rgba(251,191,36,0.4)" }}
+                size={120}
+                className="border-[3px] border-amber-400/40"
               />
-              <Typography variant="body2" sx={{ color: "#a3a3a3", textAlign: "center" }}>
+              <p className="text-center text-sm text-[#a3a3a3]">
                 หลังจากยืนยันแล้ว รูปโปรไฟล์จะถูกอัปเดตทันที
                 <br />
-                <Typography component="span" variant="caption" sx={{ color: "#f87171" }}>
+                <span className="text-xs text-[#f87171]">
                   (ไม่สามารถย้อนกลับได้ ต้องอัพโหลดใหม่เพื่อเปลี่ยน)
-                </Typography>
-              </Typography>
+                </span>
+              </p>
               {uploadError && (
-                <Typography variant="body2" sx={{ color: "#f87171" }}>
-                  {uploadError}
-                </Typography>
+                <p className="text-sm text-[#f87171]">{uploadError}</p>
               )}
-            </Box>
+            </div>
           )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button
-            onClick={() => {
-              setPreviewSrc(null);
-              setPreviewFile(null);
-            }}
-            disabled={uploading}
-            sx={{ color: "#a3a3a3" }}
-          >
-            ยกเลิก
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleConfirmUpload}
-            disabled={uploading}
-            sx={{ bgcolor: maggaColors.archiveGold, color: "#000", fontWeight: 700, "&:hover": { bgcolor: "#f59e0b" } }}
-          >
-            {uploading ? <CircularProgress size={18} sx={{ color: "#555" }} /> : "ยืนยันเปลี่ยนรูป"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Box>
+
+          <div className="mt-5 flex justify-end gap-2">
+            <MaggaGlassButton
+              tone="neutral"
+              material="tinted"
+              size="md"
+              onClick={() => {
+                setPreviewSrc(null);
+                setPreviewFile(null);
+              }}
+              disabled={uploading}
+              className="rounded-[10px]"
+            >
+              ยกเลิก
+            </MaggaGlassButton>
+            <MaggaGlassButton
+              tone="gold"
+              material="tinted"
+              size="md"
+              onClick={handleConfirmUpload}
+              disabled={uploading}
+              className="rounded-[10px] font-bold"
+            >
+              {uploading ? (
+                <Spinner size={18} className="text-[#141416]" />
+              ) : (
+                "ยืนยันเปลี่ยนรูป"
+              )}
+            </MaggaGlassButton>
+          </div>
+        </div>
+      </Modal>
+    </div>
   );
 }

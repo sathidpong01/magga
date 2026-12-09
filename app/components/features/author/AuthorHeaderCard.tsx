@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Box, Typography, Button } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import LanguageIcon from "@mui/icons-material/Language";
-import TelegramIcon from "@mui/icons-material/Telegram";
-import XIcon from "@mui/icons-material/X";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import { ExternalLink, Globe, X } from "lucide-react";
+import { TelegramBrandIcon, XBrandIcon } from "@/app/components/ui/icons";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
 import { type AuthorProfile } from "@/lib/manga-list";
-import { maggaColors } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 interface AuthorHeaderCardProps {
   author: AuthorProfile;
@@ -20,14 +17,13 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
 
   // Patreon
   if (lowerUrl.includes("patreon.com")) {
-    const handle = url.split("patreon.com/")[1]?.split(/[?#/]/)[0] || rawLabel || "Patreon";
+    const handle =
+      url.split("patreon.com/")[1]?.split(/[?#/]/)[0] || rawLabel || "Patreon";
     return {
       name: "Patreon",
       label: handle,
-      borderColor: "rgba(239, 68, 68, 0.45)",
-      bgColor: "rgba(239, 68, 68, 0.08)",
-      hoverBg: "rgba(239, 68, 68, 0.16)",
-      textColor: "#fca5a5",
+      pillClass:
+        "border-red-500/45 bg-red-500/[0.08] text-red-300 hover:bg-red-500/[0.16]",
       type: "patreon" as const,
     };
   }
@@ -40,10 +36,8 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
     return {
       name: "X",
       label: displayLabel,
-      borderColor: "rgba(56, 189, 248, 0.35)",
-      bgColor: "rgba(56, 189, 248, 0.06)",
-      hoverBg: "rgba(56, 189, 248, 0.14)",
-      textColor: "#e0f2fe",
+      pillClass:
+        "border-sky-400/35 bg-sky-400/[0.06] text-sky-100 hover:bg-sky-400/[0.14]",
       type: "x" as const,
     };
   }
@@ -55,10 +49,8 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
     return {
       name: "Telegram",
       label: displayLabel,
-      borderColor: "rgba(56, 189, 248, 0.35)",
-      bgColor: "rgba(56, 189, 248, 0.06)",
-      hoverBg: "rgba(56, 189, 248, 0.14)",
-      textColor: "#bae6fd",
+      pillClass:
+        "border-sky-400/35 bg-sky-400/[0.06] text-sky-200 hover:bg-sky-400/[0.14]",
       type: "telegram" as const,
     };
   }
@@ -68,10 +60,8 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
     return {
       name: "Pixiv",
       label: rawLabel || "Pixiv",
-      borderColor: "rgba(59, 130, 246, 0.4)",
-      bgColor: "rgba(59, 130, 246, 0.08)",
-      hoverBg: "rgba(59, 130, 246, 0.16)",
-      textColor: "#93c5fd",
+      pillClass:
+        "border-blue-500/40 bg-blue-500/[0.08] text-blue-300 hover:bg-blue-500/[0.16]",
       type: "pixiv" as const,
     };
   }
@@ -79,11 +69,12 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
   // Default / Website
   return {
     name: "Website",
-    label: rawLabel || url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] || "Website",
-    borderColor: "rgba(245, 158, 11, 0.35)",
-    bgColor: "rgba(245, 158, 11, 0.06)",
-    hoverBg: "rgba(245, 158, 11, 0.14)",
-    textColor: "#fde68a",
+    label:
+      rawLabel ||
+      url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] ||
+      "Website",
+    pillClass:
+      "border-amber-500/35 bg-amber-500/[0.06] text-amber-200 hover:bg-amber-500/[0.14]",
     type: "website" as const,
   };
 }
@@ -91,7 +82,7 @@ function getSocialPlatformInfo(url: string, rawLabel?: string) {
 // Custom SVG Icons for authentic Tailspace look
 function PatreonIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
       <circle cx="15" cy="8.5" r="5.5" fill="#f87171" />
       <rect x="4" y="3" width="3.5" height="18" rx="1.5" fill="#f87171" />
     </svg>
@@ -100,7 +91,7 @@ function PatreonIcon() {
 
 function PixivIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
       <path
         fill="#60a5fa"
         d="M5.5 3C4.1 3 3 4.1 3 5.5v13C3 19.9 4.1 21 5.5 21h13c1.4 0 2.5-1.1 2.5-2.5v-13C21 4.1 19.9 3 18.5 3h-13zm6.2 3.8c2.8 0 4.7 1.8 4.7 4.3 0 2.6-2 4.4-4.8 4.4h-2.3v3.7H7.1V6.8h4.6zm-.2 2.3h-2.2v4.1h2.2c1.4 0 2.4-.8 2.4-2s-1-2.1-2.4-2.1z"
@@ -128,7 +119,10 @@ export default function AuthorHeaderCard({ author }: AuthorHeaderCardProps) {
   }
 
   // If profileUrl exists and isn't already included in socialPills, add it
-  if (author.profileUrl && !socialPills.some((p) => p.url === author.profileUrl)) {
+  if (
+    author.profileUrl &&
+    !socialPills.some((p) => p.url === author.profileUrl)
+  ) {
     socialPills.unshift({
       url: author.profileUrl,
       info: getSocialPlatformInfo(author.profileUrl, "Profile"),
@@ -136,223 +130,113 @@ export default function AuthorHeaderCard({ author }: AuthorHeaderCardProps) {
   }
 
   return (
-    <Box sx={{ mb: 3.5 }}>
+    <div className="mb-7">
       {/* Breadcrumbs matching Tailspace: Home > Browse > Frank Motta */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 1,
-          mb: 1.75,
-          fontSize: "0.88rem",
-        }}
-      >
+      <div className="mb-3.5 flex flex-wrap items-center gap-2 text-[0.88rem]">
         <Link
           href="/"
-          style={{
-            color: maggaColors.archiveGoldHover,
-            textDecoration: "none",
-            fontWeight: 500,
-            display: "inline-flex",
-            alignItems: "center",
-          }}
+          className="inline-flex items-center font-medium text-magga-gold-hover no-underline hover:underline"
         >
           หน้าแรก
         </Link>
-        <Typography
-          component="span"
-          sx={{ color: maggaColors.textMuted, fontSize: "0.85rem", userSelect: "none" }}
-        >
+        <span className="select-none text-[0.85rem] text-magga-text-muted">
           &gt;
-        </Typography>
-        <Typography
-          component="span"
-          sx={{ color: maggaColors.textSecondary, fontSize: "0.88rem", fontWeight: 400 }}
-        >
+        </span>
+        <span className="text-[0.88rem] font-normal text-magga-text-secondary">
           ผู้แต่ง
-        </Typography>
-        <Typography
-          component="span"
-          sx={{ color: maggaColors.textMuted, fontSize: "0.85rem", userSelect: "none" }}
-        >
+        </span>
+        <span className="select-none text-[0.85rem] text-magga-text-muted">
           &gt;
-        </Typography>
-        <Typography
-          component="span"
-          sx={{
-            color: maggaColors.textPrimary,
-            fontWeight: 500,
-            fontSize: "0.88rem",
-          }}
-        >
+        </span>
+        <span className="text-[0.88rem] font-medium text-magga-text">
           {author.name}
-        </Typography>
-      </Box>
+        </span>
+      </div>
 
       {/* Hero Author Card */}
-      <Box
-        sx={{
-          bgcolor: "#17181c",
-          border: `1px solid rgba(255, 255, 255, 0.08)`,
-          borderRadius: "14px",
-          p: { xs: 2.5, sm: 3 },
-          position: "relative",
-          boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.4)",
-          transition: "border-color 0.2s ease",
-          "&:hover": {
-            borderColor: "rgba(255, 255, 255, 0.12)",
-          },
-        }}
-      >
+      <div className="relative rounded-[14px] border border-white/[0.08] bg-[#17181c] p-5 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.4)] transition-colors duration-200 hover:border-white/[0.12] sm:p-6">
         {/* Top Row: Author Name + Badge + Clear Filter Button */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: { xs: "flex-start", sm: "center" },
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 1.5,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
-            <Typography
-              variant="h1"
-              sx={{
-                fontSize: { xs: "1.6rem", sm: "2rem" },
-                fontWeight: 700,
-                color: "#ffffff",
-                letterSpacing: "normal",
-                lineHeight: 1.75,
-              }}
-            >
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:items-center">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[1.6rem] font-bold leading-[1.75] text-white sm:text-[2rem]">
               {author.name}
-            </Typography>
+            </h1>
 
             {/* Pill Badge beside name */}
-            <Box
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                px: 1.4,
-                py: 0.35,
-                borderRadius: "9999px",
-                fontSize: "0.78rem",
-                fontWeight: 500,
-                border: author.hasAuthorRecord
-                  ? "1px solid rgba(245, 158, 11, 0.4)"
-                  : "1px solid rgba(16, 185, 129, 0.4)",
-                color: author.hasAuthorRecord ? "#fbbf24" : "#34d399",
-                bgcolor: author.hasAuthorRecord
-                  ? "rgba(245, 158, 11, 0.08)"
-                  : "rgba(16, 185, 129, 0.08)",
-                letterSpacing: "0.01em",
-              }}
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-3 py-0.5 text-[0.78rem] font-medium tracking-[0.01em]",
+                author.hasAuthorRecord
+                  ? "border-amber-500/40 bg-amber-500/[0.08] text-amber-400"
+                  : "border-emerald-500/40 bg-emerald-500/[0.08] text-emerald-400"
+              )}
             >
-              {author.hasAuthorRecord ? "นักวาด / ผู้แต่งแนะนำ" : "นักวาด / ผู้แต่ง"}
-            </Box>
-          </Box>
+              {author.hasAuthorRecord
+                ? "นักวาด / ผู้แต่งแนะนำ"
+                : "นักวาด / ผู้แต่ง"}
+            </span>
+          </div>
 
           {/* Dismiss / Clear Filter Button */}
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <Button
-              size="small"
-              startIcon={<CloseIcon sx={{ fontSize: "1rem" }} />}
-              sx={{
-                color: maggaColors.textSecondary,
-                bgcolor: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.08)",
-                borderRadius: "9999px",
-                px: 1.6,
-                py: 0.5,
-                fontSize: "0.8rem",
-                textTransform: "none",
-                fontWeight: 500,
-                transition: "all 0.15s ease",
-                "&:hover": {
-                  bgcolor: "rgba(255, 255, 255, 0.1)",
-                  color: "#ffffff",
-                  borderColor: "rgba(255, 255, 255, 0.2)",
-                },
-              }}
-            >
+          <MaggaGlassButton
+            asChild
+            tone="neutral"
+            size="sm"
+            icon={<X className="h-4 w-4" />}
+            iconPosition="start"
+            className="rounded-full border-white/[0.08] bg-white/[0.05] px-3.5 text-[0.8rem] font-medium text-magga-text-secondary hover:border-white/20 hover:bg-white/10 hover:text-white"
+          >
+            <Link href="/" className="no-underline">
               แสดงผลงานทั้งหมด
-            </Button>
-          </Link>
-        </Box>
+            </Link>
+          </MaggaGlassButton>
+        </div>
 
         {/* Subtitle Row: X comics · Maintained by moderators */}
-        <Typography
-          sx={{
-            color: maggaColors.textSecondary,
-            fontSize: "0.88rem",
-            mt: 1,
-            mb: socialPills.length > 0 ? 2.2 : 0,
-            display: "flex",
-            alignItems: "center",
-            gap: 0.75,
-          }}
+        <p
+          className={cn(
+            "mt-2 flex items-center gap-1.5 text-[0.88rem] text-magga-text-secondary",
+            socialPills.length > 0 ? "mb-4" : "mb-0"
+          )}
         >
           <span>{author.mangaCount} ผลงาน</span>
           <span>·</span>
           <span>อัปเดตโดยผู้ดูแลระบบ</span>
-        </Typography>
+        </p>
 
         {/* Social Link Pills Row */}
         {socialPills.length > 0 && (
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 1.2,
-            }}
-          >
+          <div className="flex flex-wrap items-center gap-2.5">
             {socialPills.map((pill, idx) => (
-              <Box
+              <a
                 key={idx}
-                component="a"
                 href={pill.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 1,
-                  px: 1.6,
-                  py: 0.55,
-                  borderRadius: "9999px",
-                  border: `1px solid ${pill.info.borderColor}`,
-                  bgcolor: pill.info.bgColor,
-                  color: pill.info.textColor,
-                  fontSize: "0.82rem",
-                  fontWeight: 500,
-                  textDecoration: "none",
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    bgcolor: pill.info.hoverBg,
-                    transform: "translateY(-1px)",
-                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-                  },
-                }}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[0.82rem] font-medium no-underline transition duration-150 hover:-translate-y-[1px] hover:shadow-[0_2px_8px_rgba(0,0,0,0.3)]",
+                  pill.info.pillClass
+                )}
               >
                 {pill.info.type === "patreon" && <PatreonIcon />}
-                {pill.info.type === "x" && <XIcon sx={{ fontSize: 15, color: "#e0f2fe" }} />}
+                {pill.info.type === "x" && (
+                  <XBrandIcon className="h-[15px] w-[15px] text-sky-100" />
+                )}
                 {pill.info.type === "telegram" && (
-                  <TelegramIcon sx={{ fontSize: 16, color: "#38bdf8" }} />
+                  <TelegramBrandIcon className="h-4 w-4 text-sky-400" />
                 )}
                 {pill.info.type === "pixiv" && <PixivIcon />}
                 {pill.info.type === "website" && (
-                  <LanguageIcon sx={{ fontSize: 15, color: "#fde68a" }} />
+                  <Globe aria-hidden="true" className="h-[15px] w-[15px] text-amber-200" />
                 )}
 
                 <span>{pill.info.label}</span>
-                <OpenInNewIcon sx={{ fontSize: 12, opacity: 0.6, ml: -0.3 }} />
-              </Box>
+                <ExternalLink aria-hidden="true" className="-ml-0.5 h-3 w-3 opacity-60" />
+              </a>
             ))}
-          </Box>
+          </div>
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

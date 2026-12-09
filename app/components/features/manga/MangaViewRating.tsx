@@ -2,19 +2,14 @@
 
 import { deliverEvent } from "@/lib/event-transport";
 import { useState, useEffect, useRef } from "react";
+import { Star } from "lucide-react";
 import {
   Alert,
-  Button,
-  Box,
-  Typography,
-  IconButton,
+  MaggaGlassButton,
+  Spinner,
   Tooltip,
-  CircularProgress,
-} from "@mui/material";
-import StarIcon from "@mui/icons-material/Star";
-import StarBorderIcon from "@mui/icons-material/StarBorder";
-import StarHalfIcon from "@mui/icons-material/StarHalf";
-import { maggaColors } from "@/lib/design-tokens";
+} from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 
 interface MangaViewRatingProps {
   mangaId: string;
@@ -195,145 +190,140 @@ export default function MangaViewRating({
   }) {
     const full = value >= position;
     const half = !full && value >= position - 0.5;
-    const color =
-      full || half ? maggaColors.archiveGold : "rgba(255,255,255,0.25)";
-    if (full) return <StarIcon sx={{ fontSize: 20, color }} />;
-    if (half)
+    if (full) {
       return (
-        <StarHalfIcon sx={{ fontSize: 20, color: maggaColors.archiveGold }} />
+        <Star
+          aria-hidden="true"
+          className="h-5 w-5 fill-[#d97706] text-[#d97706]"
+        />
       );
-    return <StarBorderIcon sx={{ fontSize: 20, color }} />;
+    }
+    if (half) {
+      return (
+        <span
+          aria-hidden="true"
+          className="relative inline-flex h-5 w-5 items-center justify-center"
+        >
+          <Star className="h-5 w-5 text-white/25" />
+          <span className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+            <Star className="h-5 w-5 fill-[#d97706] text-[#d97706]" />
+          </span>
+        </span>
+      );
+    }
+    return <Star aria-hidden="true" className="h-5 w-5 text-white/25" />;
   }
 
   return (
-    <Box
-      ref={ratingRef}
-      sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
-    >
+    <div ref={ratingRef} className="flex flex-col gap-1">
       {/* Average rating display (read-only, visual) */}
       {!hideAverage && (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+        <div className="flex items-center gap-0.5">
           {[1, 2, 3, 4, 5].map((pos) => (
             <AverageStar key={pos} position={pos} value={averageRating} />
           ))}
-          <Typography
-            variant="body2"
-            sx={{ color: maggaColors.archiveGold, fontWeight: 700, ml: 0.75 }}
-          >
+          <span className="ml-1.5 text-sm font-bold text-magga-gold">
             {averageRating > 0 ? averageRating.toFixed(1) : "—"}
-          </Typography>
-          <Typography
-            variant="caption"
-            sx={{ color: "text.secondary", ml: 0.5 }}
-          >
+          </span>
+          <span className="ml-1 text-xs text-magga-text-secondary">
             ({ratingCount} คะแนน)
-          </Typography>
-        </Box>
+          </span>
+        </div>
       )}
 
       {/* Interactive user rating row */}
       {!hideInteractive && !active && (
-        <Button
+        <MaggaGlassButton
+          tone="neutral"
+          size="md"
           onClick={() => setActive(true)}
-          sx={{ minHeight: 44, alignSelf: "flex-start" }}
+          className="min-h-[44px] self-start rounded-[10px] border-magga-gold/35 text-magga-gold-hover hover:border-magga-gold"
         >
           ให้คะแนนเรื่องนี้
-        </Button>
+        </MaggaGlassButton>
       )}
       {!hideInteractive && active && (
-        <Box
+        <div
           role="group"
           aria-label="คะแนนของคุณ"
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 0.25,
-            flexWrap: "wrap",
-          }}
+          className="flex flex-wrap items-center gap-0.5"
         >
           {[1, 2, 3, 4, 5].map((star) => (
-            <Tooltip
-              key={star}
-              title={`ให้ ${star} ดาว`}
-              placement="top"
-              describeChild
-            >
-              <span>
-                <IconButton
-                  aria-label={`ให้ ${star} ดาว`}
-                  aria-pressed={userRating === star}
-                  size="small"
-                  onClick={() => handleRate(star)}
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(null)}
-                  disabled={isSubmitting || identityLoading || !fingerprint}
-                  sx={{
-                    width: 44,
-                    height: 44,
-                    color:
-                      displayRating >= star
-                        ? maggaColors.archiveGold
-                        : maggaColors.textSecondary,
-                    transition: "color 0.15s",
-                  }}
-                >
-                  {displayRating >= star ? (
-                    <StarIcon sx={{ fontSize: 18 }} />
-                  ) : (
-                    <StarBorderIcon sx={{ fontSize: 18 }} />
+            <Tooltip key={star} title={`ให้ ${star} ดาว`}>
+              <button
+                type="button"
+                aria-label={`ให้ ${star} ดาว`}
+                aria-pressed={userRating === star}
+                onClick={() => handleRate(star)}
+                onMouseEnter={() => setHoverRating(star)}
+                onMouseLeave={() => setHoverRating(null)}
+                disabled={isSubmitting || identityLoading || !fingerprint}
+                className={cn(
+                  "inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover disabled:cursor-not-allowed disabled:opacity-40",
+                  displayRating >= star
+                    ? "text-magga-gold"
+                    : "text-magga-text-secondary"
+                )}
+              >
+                <Star
+                  aria-hidden="true"
+                  className={cn(
+                    "h-[18px] w-[18px]",
+                    displayRating >= star && "fill-current"
                   )}
-                </IconButton>
-              </span>
+                />
+              </button>
             </Tooltip>
           ))}
           {isSubmitting && (
-            <CircularProgress
-              aria-label="กำลังบันทึกคะแนน"
+            <Spinner
+              label="กำลังบันทึกคะแนน"
               size={14}
-              sx={{ ml: 0.5, color: maggaColors.archiveGold }}
+              className="ml-1"
             />
           )}
           {userRating && !isSubmitting && (
-            <Typography
-              variant="caption"
-              sx={{ color: "text.secondary", ml: 0.5 }}
-            >
+            <span className="ml-1 text-xs text-magga-text-secondary">
               คุณให้ {userRating} ดาว
-            </Typography>
+            </span>
           )}
-        </Box>
+        </div>
       )}
       {active && !hideInteractive && (
-        <Typography variant="caption" color="text.secondary">
+        <p className="text-xs text-magga-text-secondary">
           ใช้ลายนิ้วมือเบราว์เซอร์เพื่อจำคะแนนและป้องกันการให้คะแนนซ้ำ ดูรายละเอียดในนโยบายความเป็นส่วนตัว
-        </Typography>
+        </p>
       )}
       {identityLoading && (
-        <Typography role="status" variant="body2" color="text.secondary">
+        <p role="status" className="text-sm text-magga-text-secondary">
           กำลังเตรียมการให้คะแนน...
-        </Typography>
+        </p>
       )}
       {error && (
         <Alert
           severity="error"
           action={
             !fingerprint ? (
-              <Button onClick={() => setAttempt((value) => value + 1)}>
+              <button
+                type="button"
+                onClick={() => setAttempt((value) => value + 1)}
+                className="min-h-[36px] cursor-pointer rounded-lg border border-red-400/30 px-3 text-xs font-semibold text-red-100 transition hover:bg-red-500/20"
+              >
                 ลองใหม่
-              </Button>
+              </button>
             ) : undefined
           }
         >
           {error}
         </Alert>
       )}
-      <Box aria-live="polite">
+      <div aria-live="polite">
         {notice && (
-          <Typography variant="body2" sx={{ color: maggaColors.trustEmerald }}>
+          <p className="text-sm text-magga-emerald">
             {notice}
-          </Typography>
+          </p>
         )}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 }

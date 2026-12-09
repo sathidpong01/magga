@@ -1,19 +1,18 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import {
-  Box,
-  Typography,
-  Divider,
-  CircularProgress,
-  Button,
   Alert,
-} from "@mui/material";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+  Divider,
+  MaggaGlassButton,
+  Spinner,
+  maggaGhostBtnClass,
+} from "@/app/components/ui/primitives";
+import { cn } from "@/lib/cn";
 import CommentBox from "./CommentBox";
 import CommentList, { type PublicComment } from "./CommentList";
-import { commentSectionSx } from "./CommentSectionPlaceholder";
+import { commentSectionClassName } from "./CommentSectionPlaceholder";
 
 interface CommentSectionProps {
   mangaId: string;
@@ -70,7 +69,6 @@ export default function CommentSection({
         if (controller.signal.aborted) return;
 
         if (loadingMore) {
-          // Append to existing comments
           setComments((prev) => [
             ...new Map(
               [...prev, ...(data.comments || [])].map(
@@ -79,12 +77,10 @@ export default function CommentSection({
             ).values(),
           ]);
         } else {
-          // Replace comments
           setComments(data.comments || []);
         }
         setNextCursor(data.nextCursor || null);
 
-        // Update total count (initial load only)
         if (!loadingMore) {
           setTotalCount(data.comments?.length || 0);
         } else {
@@ -114,7 +110,7 @@ export default function CommentSection({
 
   const handleLoadMore = () => {
     if (nextCursor && !isLoadingMore) {
-      fetchComments(nextCursor);
+      void fetchComments(nextCursor);
     }
   };
 
@@ -143,30 +139,16 @@ export default function CommentSection({
   };
 
   return (
-    <Box sx={commentSectionSx}>
+    <div className={commentSectionClassName}>
       {/* Header - seamless, no box */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3 }}>
-        <ChatBubbleOutlineIcon sx={{ color: "text.secondary" }} />
-        <Typography
-          variant="h5"
-          component="h2"
-          sx={{
-            fontWeight: 600,
-            color: "white",
-          }}
-        >
-          {title}
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
+      <div className="mb-6 flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-magga-text-secondary" />
+        <h2 className="text-xl font-semibold text-white">{title}</h2>
+        <span className="text-sm text-magga-text-secondary">
           ({totalCount}
           {nextCursor ? "+" : ""})
-        </Typography>
-      </Box>
+        </span>
+      </div>
 
       {/* Comment Input */}
       <CommentBox
@@ -182,20 +164,21 @@ export default function CommentSection({
         }}
       />
 
-      <Divider sx={{ my: 3, borderColor: "rgba(255,255,255,0.08)" }} />
+      <Divider className="my-6" />
 
       {loadError && (
         <Alert
           severity="error"
-          sx={{ mb: 2 }}
+          className="mb-4"
           action={
-            <Button
-              color="inherit"
+            <button
+              type="button"
               disabled={isLoading || isLoadingMore}
-              onClick={() => fetchComments(failedCursor)}
+              onClick={() => void fetchComments(failedCursor)}
+              className={cn(maggaGhostBtnClass, "min-h-[32px] px-2.5 text-xs text-red-100 hover:bg-white/10")}
             >
               ลองใหม่
-            </Button>
+            </button>
           }
         >
           {loadError}
@@ -204,9 +187,9 @@ export default function CommentSection({
 
       {/* Comments List */}
       {isLoading && comments.length === 0 ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-          <CircularProgress size={32} aria-label="กำลังโหลดความคิดเห็น" />
-        </Box>
+        <div className="flex justify-center py-8">
+          <Spinner size={32} label="กำลังโหลดความคิดเห็น" />
+        </div>
       ) : (
         <>
           {(!loadError || comments.length > 0) && (
@@ -220,33 +203,29 @@ export default function CommentSection({
 
           {/* Load More Button */}
           {nextCursor && (
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
-              <Button
-                variant="outlined"
+            <div className="mt-6 flex justify-center">
+              <MaggaGlassButton
+                tone="neutral"
+                material="tinted"
+                size="md"
                 onClick={handleLoadMore}
                 disabled={isLoadingMore}
-                startIcon={
+                icon={
                   isLoadingMore ? (
-                    <CircularProgress size={16} />
+                    <Spinner size={16} />
                   ) : (
-                    <ExpandMoreIcon />
+                    <ChevronDown className="h-4 w-4" />
                   )
                 }
-                sx={{
-                  borderColor: "rgba(255,255,255,0.2)",
-                  color: "rgba(255,255,255,0.7)",
-                  "&:hover": {
-                    borderColor: "rgba(255,255,255,0.4)",
-                    bgcolor: "rgba(255,255,255,0.05)",
-                  },
-                }}
+                iconPosition="start"
+                className="rounded-[10px]"
               >
                 {isLoadingMore ? "กำลังโหลด..." : "โหลดเพิ่มเติม"}
-              </Button>
-            </Box>
+              </MaggaGlassButton>
+            </div>
           )}
         </>
       )}
-    </Box>
+    </div>
   );
 }

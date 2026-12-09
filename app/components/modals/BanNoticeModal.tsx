@@ -1,20 +1,12 @@
 "use client";
 
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  Button,
-  Box,
-} from "@mui/material";
+import { MaggaGlassButton, Modal } from "@/app/components/ui/primitives";
 
 type BanNoticeModalProps = {
   open: boolean;
   onClose: () => void;
   message?: string;
-  redirectToHome?: boolean; // If true, shows "กลับไปหน้าแรก", otherwise "ตกลง"
+  redirectToHome?: boolean;
 };
 
 export default function BanNoticeModal({
@@ -24,73 +16,30 @@ export default function BanNoticeModal({
   redirectToHome = false,
 }: BanNoticeModalProps) {
   return (
-    <Dialog
+    <Modal
       open={open}
       onClose={onClose}
-      slotProps={{
-        backdrop: {
-          sx: {
-            backdropFilter: "blur(4px)",
-            bgcolor: "rgba(0, 0, 0, 0.8)",
-          },
-        },
-
-        paper: {
-          sx: {
-            bgcolor: "#0f0f0f",
-            color: "#fafafa",
-            borderRadius: 1,
-            border: "1px solid #333",
-            minWidth: 320,
-            boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
-            p: 1,
-          },
-        }
-      }}>
-      <Box sx={{ textAlign: "center", pt: 2, pb: 1 }}>
-        <DialogTitle
-          sx={{
-            color: "#ef4444",
-            fontWeight: 700,
-            fontSize: "1.25rem",
-            p: 1,
-          }}
-        >
+      maxWidth="xs"
+      ariaLabel="ระงับการใช้งาน"
+      className="min-w-[320px] rounded-xl border-[#333] bg-[#0f0f0f] text-[#fafafa] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
+    >
+      <div className="px-6 pt-6 pb-5 text-center">
+        <h2 className="mb-3 text-xl font-bold text-[#ef4444]">
           ระงับการใช้งาน
-        </DialogTitle>
-        <DialogContent sx={{ pb: 2 }}>
-          <DialogContentText
-            sx={{
-              color: "#a3a3a3",
-              fontSize: "0.95rem",
-              fontWeight: 400,
-            }}
-          >
-            {message}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: "center", p: 2 }}>
-          <Button
+        </h2>
+        <p className="mb-6 text-[0.95rem] text-[#a3a3a3]">{message}</p>
+        <div className="flex justify-center">
+          <MaggaGlassButton
+            tone="danger"
+            material="tinted"
+            size="md"
             onClick={onClose}
-            variant="contained"
-            disableElevation
-            sx={{
-              bgcolor: "#ef4444",
-              color: "white",
-              fontWeight: 600,
-              px: 4,
-              py: 1,
-              borderRadius: 1,
-              textTransform: "none",
-              "&:hover": {
-                bgcolor: "#dc2626",
-              },
-            }}
+            className="rounded-lg px-8 font-semibold"
           >
             {redirectToHome ? "กลับไปหน้าแรก" : "ตกลง"}
-          </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+          </MaggaGlassButton>
+        </div>
+      </div>
+    </Modal>
   );
 }

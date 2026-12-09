@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { X } from "lucide-react";
+import { Portal } from "@/app/components/ui/primitives";
 import { hasAdSessionFlag, setAdSessionFlag } from "@/lib/ad-session-state";
-import { Box, IconButton, Paper, Portal } from "@mui/material";
 import { useAdTracking } from "./useAdTracking";
 import { advertisementNavigation } from "./adNavigation";
-import { adDeviceDisplay } from "@/lib/advertisements";
-import { maggaColors } from "@/lib/design-tokens";
-import CloseIcon from "@mui/icons-material/Close";
+import { adDeviceClass } from "@/lib/advertisements";
+import { cn } from "@/lib/cn";
 
 interface FloatingAdProps {
   ad: {
@@ -29,14 +29,12 @@ export default function FloatingAd({ ad }: FloatingAdProps) {
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
-    // Check if dismissed in this session
     const dismissed = hasAdSessionFlag(`ad_dismissed_${ad.id}`);
     if (dismissed) {
       setIsDismissed(true);
       return;
     }
 
-    // Show after 2 seconds
     const timer = setTimeout(() => setIsVisible(true), 2000);
     return () => clearTimeout(timer);
   }, [ad.id]);
@@ -51,77 +49,48 @@ export default function FloatingAd({ ad }: FloatingAdProps) {
 
   const imageAlt = ad.title ? `โฆษณา: ${ad.title}` : "โฆษณา";
   const image = (
-    <Box
-      component="img"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={ad.imageUrl}
       ref={tracking.imageRef}
       onLoad={tracking.onLoad}
       decoding="async"
       alt={imageAlt}
-      sx={{
-        width: "100%",
-        height: "auto",
-        display: "block",
-      }}
+      className="block h-auto w-full"
     />
   );
 
   return (
-    <Portal><Paper
-      sx={{
-        position: "fixed",
-        bottom: 20,
-        right: 20,
-        maxWidth: 200,
-        bgcolor: maggaColors.surface,
-        display: adDeviceDisplay(ad.targetDevice),
-        borderRadius: 1,
-        overflow: "hidden",
-        boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-        border: "1px solid rgba(255,255,255,0.1)",
-        zIndex: 1000,
-        animation: "slideIn 0.3s ease-out",
-        "@keyframes slideIn": {
-          from: { transform: "translateY(100%)", opacity: 0 },
-          to: { transform: "translateY(0)", opacity: 1 },
-        },
-      }}
-    >
-      <IconButton
-        onClick={handleDismiss}
-        size="small"
-        sx={{
-          position: "absolute",
-          top: 4,
-          right: 4,
-          zIndex: 1,
-          bgcolor: "rgba(0,0,0,0.5)",
-          color: "white",
-          "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
-        }}
-        aria-label="ปิด"
+    <Portal>
+      <div
+        className={cn(
+          "fixed right-5 bottom-5 z-[1000] max-w-[200px] overflow-hidden rounded-lg border border-white/10 bg-[#1e1e22] shadow-[0_10px_40px_rgba(0,0,0,0.5)] animate-slide-up",
+          adDeviceClass(ad.targetDevice)
+        )}
       >
-        <CloseIcon fontSize="small" />
-      </IconButton>
-
-      {navigation.href ? (
-        <Box
-          component="a"
-          {...navigation}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`เปิดโฆษณา: ${ad.title || ad.id}`}
-          sx={{
-            cursor: "pointer",
-            display: "block",
-            "&:focus-visible": { outline: `2px solid ${maggaColors.archiveGoldHover}`, outlineOffset: 2 },
-          }}
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="ปิด"
+          className="absolute top-1 right-1 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
         >
-          {image}
-        </Box>
-      ) : (
-        <Box sx={{ display: "block" }}>{image}</Box>
-      )}
-    </Paper></Portal>
+          <X className="h-4 w-4" />
+        </button>
+
+        {navigation.href ? (
+          <a
+            {...navigation}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`เปิดโฆษณา: ${ad.title || ad.id}`}
+            className="block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f59e0b]"
+          >
+            {image}
+          </a>
+        ) : (
+          <div className="block">{image}</div>
+        )}
+      </div>
+    </Portal>
   );
 }

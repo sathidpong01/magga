@@ -1,21 +1,18 @@
 "use client";
 
-import { useState, useCallback, useId } from "react";
+import { useState, useCallback, useId, useEffect, useRef } from "react";
+import { Copy, Share2 } from "lucide-react";
 import {
-  IconButton,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  Typography,
-  Snackbar,
+  FacebookBrandIcon,
+  TelegramBrandIcon,
+  XBrandIcon,
+} from "@/app/components/ui/icons";
+import {
   Alert,
+  MaggaGlassButton,
+  Portal,
   Tooltip,
-} from "@mui/material";
-import ShareIcon from "@mui/icons-material/Share";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import XIcon from "@mui/icons-material/X";
-import FacebookIcon from "@mui/icons-material/Facebook";
-import TelegramIcon from "@mui/icons-material/Telegram";
+} from "@/app/components/ui/primitives";
 
 interface ShareButtonProps {
   title: string;
@@ -23,9 +20,12 @@ interface ShareButtonProps {
 }
 
 export default function ShareButton({ title, slug }: ShareButtonProps) {
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showCopied, setShowCopied] = useState(false);
   const menuId = useId();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const getShareUrl = useCallback(() => {
     if (typeof window !== "undefined") {
@@ -34,34 +34,100 @@ export default function ShareButton({ title, slug }: ShareButtonProps) {
     return `https://magga.vercel.app/${slug}`;
   }, [slug]);
 
-  const handleShare = useCallback(
-    async (event: React.MouseEvent<HTMLElement>) => {
-      const trigger = event.currentTarget;
-      const url = getShareUrl();
-
-      // Use native share API on mobile if available
-      if (navigator.share) {
-        try {
-          await navigator.share({ title, url });
-          return;
-        } catch (error) {
-          if (error instanceof Error && error.name === "AbortError") return;
-          // A failed native API can still use the local share menu.
+  const handleClose = useCallback((restoreFocus = true) => {
+    setMenuOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => {
+        if (
+          triggerRef.current?.isConnected &&
+          document.activeElement === document.body
+        ) {
+          triggerRef.current.focus({ preventScroll: true });
         }
+      });
+    }
+  }, []);
+
+  const handleShare = useCallback(async () => {
+    const url = getShareUrl();
+
+    // Use native share API on mobile if available
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        // A failed native API can still use the local share menu.
       }
+    }
 
-      setAnchorEl(trigger);
-    },
-    [title, getShareUrl]
-  );
+    setMenuOpen((open) => !open);
+  }, [title, getShareUrl]);
 
-  const handleClose = useCallback(() => {
-    const trigger = anchorEl;
-    setAnchorEl(null);
-    requestAnimationFrame(() => {
-      if (trigger?.isConnected && document.activeElement === document.body) trigger.focus({ preventScroll: true });
+  // Focus first menu item on open & close on Escape / outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    queueMicrotask(() => {
+      menuRef.current
+        ?.querySelector<HTMLElement>('[role="menuitem"]')
+        ?.focus({ preventScroll: true });
     });
-  }, [anchorEl]);
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        handleClose(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        triggerRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (!menuRef.current) return;
+      const items = Array.from(
+        menuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')
+      );
+      if (items.length === 0) return;
+      const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        items[(currentIndex + 1) % items.length]?.focus({ preventScroll: true });
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        items[(currentIndex - 1 + items.length) % items.length]?.focus({
+          preventScroll: true,
+        });
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        items[0]?.focus({ preventScroll: true });
+      } else if (event.key === "End") {
+        event.preventDefault();
+        items[items.length - 1]?.focus({ preventScroll: true });
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen, handleClose]);
+
+  // Auto-hide copied toast after 2 seconds
+  useEffect(() => {
+    if (!showCopied) return;
+    const timer = setTimeout(() => setShowCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [showCopied]);
 
   const handleCopyLink = useCallback(async () => {
     handleClose();
@@ -112,99 +178,85 @@ export default function ShareButton({ title, slug }: ShareButtonProps) {
 
   return (
     <>
-      <Tooltip title="แชร์" arrow>
-        <IconButton
-          onClick={handleShare}
-          aria-label="Share this manga"
-          id={`${menuId}-trigger`}
-          aria-haspopup="menu"
-          aria-expanded={Boolean(anchorEl)}
-          aria-controls={anchorEl ? menuId : undefined}
-          sx={{
-            minWidth: 44,
-            minHeight: 44,
-            color: "rgba(255,255,255,0.6)",
-            border: "1px solid rgba(255,255,255,0.15)",
-            "&:hover": {
-              color: "#fbbf24",
-              borderColor: "rgba(251,191,36,0.3)",
-              bgcolor: "rgba(251,191,36,0.06)",
-            },
-            transition: "all 0.2s ease",
-          }}
-        >
-          <ShareIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
+      <div ref={containerRef} className="relative inline-flex">
+        <Tooltip title="แชร์">
+          <MaggaGlassButton
+            ref={triggerRef}
+            tone="neutral"
+            size="md"
+            onClick={handleShare}
+            aria-label="Share this manga"
+            id={`${menuId}-trigger`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            className="!h-[44px] !w-[44px] !px-0 rounded-[10px] border-white/15 bg-white/[0.04] text-white/70 hover:border-amber-400/30 hover:bg-amber-400/[0.06] hover:text-amber-400"
+          >
+            <Share2 aria-hidden="true" className="h-[18px] w-[18px]" />
+          </MaggaGlassButton>
+        </Tooltip>
 
-      {anchorEl && <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleClose}
-        autoFocus={false}
-        disableAutoFocus
-        disableRestoreFocus
-        slotProps={{
-          list: { id: menuId, "aria-labelledby": `${menuId}-trigger` },
-          transition: { onEntering: (element: HTMLElement) => queueMicrotask(() => element.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })) },
-          paper: {
-            sx: {
-              bgcolor: "#171717",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "#fafafa",
-              minWidth: 180,
-              "& .MuiMenuItem-root": { minHeight: 44 },
-            },
-          },
-        }}
-        transformOrigin={{ horizontal: "right", vertical: "top" }}
-        anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
-      >
-        <MenuItem onClick={handleCopyLink}>
-          <ListItemIcon>
-            <ContentCopyIcon sx={{ color: "#a3a3a3" }} fontSize="small" />
-          </ListItemIcon>
-          <Typography variant="body2">คัดลอกลิงก์</Typography>
-        </MenuItem>
-        <MenuItem onClick={handleShareX}>
-          <ListItemIcon>
-            <XIcon sx={{ color: "#a3a3a3" }} fontSize="small" />
-          </ListItemIcon>
-          <Typography variant="body2">แชร์ไป X</Typography>
-        </MenuItem>
-        <MenuItem onClick={handleShareFacebook}>
-          <ListItemIcon>
-            <FacebookIcon sx={{ color: "#1877f2" }} fontSize="small" />
-          </ListItemIcon>
-          <Typography variant="body2">แชร์ไป Facebook</Typography>
-        </MenuItem>
-        <MenuItem onClick={handleShareTelegram}>
-          <ListItemIcon>
-            <TelegramIcon sx={{ color: "#0088cc" }} fontSize="small" />
-          </ListItemIcon>
-          <Typography variant="body2">แชร์ไป Telegram</Typography>
-        </MenuItem>
-      </Menu>}
+        {menuOpen && (
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-labelledby={`${menuId}-trigger`}
+            className="absolute top-full right-0 z-50 mt-1.5 min-w-[180px] rounded-xl border border-white/10 bg-[#171717] py-1 text-[#fafafa] shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleCopyLink}
+              className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-3.5 text-left text-sm transition hover:bg-white/[0.08] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+            >
+              <Copy aria-hidden="true" className="h-4 w-4 shrink-0 text-[#a3a3a3]" />
+              <span>คัดลอกลิงก์</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleShareX}
+              className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-3.5 text-left text-sm transition hover:bg-white/[0.08] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+            >
+              <XBrandIcon className="h-4 w-4 shrink-0 text-[#a3a3a3]" />
+              <span>แชร์ไป X</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleShareFacebook}
+              className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-3.5 text-left text-sm transition hover:bg-white/[0.08] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+            >
+              <FacebookBrandIcon className="h-4 w-4 shrink-0 text-[#1877f2]" />
+              <span>แชร์ไป Facebook</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleShareTelegram}
+              className="flex min-h-[44px] w-full cursor-pointer items-center gap-3 px-3.5 text-left text-sm transition hover:bg-white/[0.08] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+            >
+              <TelegramBrandIcon className="h-4 w-4 shrink-0 text-[#0088cc]" />
+              <span>แชร์ไป Telegram</span>
+            </button>
+          </div>
+        )}
+      </div>
 
-      <Snackbar
-        open={showCopied}
-        autoHideDuration={2000}
-        onClose={() => setShowCopied(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          sx={{
-            bgcolor: "#fbbf24",
-            color: "#000",
-            fontWeight: 600,
-            "& .MuiAlert-icon": { color: "#000" },
-          }}
-        >
-          คัดลอกลิงก์แล้ว!
-        </Alert>
-      </Snackbar>
+      {showCopied && (
+        <Portal>
+          <div className="fixed bottom-6 left-1/2 z-[1400] -translate-x-1/2">
+            <Alert
+              severity="warning"
+              variant="filled"
+              className="border-[#fbbf24] bg-[#fbbf24] font-semibold text-black shadow-lg"
+            >
+              คัดลอกลิงก์แล้ว!
+            </Alert>
+          </div>
+        </Portal>
+      )}
     </>
   );
 }

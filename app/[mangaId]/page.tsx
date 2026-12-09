@@ -15,11 +15,9 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getSessionRole } from "@/lib/auth-helpers";
 import LinkChip from "@/app/components/ui/LinkChip";
-import { Box, Typography, Chip, Container } from "@mui/material";
 import Image from "next/image";
 import Link from "next/link";
 import MangaViewRating from "@/app/components/features/manga/MangaViewRating";
-import { maggaColors, maggaRadii, maggaLayout } from "@/lib/design-tokens";
 import { SuspendedMangaReader } from "./manga-content";
 import { CommentSectionSkeleton } from "./loading-skeletons";
 import CommentSection from "@/app/components/features/comments/LazyCommentSection";
@@ -333,7 +331,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: maggaColors.background, pb: 8 }}>
+    <div className="min-h-screen bg-magga-bg pb-16">
       {!manga.isHidden && (
         <script
           type="application/ld+json"
@@ -342,20 +340,8 @@ export default async function MangaPage({ params }: MangaPageProps) {
           }}
         />
       )}
-      <Box
-        component="section"
-        sx={{ position: "relative", overflow: "hidden" }}
-      >
-        <Box
-          sx={{
-            display: { xs: "none", md: "block" },
-            position: "absolute",
-            inset: 0,
-            opacity: 0.12,
-            filter: "blur(24px)",
-            pointerEvents: "none",
-          }}
-        >
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 hidden opacity-[0.12] blur-[24px] md:block">
           <Image
             src={manga.coverImage}
             alt=""
@@ -364,32 +350,16 @@ export default async function MangaPage({ params }: MangaPageProps) {
             loading="lazy"
             style={{ objectFit: "cover" }}
           />
-        </Box>
-        <Container
-          maxWidth="lg"
-          sx={{ position: "relative", py: { xs: 2, md: 4 } }}
-        >
+        </div>
+        <div className="relative mx-auto max-w-[1200px] px-4 py-4 sm:px-6 md:py-8">
           {manga.isHidden && (
-            <Typography
-              role="status"
-              sx={{ color: maggaColors.archiveGoldHover, mb: 2 }}
-            >
+            <p role="status" className="mb-4 text-magga-gold-hover">
               ตัวอย่างเรื่องที่ยังไม่เผยแพร่
-            </Typography>
+            </p>
           )}
-          <Box sx={{ display: "grid", gridTemplateColumns: maggaLayout.readerHero.columns, gridTemplateRows: maggaLayout.readerHero.rows, columnGap: maggaLayout.readerHero.columnGap, rowGap: maggaLayout.readerHero.rowGap, alignItems: "start" }}>
-            <Box sx={{ gridRow: { md: "1 / span 2" } }}>
-              <Box
-                sx={{
-                  position: "relative",
-                  width: "100%",
-                  maxWidth: 256,
-                  aspectRatio: "3 / 4",
-                  borderRadius: maggaRadii.card + "px",
-                  overflow: "hidden",
-                  bgcolor: maggaColors.surface,
-                }}
-              >
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-4 gap-y-4 md:grid-cols-[256px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3">
+            <div className="md:row-span-2">
+              <div className="relative aspect-[3/4] w-full max-w-[256px] overflow-hidden rounded-[10px] bg-[#1e1e22]">
                 <Image
                   src={manga.coverImage}
                   alt={"Cover of " + manga.title}
@@ -398,44 +368,30 @@ export default async function MangaPage({ params }: MangaPageProps) {
                   style={{ objectFit: "cover" }}
                   preload
                 />
-              </Box>
-            </Box>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography
-                variant="h2"
-                component="h1"
-                sx={{
-                  fontWeight: 700,
-                  fontSize: { xs: "1.35rem", sm: "1.8rem", md: "2.8rem" },
-                  lineHeight: 1.75,
-                  overflowWrap: "anywhere",
-                  mb: 1,
-                }}
-              >
+              </div>
+            </div>
+            <div className="min-w-0">
+              <h1 className="mb-2 text-[1.35rem] font-bold leading-[1.75] text-magga-text [overflow-wrap:anywhere] sm:text-[1.8rem] md:text-[2.8rem]">
                 {manga.title}
-              </Typography>
+              </h1>
               {authorCredits.map((person) => (
-                <Typography
+                <p
                   key={person.id}
-                  variant="body2"
-                  sx={{ mb: 0.5, color: maggaColors.textSecondary, overflowWrap: "anywhere" }}
+                  className="mb-1 text-sm text-magga-text-secondary [overflow-wrap:anywhere]"
                 >
                   {person.role}:{" "}
                   <Link
                     href={"/?author=" + encodeURIComponent(person.name)}
                     prefetch={false}
-                    style={{
-                      color: maggaColors.archiveGoldHover,
-                      textDecoration: "none",
-                    }}
+                    className="text-magga-gold-hover no-underline hover:underline"
                   >
                     {person.name}
                   </Link>
-                </Typography>
+                </p>
               ))}
-              <Typography variant="caption" color="text.secondary">
+              <p className="text-xs text-magga-text-secondary">
                 {Number(manga.viewCount).toLocaleString()} ครั้งที่อ่าน
-              </Typography>
+              </p>
               <MangaViewRating
                 key={manga.id + ":header"}
                 mangaId={manga.id}
@@ -445,35 +401,24 @@ export default async function MangaPage({ params }: MangaPageProps) {
                 hideInteractive
                 trackViewOnMount={!manga.isHidden}
               />
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                  flexWrap: "wrap",
-                }}
-              >
+              <div className="flex flex-wrap items-center gap-2">
                 <ReaderStartButton
                   mangaId={manga.id}
                   totalPages={pages.length}
                 />
                 <ShareButton title={manga.title} slug={manga.slug} />
-              </Box>
-            </Box>
-            <Box component="section" aria-label="ข้อมูลเรื่องและเครดิต" sx={{ gridColumn: { xs: "1 / -1", md: "2" }, minWidth: 0, color: maggaColors.textSecondary }}>
+              </div>
+            </div>
+            <section
+              aria-label="ข้อมูลเรื่องและเครดิต"
+              className="col-span-full min-w-0 text-magga-text-secondary md:col-start-2"
+            >
               {manga.description && (
-                <Typography
-                  sx={{
-                    mb: 1.25,
-                    lineHeight: 1.75,
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
-                  }}
-                >
+                <p className="mb-2.5 whitespace-pre-wrap leading-[1.75] [overflow-wrap:anywhere]">
                   {manga.description}
-                </Typography>
+                </p>
               )}
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.25 }}>
+              <div className="mb-2.5 flex flex-wrap gap-2">
                 {manga.category && (
                   <LinkChip
                     label={manga.category.name}
@@ -487,39 +432,36 @@ export default async function MangaPage({ params }: MangaPageProps) {
                     href={"/tag/" + encodeURIComponent(tag.name)}
                   />
                 ))}
-              </Box>
+              </div>
               {authorCredits.map((person) => (
-                <Box key={person.id} sx={{ mb: 1.25, overflowWrap: "anywhere" }}>
-                  <Typography variant="body2">
+                <div key={person.id} className="mb-2.5 [overflow-wrap:anywhere]">
+                  <p className="text-sm">
                     {person.role}: {person.name}
-                  </Typography>
-                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1 }}>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
                     {parseSocialLinks(person.socialLinks).map((link) => (
-                      <Chip
+                      <a
                         key={link.url}
-                        icon={<SocialLinkIcon url={link.url} />}
-                        label={link.label || person.name}
-                        component="a"
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        clickable
-                        variant="outlined"
-                        sx={{ minHeight: 44 }}
-                      />
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 text-sm font-medium text-magga-text no-underline transition hover:border-magga-gold/50 hover:bg-magga-gold/10 hover:text-magga-gold-hover"
+                      >
+                        <SocialLinkIcon url={link.url} />
+                        <span>{link.label || person.name}</span>
+                      </a>
                     ))}
-                  </Box>
-                </Box>
+                  </div>
+                </div>
               ))}
-            </Box>
-          </Box>
-        </Container>
-      </Box>
+            </section>
+          </div>
+        </div>
+      </section>
 
-      <Container
+      <div
         id="reader-start"
-        maxWidth="lg"
-        sx={{ mt: 2, px: { xs: 0, lg: 3 }, scrollMarginTop: "72px" }}
+        className="mx-auto mt-4 max-w-[1200px] scroll-mt-[72px] px-0 lg:px-6"
       >
         <SuspendedMangaReader
           mangaId={manga.id}
@@ -528,22 +470,15 @@ export default async function MangaPage({ params }: MangaPageProps) {
           remember={!manga.isHidden}
           pages={pages}
         />
-      </Container>
-      <Container maxWidth="lg" sx={{ px: { xs: 0, lg: 3 } }}>
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            mt: 4,
-          }}
-        >
-          <Box sx={{ width: "100%", maxWidth: maggaLayout.reader.maxWidth, px: { xs: 2, sm: 3, lg: 0 } }}>
+      </div>
+      <div className="mx-auto max-w-[1200px] px-0 lg:px-6">
+        <div className="mt-8 flex flex-col items-center">
+          <div className="w-full max-w-none px-4 sm:px-6 lg:max-w-[1000px] lg:px-0">
             <AdContainer placement="manga-end" />
-          </Box>
-        </Box>
+          </div>
+        </div>
         {!manga.isHidden && (
-          <Box sx={{ mt: 3, maxWidth: "800px", mx: "auto", px: { xs: 2, sm: 3, lg: 0 } }}>
+          <div className="mx-auto mt-6 max-w-[800px] px-4 sm:px-6 lg:px-0">
             <MangaViewRating
               key={manga.id + ":rating"}
               mangaId={manga.id}
@@ -551,23 +486,23 @@ export default async function MangaPage({ params }: MangaPageProps) {
               initialAverageRating={manga.averageRating}
               initialRatingCount={Number(manga.ratingCount)}
             />
-          </Box>
+          </div>
         )}
         {!manga.isHidden && (
-          <Box sx={{ width: "100%", maxWidth: maggaLayout.reader.maxWidth, mx: "auto", px: { xs: 2, sm: 3, lg: 0 } }}>
+          <div className="mx-auto w-full max-w-none px-4 sm:px-6 lg:max-w-[1000px] lg:px-0">
             <RelatedManga mangaId={manga.id} />
-          </Box>
+          </div>
         )}
         {!manga.isHidden && (
-          <Box sx={{ mt: 4, maxWidth: "800px", mx: "auto", px: { xs: 2, sm: 3, lg: 0 } }}>
+          <div className="mx-auto mt-8 max-w-[800px] px-4 sm:px-6 lg:px-0">
             <Suspense fallback={<CommentSectionSkeleton />}>
               <CommentSection mangaId={manga.id} />
             </Suspense>
-          </Box>
+          </div>
         )}
-      </Container>
+      </div>
 
       <ScrollToTop />
-    </Box>
+    </div>
   );
 }

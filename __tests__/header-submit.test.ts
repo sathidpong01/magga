@@ -24,38 +24,41 @@ const { default: Header } = await import("@/app/components/layout/Header");
 function renderSubmit(pathname: string, session: SessionLike = null, pending = false) {
   Object.assign(state, { pathname: new URL(pathname, "https://magga.test").pathname, session, pending });
   const root = parse(renderToStaticMarkup(createElement(Header)));
-  const button = root.querySelectorAll("a").find(link => link.getAttribute("href")?.includes("submit"))!;
-  const className = button.classNames.split(" ").find(name => name.startsWith("css-"))!;
-  const css = root.querySelectorAll("style").map(style => style.textContent).join("");
-  const compactRule = css.match(new RegExp(`@media \\(min-width:0px\\)\\{\\.${className}\\{([^}]+)`))![1];
-  const desktopRule = css.match(new RegExp(`@media \\(min-width:1200px\\)\\{\\.${className}\\{([^}]+)`))![1];
-  return { button, css, compactRule, desktopRule };
+  const button = root.querySelectorAll("a").find((link) => link.getAttribute("href")?.includes("submit"))!;
+  const classes = button.classNames.split(/\s+/).filter(Boolean);
+  return { button, classes };
 }
 
 describe("header submission navigation", () => {
   it.each(["/", "/?author=Beep", "/?category=MM", "/?tags=Furry", "/tag/Furry", "/tag/Group", "/category/MM"])(
     "shows a direct submit action for guests and members on %s at mobile and tablet widths",
-    pathname => {
+    (pathname) => {
       for (const session of [null, { user: { id: "reader", role: "user", name: "Reader" } }]) {
-        const { button, compactRule } = renderSubmit(pathname, session);
-        expect(compactRule).toContain("display:inline-flex");
-        expect(button.parentNode?.classNames).toContain("MuiToolbar-root");
-        expect(button.getAttribute("href")).toBe(session ? "/dashboard/submit" : "/auth/signin?callbackUrl=%2Fdashboard%2Fsubmit");
+        const { button, classes } = renderSubmit(pathname, session);
+        expect(classes).toContain("inline-flex");
+        expect(classes).not.toContain("hidden");
+        expect(button.parentNode?.getAttribute("data-header-toolbar")).toBe("true");
+        expect(button.getAttribute("href")).toBe(
+          session ? "/dashboard/submit" : "/auth/signin?callbackUrl=%2Fdashboard%2Fsubmit"
+        );
       }
-    },
+    }
   );
 
   it.each(["/passing-love-1", "/profile/reader", "/settings", "/changelog", "/dashboard/submit"])(
     "hides the compact action outside catalog pages: %s",
-    pathname => {
-      const { compactRule, desktopRule } = renderSubmit(pathname, { user: { id: "reader", role: "user" } });
-      expect(compactRule).toContain("display:none");
-      expect(desktopRule).toContain("display:inline-flex");
-    },
+    (pathname) => {
+      const { classes } = renderSubmit(pathname, { user: { id: "reader", role: "user" } });
+      expect(classes).toContain("hidden");
+      expect(classes).toContain("lg:inline-flex");
+    }
   );
 
   it("reserves the catalog action during session loading and preserves the admin exclusion", () => {
-    expect(renderSubmit("/", null, true).compactRule).toContain("display:inline-flex");
-    expect(renderSubmit("/", { user: { id: "admin", role: "admin" } }).css).toContain("visibility:hidden");
+    const loadingClasses = renderSubmit("/", null, true).classes;
+    expect(loadingClasses).toContain("inline-flex");
+    expect(loadingClasses).not.toContain("hidden");
+    const adminClasses = renderSubmit("/", { user: { id: "admin", role: "admin" } }).classes;
+    expect(adminClasses).toContain("invisible");
   });
 });

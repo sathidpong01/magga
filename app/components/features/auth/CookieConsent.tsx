@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
-import { Alert, Box, Typography, Button, IconButton, Paper, Portal, Link } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import { maggaColors, maggaRadii, maggaShadows } from "@/lib/design-tokens";
+import { X } from "lucide-react";
+import { Alert, Portal } from "@/app/components/ui/primitives";
 import { CONSENT_CHANGED, OPEN_PRIVACY_SETTINGS, consentFromCookies, consumePrivacySettingsRequest } from "@/lib/privacy-consent";
 
 export default function CookieConsent() {
@@ -38,7 +37,8 @@ export default function CookieConsent() {
     try {
       const wasAccepted = consentFromCookies(document.cookie) === true;
       const response = await fetch("/api/privacy/consent", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ statistics }),
       });
       if (!response.ok) throw new Error("Consent request failed");
@@ -49,11 +49,12 @@ export default function CookieConsent() {
       try {
         localStorage.removeItem("cookieConsent");
         localStorage.setItem("magga-consent-updated", String(Date.now()));
-      } catch { /* The server cookie is the source of truth. */ }
+      } catch {
+        /* The server cookie is the source of truth. */
+      }
       window.dispatchEvent(new Event(CONSENT_CHANGED));
       setVisible(false);
       opener.current?.focus();
-      // Remove previously loaded analytics scripts and listeners after withdrawal.
       if (wasAccepted && !statistics) window.location.reload();
     } catch {
       setError("บันทึกตัวเลือกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
@@ -66,32 +67,68 @@ export default function CookieConsent() {
   if (!visible) return null;
   return (
     <Portal>
-      <Paper role="region" aria-labelledby="privacy-choice-title" aria-describedby="privacy-choice-description" aria-busy={saving}
-        sx={{ position: "fixed", bottom: { xs: 12, md: 20 }, left: { xs: 12, md: 20 },
-          width: "calc(100% - 24px)", maxWidth: 420, maxHeight: "calc(100dvh - 24px)", overflowY: "auto",
-          boxSizing: "border-box", p: 2, borderRadius: `${maggaRadii.card}px`, bgcolor: maggaColors.surface,
-          color: maggaColors.textPrimary, border: `1px solid ${maggaColors.border}`, zIndex: 1300, boxShadow: maggaShadows.authPanelDepth }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 44, gap: 1 }}>
-          <Typography id="privacy-choice-title" component="h2" variant="subtitle1" sx={{ fontWeight: 700 }}>ความเป็นส่วนตัวของคุณ</Typography>
-          <IconButton aria-label="ปิดการตั้งค่าความเป็นส่วนตัว" disabled={saving} onClick={() => {
-            setVisible(false);
-            setError("");
-            opener.current?.focus();
-          }} sx={{ width: 44, height: 44, color: maggaColors.textSecondary }}>
-            <CloseIcon />
-          </IconButton>
-        </Box>
-        <Typography id="privacy-choice-description" variant="body2" sx={{ mt: 1, color: maggaColors.textSecondary, lineHeight: 1.75 }}>
+      <section
+        role="region"
+        aria-labelledby="privacy-choice-title"
+        aria-describedby="privacy-choice-description"
+        aria-busy={saving}
+        className="fixed bottom-3 left-3 z-[1300] box-border max-h-[calc(100dvh-24px)] w-[calc(100%-24px)] max-w-[420px] overflow-y-auto rounded-[10px] border border-white/[0.08] bg-[#1e1e22] p-4 text-[#f4f4f5] shadow-[0_25px_60px_rgba(0,0,0,0.5)] md:bottom-5 md:left-5"
+      >
+        <div className="flex min-h-[44px] items-center justify-between gap-2">
+          <h2 id="privacy-choice-title" className="text-base font-bold">
+            ความเป็นส่วนตัวของคุณ
+          </h2>
+          <button
+            type="button"
+            aria-label="ปิดการตั้งค่าความเป็นส่วนตัว"
+            disabled={saving}
+            onClick={() => {
+              setVisible(false);
+              setError("");
+              opener.current?.focus();
+            }}
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.08] hover:text-[#f4f4f5] disabled:opacity-40"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <p id="privacy-choice-description" className="mt-2 text-sm leading-[1.75] text-[#a1a1aa]">
           เว็บไซต์ใช้คุกกี้จำเป็นสำหรับเข้าสู่ระบบและคอมเมนต์ ยอดอ่านพื้นฐานนับได้โดยไม่ใช้คุกกี้ระบุตัวผู้อ่าน ส่วนการวิเคราะห์การใช้งานและสถิติโฆษณาเพิ่มเติมจะทำงานเมื่อคุณอนุญาตเท่านั้น
-        </Typography>
-        <Link component={NextLink} href="/privacy" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: maggaColors.archiveGoldHover }}>อ่านนโยบายความเป็นส่วนตัว</Link>
-        <Typography variant="caption" component="p" sx={{ color: maggaColors.textSecondary, mb: 1.5 }}>เปลี่ยนการตั้งค่าได้ที่ “ตั้งค่าความเป็นส่วนตัว” ท้ายเว็บ (บันทึกไว้ 180 วัน)</Typography>
-        {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, "& button": { minHeight: 44, flex: "1 1 160px", borderRadius: `${maggaRadii.md}px`, color: maggaColors.textPrimary, borderColor: maggaColors.borderStrong } }}>
-          <Button ref={firstButton} variant="outlined" disabled={saving} onClick={() => void save(false)}>ใช้เฉพาะที่จำเป็น</Button>
-          <Button variant="outlined" disabled={saving} onClick={() => void save(true)}>อนุญาตคุกกี้วัดผล</Button>
-        </Box>
-      </Paper>
+        </p>
+        <NextLink
+          href="/privacy"
+          className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#f59e0b] underline-offset-4 hover:underline"
+        >
+          อ่านนโยบายความเป็นส่วนตัว
+        </NextLink>
+        <p className="mb-3 text-xs text-[#a1a1aa]">
+          เปลี่ยนการตั้งค่าได้ที่ “ตั้งค่าความเป็นส่วนตัว” ท้ายเว็บ (บันทึกไว้ 180 วัน)
+        </p>
+        {error && (
+          <Alert severity="error" className="mb-3">
+            {error}
+          </Alert>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button
+            ref={firstButton}
+            type="button"
+            disabled={saving}
+            onClick={() => void save(false)}
+            className="min-h-[44px] flex-[1_1_160px] cursor-pointer rounded-lg border border-white/[0.14] bg-white/[0.03] px-3 py-2 text-sm font-semibold text-[#f4f4f5] transition hover:border-[#d97706]/50 hover:text-[#f59e0b] disabled:opacity-45"
+          >
+            ใช้เฉพาะที่จำเป็น
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void save(true)}
+            className="min-h-[44px] flex-[1_1_160px] cursor-pointer rounded-lg border border-white/[0.14] bg-white/[0.03] px-3 py-2 text-sm font-semibold text-[#f4f4f5] transition hover:border-[#d97706]/50 hover:text-[#f59e0b] disabled:opacity-45"
+          >
+            อนุญาตคุกกี้วัดผล
+          </button>
+        </div>
+      </section>
     </Portal>
   );
 }

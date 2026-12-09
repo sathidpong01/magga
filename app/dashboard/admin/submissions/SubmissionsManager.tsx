@@ -1,39 +1,66 @@
 "use client";
 
-import { useState,useEffect,useCallback,useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
-import { Box,Typography,Paper,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Chip,IconButton,Button,TextField,InputAdornment,Tabs,Tab,Pagination,CircularProgress,Tooltip,Alert } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import Link from "next/link";
-import { authFetch } from "@/lib/auth-fetch";
 import { useSearchParams } from "next/navigation";
+import { Search, Eye, RefreshCw } from "lucide-react";
+import { authFetch } from "@/lib/auth-fetch";
 import { normalizeSubmissionStatus } from "@/lib/submission-status";
-import { dashboardTokens,dashboardRadii,dashboardPrimaryButtonSx } from "@/app/components/dashboard/system";
-import { Skeleton } from "@mui/material";
-import { submissionsColumns,moderationTableSx } from "@/app/components/dashboard/moderation-list-layout";
+import { submissionsColumns } from "@/app/components/dashboard/moderation-list-layout";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { cn } from "@/lib/cn";
+import {
+  dashboardSurfaceClass,
+  dashboardTableContainerClass,
+  dashboardTableHeadCellClass,
+  dashboardTableRowClass,
+} from "@/app/components/dashboard/system";
+import {
+  Alert,
+  Chip,
+  MaggaGlassButton,
+  Pagination,
+  Skeleton,
+  Tooltip,
+  maggaInputClass,
+} from "@/app/components/ui/primitives";
 
-export type AdminSubmission={
+export type AdminSubmission = {
   id: string;
   title: string;
   status: string;
   submittedAt: string;
   coverImage: string;
   user: {
-    name: string|null;
-    username: string|null;
-    email: string|null;
+    name: string | null;
+    username: string | null;
+    email: string | null;
   };
 };
+
+type SubmissionStatusTab =
+  | "ALL"
+  | "PENDING"
+  | "UNDER_REVIEW"
+  | "APPROVED"
+  | "REJECTED";
+
+const STATUS_TABS = [
+  { value: "ALL" as const, label: "ทั้งหมด" },
+  { value: "PENDING" as const, label: "รอพิจารณา" },
+  { value: "UNDER_REVIEW" as const, label: "กำลังตรวจสอบ" },
+  { value: "APPROVED" as const, label: "อนุมัติแล้ว" },
+  { value: "REJECTED" as const, label: "ปฏิเสธ" },
+];
 
 export default function SubmissionsManager({
   initialSubmissions,
   initialTotalPages,
-  initialStatus="ALL",
-  initialPage=1,
-  initialSearch="",
-  initialLoading=false,
+  initialStatus = "ALL",
+  initialPage = 1,
+  initialSearch = "",
+  initialLoading = false,
 }: {
   initialSubmissions: AdminSubmission[];
   initialTotalPages: number;
@@ -42,83 +69,85 @@ export default function SubmissionsManager({
   initialSearch?: string;
   initialLoading?: boolean;
 }) {
-  const searchParams=useSearchParams();
-  const statusFilter=normalizeSubmissionStatus(searchParams.get("status"));
-  const [submissions,setSubmissions]=
+  const searchParams = useSearchParams();
+  const statusFilter = normalizeSubmissionStatus(
+    searchParams.get("status")
+  ) as SubmissionStatusTab;
+  const [submissions, setSubmissions] =
     useState<AdminSubmission[]>(initialSubmissions);
-  const [loading,setLoading]=useState(initialLoading);
-  const [page,setPage]=useState(initialPage);
-  const [totalPages,setTotalPages]=useState(initialTotalPages);
-  const [search,setSearch]=useState(initialSearch);
-  const [debouncedSearch,setDebouncedSearch]=useState(initialSearch);
-  const hasMountedRef=useRef(false);
-  const activeRequest=useRef<AbortController|null>(null);
-  const [fetchError,setFetchError]=useState("");
+  const [loading, setLoading] = useState(initialLoading);
+  const [page, setPage] = useState(initialPage);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const hasMountedRef = useRef(false);
+  const activeRequest = useRef<AbortController | null>(null);
+  const [fetchError, setFetchError] = useState("");
 
-  const previousStatus=useRef(statusFilter);
+  const previousStatus = useRef(statusFilter);
   useEffect(() => {
-    if(previousStatus.current!==statusFilter) {
-      previousStatus.current=statusFilter;
+    if (previousStatus.current !== statusFilter) {
+      previousStatus.current = statusFilter;
       setPage(1);
     }
-  },[statusFilter]);
+  }, [statusFilter]);
 
   useEffect(() => {
-    if(search===debouncedSearch) return;
-    const timer=setTimeout(() => {
+    if (search === debouncedSearch) return;
+    const timer = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1);
-    },500);
+    }, 500);
     return () => clearTimeout(timer);
-  },[search,debouncedSearch]);
+  }, [search, debouncedSearch]);
 
-  const fetchSubmissions=useCallback(async () => {
+  const fetchSubmissions = useCallback(async () => {
     activeRequest.current?.abort();
-    const controller=new AbortController();
-    activeRequest.current=controller;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setLoading(true);
     setFetchError("");
     try {
-      const params=new URLSearchParams({
+      const params = new URLSearchParams({
         page: page.toString(),
         limit: "10",
         status: statusFilter,
       });
-      if(debouncedSearch) params.append("search",debouncedSearch);
+      if (debouncedSearch) params.append("search", debouncedSearch);
 
-      const res=await authFetch(`/api/admin/submissions?${params}`,{
+      const res = await authFetch(`/api/admin/submissions?${params}`, {
         signal: controller.signal,
       });
-      if(!res.ok) throw new Error("Failed to fetch");
-      const data=await res.json();
-      if(controller.signal.aborted||activeRequest.current!==controller)
+      if (!res.ok) throw new Error("Failed to fetch");
+      const data = await res.json();
+      if (controller.signal.aborted || activeRequest.current !== controller)
         return;
       setSubmissions(data.submissions);
       setTotalPages(data.pagination.pages);
-    } catch(error) {
-      if(!controller.signal.aborted&&activeRequest.current===controller)
+    } catch {
+      if (!controller.signal.aborted && activeRequest.current === controller)
         setFetchError("ไม่สามารถโหลดรายการได้ กรุณาลองรีเฟรชอีกครั้ง");
     } finally {
-      if(!controller.signal.aborted&&activeRequest.current===controller)
+      if (!controller.signal.aborted && activeRequest.current === controller)
         setLoading(false);
     }
-  },[page,statusFilter,debouncedSearch]);
+  }, [page, statusFilter, debouncedSearch]);
 
   useEffect(() => {
-    if(initialLoading) return;
-    if(!hasMountedRef.current) {
-      hasMountedRef.current=true;
-      if(
-        statusFilter===initialStatus&&
-        page===initialPage&&
-        debouncedSearch===initialSearch
+    if (initialLoading) return;
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      if (
+        statusFilter === initialStatus &&
+        page === initialPage &&
+        debouncedSearch === initialSearch
       )
         return;
     }
 
     void fetchSubmissions();
     return () => activeRequest.current?.abort();
-  },[
+  }, [
     fetchSubmissions,
     initialStatus,
     initialLoading,
@@ -129,31 +158,32 @@ export default function SubmissionsManager({
     debouncedSearch,
   ]);
 
-  useEffect(() => () => activeRequest.current?.abort(),[]);
+  useEffect(() => () => activeRequest.current?.abort(), []);
 
-  const handleStatusChange=(_: React.SyntheticEvent,newValue: string) => {
-    const params=new URLSearchParams(searchParams.toString());
-    const status=normalizeSubmissionStatus(newValue);
-    if(status==="ALL") params.delete("status");
-    else params.set("status",status);
+  const handleStatusChange = (newValue: SubmissionStatusTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const status = normalizeSubmissionStatus(newValue);
+    if (status === "ALL") params.delete("status");
+    else params.set("status", status);
     window.history.pushState(
       null,
       "",
-      `${window.location.pathname}${params.size? `?${params}`:""}`,
+      `${window.location.pathname}${params.size ? `?${params}` : ""}`
     );
     setPage(1);
   };
 
   useEffect(() => {
-    if(initialLoading) return;
-    const params=new URLSearchParams(location.search);
-    params.set("page",String(page));
-    if(debouncedSearch) params.set("search",debouncedSearch);
+    if (initialLoading) return;
+    const params = new URLSearchParams(location.search);
+    params.set("page", String(page));
+    if (debouncedSearch) params.set("search", debouncedSearch);
     else params.delete("search");
-    history.replaceState(history.state,"",location.pathname+"?"+params);
-  },[initialLoading,page,debouncedSearch]);
-  const getStatusLabel=(status: string) => {
-    switch(status) {
+    history.replaceState(history.state, "", location.pathname + "?" + params);
+  }, [initialLoading, page, debouncedSearch]);
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
       case "APPROVED":
         return "อนุมัติแล้ว";
       case "REJECTED":
@@ -167,281 +197,162 @@ export default function SubmissionsManager({
     }
   };
 
+  const getStatusTone = (status: string) => {
+    switch (status) {
+      case "APPROVED":
+        return "emerald" as const;
+      case "REJECTED":
+        return "danger" as const;
+      case "PENDING":
+        return "gold" as const;
+      default:
+        return "default" as const;
+    }
+  };
+
   return (
-    <Box data-admin-list-ready={initialLoading? undefined:true} aria-busy={loading}>
-      <Box component="fieldset" disabled={initialLoading} sx={{ border: 0,m: 0,p: 0,minWidth: 0 }}>
-        {fetchError&&(
-          <Alert severity="error" sx={{ mb: 2 }}>
+    <div
+      data-admin-list-ready={initialLoading ? undefined : true}
+      aria-busy={loading}
+    >
+      <fieldset
+        disabled={initialLoading}
+        className="m-0 min-w-0 border-0 p-0"
+      >
+        {fetchError && (
+          <Alert severity="error" className="mb-4">
             {fetchError}
           </Alert>
         )}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            mb: 4,
-            gap: 2,
-            flexWrap: "wrap",
-          }}
-        >
-          <Box>
-            <Typography
-              variant="h4"
-              component="h1"
-              sx={{
-                fontWeight: 700,
-                letterSpacing: "normal",
-                color: "#fafafa",
-              }}
-            >
+
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-[1.75rem] leading-[1.75] font-bold text-[#f4f4f5] sm:text-[2.125rem]">
               จัดการการฝากส่ง
-            </Typography>
-            <Typography sx={{ color: "#a3a3a3",mt: 0.75 }}>
+            </h1>
+            <p className="mt-1 text-sm text-[#a1a1aa]">
               ตรวจสอบรายการฝากส่งทั้งหมดในมุมมองเดียว
-            </Typography>
-          </Box>
-          <Button
-            startIcon={<RefreshIcon />}
+            </p>
+          </div>
+          <MaggaGlassButton
+            tone="gold"
+            icon={<RefreshCw className="h-4 w-4" />}
+            iconPosition="start"
             onClick={fetchSubmissions}
-            variant="contained"
-            sx={{
-              ...dashboardPrimaryButtonSx,
-              borderRadius: dashboardRadii.button,
-              px: 3,
-            }}
+            className="rounded-[10px] px-5"
           >
             รีเฟรช
-          </Button>
-        </Box>
+          </MaggaGlassButton>
+        </div>
 
-        <Paper
-          sx={{
-            mb: 4,
-            bgcolor: dashboardTokens.surface,
-            borderRadius: dashboardRadii.surface,
-            border: `1px solid ${dashboardTokens.border}`,
-            overflow: "hidden",
-            backgroundImage: "none",
-            boxShadow: "none",
-          }}
+        <div
+          className={cn(
+            dashboardSurfaceClass,
+            "mb-8 overflow-hidden p-0 shadow-none"
+          )}
         >
-          <Tabs
-            variant="scrollable"
-            scrollButtons="auto"
-            value={statusFilter}
-            onChange={handleStatusChange}
-            textColor="inherit"
-            sx={{
-              borderBottom: 1,
-              borderColor: dashboardTokens.border,
-              minHeight: 56,
-              "& .MuiTab-root": {
-                fontWeight: 600,
-                color: dashboardTokens.textMuted,
-                fontSize: "0.85rem",
-                letterSpacing: "0",
-                textTransform: "none",
-                minHeight: 56,
-                opacity: 1,
-                "&.Mui-selected": {
-                  color: `${dashboardTokens.accentStrong} !important`,
-                  opacity: 1,
-                },
-              },
-            }}
-            slotProps={{
-              indicator: {
-                sx: {
-                  bgcolor: dashboardTokens.accent,
-                  height: 3,
-                  borderRadius: "3px 3px 0 0",
-                },
-              },
-            }}
-          >
-            <Tab label="ทั้งหมด" value="ALL" />
-            <Tab label="รอพิจารณา" value="PENDING" />
-            <Tab label="กำลังตรวจสอบ" value="UNDER_REVIEW" />
-            <Tab label="อนุมัติแล้ว" value="APPROVED" />
-            <Tab label="ปฏิเสธ" value="REJECTED" />
-          </Tabs>
-
-          <Box sx={{ p: 2.5,bgcolor: "rgba(0,0,0,0.2)" }}>
-            <TextField
-              fullWidth
-              variant="outlined"
-              placeholder="ค้นหาตามชื่อเรื่องหรือชื่อผู้ส่ง"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  bgcolor: dashboardTokens.surfaceMuted,
-                  borderRadius: dashboardRadii.field,
-                  fontWeight: 600,
-                  fontSize: "0.9rem",
-                  "& fieldset": { borderColor: dashboardTokens.border },
-                  "&:hover fieldset": {
-                    borderColor: dashboardTokens.borderStrong,
-                  },
-                  "&.Mui-focused fieldset": {
-                    borderColor: dashboardTokens.accent,
-                  },
-                },
-              }}
-              size="medium"
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon
-                        sx={{ color: dashboardTokens.accent,fontSize: 20 }}
-                      />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+          <div className="overflow-x-auto border-b border-white/[0.08] px-4 py-3">
+            <GlassTabs<SubmissionStatusTab>
+              aria-label="กรองตามสถานะการฝากส่ง"
+              value={statusFilter}
+              onValueChange={handleStatusChange}
+              highlightClassName="bg-[#d97706]"
+              options={STATUS_TABS}
             />
-          </Box>
-        </Paper>
+          </div>
 
-        <TableContainer
-          component={Paper}
-          sx={{
-            bgcolor: dashboardTokens.surface,
-            borderRadius: 1.25,
-            border: `1px solid ${dashboardTokens.border}`,
-            boxShadow: "none",
-            backgroundImage: "none",
-            overflow: "auto",
-          }}
-        >
-          <Table className="admin-work-table" aria-label="รายการฝากลง" sx={moderationTableSx}>
-            <colgroup>{submissionsColumns.map((width,index) => <col key={index} style={{ width }} />)}</colgroup>
-            <TableHead>
-              <TableRow sx={{ bgcolor: "rgba(255,255,255,0.02)" }}>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
+          <div className="bg-black/20 p-4 sm:p-5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#d97706]" />
+              <input
+                type="text"
+                placeholder="ค้นหาตามชื่อเรื่องหรือชื่อผู้ส่ง"
+                aria-label="ค้นหาตามชื่อเรื่องหรือชื่อผู้ส่ง"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={cn(maggaInputClass, "py-3 pl-10 font-semibold")}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className={cn(dashboardTableContainerClass, "overflow-x-auto")}>
+          <table
+            className="admin-work-table min-w-0 md:min-w-[900px] [&_td]:[overflow-wrap:anywhere] [&_td:last-child]:whitespace-normal"
+            aria-label="รายการฝากลง"
+          >
+            <colgroup>
+              {submissionsColumns.map((width, index) => (
+                <col key={index} style={{ width }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr className="bg-white/[0.02]">
+                <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
                   ปก
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
+                </th>
+                <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
                   ชื่อเรื่อง
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
+                </th>
+                <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
                   ผู้ส่ง
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
+                </th>
+                <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
                   สถานะ
-                </TableCell>
-                <TableCell
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
-                >
+                </th>
+                <th className={cn(dashboardTableHeadCellClass, "px-4 py-4")}>
                   วันที่ส่ง
-                </TableCell>
-                <TableCell
-                  align="right"
-                  sx={{
-                    py: 2.5,
-                    fontWeight: 600,
-                    color: "#a3a3a3",
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.08em",
-                    textTransform: "none",
-                    borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  }}
+                </th>
+                <th
+                  className={cn(
+                    dashboardTableHeadCellClass,
+                    "px-4 py-4 text-right"
+                  )}
                 >
                   จัดการ
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {loading? (
-                Array.from({ length: 10 },(_,index) => <TableRow key={index}>{["ปก","ชื่อเรื่อง","ผู้ส่ง","สถานะ","วันที่ส่ง","จัดการ"].map((label) => <TableCell key={label} data-label={label} sx={{ py: 2,height: 100 }}><Skeleton variant="rounded" height={label==="ปก"? 68:24} width={label==="ปก"? 48:"80%"} /></TableCell>)}</TableRow>)
-              ):submissions.length===0? (
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
-                    <Typography
-                      sx={{
-                        color: "#a3a3a3",
-                        fontWeight: 700,
-                        letterSpacing: "0.03em",
-                      }}
-                    >
-                      ไม่พบรายการฝากส่ง
-                    </Typography>
-                  </TableCell>
-                </TableRow>
-              ):(
-                submissions.map((sub) => (
-                  <TableRow
-                    key={sub.id}
-                    hover
-                    sx={{
-                      "&:hover": { bgcolor: "rgba(255,255,255,0.02) !important" },
-                      "& td": {
-                        borderBottom: "1px solid rgba(255,255,255,0.04)",
-                      },
-                    }}
-                  >
-                    <TableCell data-label="ปก" sx={{ py: 2 }}>
-                      <Box
-                        sx={{
-                          width: 48,
-                          height: 68,
-                          position: "relative",
-                          borderRadius: 1,
-                          overflow: "hidden",
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-                          border: "1px solid rgba(255,255,255,0.04)",
-                        }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                Array.from({ length: 10 }, (_, index) => (
+                  <tr key={index} className={dashboardTableRowClass}>
+                    {[
+                      "ปก",
+                      "ชื่อเรื่อง",
+                      "ผู้ส่ง",
+                      "สถานะ",
+                      "วันที่ส่ง",
+                      "จัดการ",
+                    ].map((label) => (
+                      <td
+                        key={label}
+                        data-label={label}
+                        className="h-[100px] px-4 py-4"
                       >
+                        <Skeleton
+                          variant="rounded"
+                          height={label === "ปก" ? 68 : 24}
+                          width={label === "ปก" ? 48 : "80%"}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : submissions.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-16 text-center font-bold tracking-[0.03em] text-[#a1a1aa]"
+                  >
+                    ไม่พบรายการฝากส่ง
+                  </td>
+                </tr>
+              ) : (
+                submissions.map((sub) => (
+                  <tr key={sub.id} className={dashboardTableRowClass}>
+                    <td data-label="ปก" className="px-4 py-4">
+                      <div className="relative h-[68px] w-[48px] shrink-0 overflow-hidden rounded-lg border border-white/[0.04] shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
                         <Image
                           src={sub.coverImage}
                           alt={sub.title}
@@ -449,128 +360,63 @@ export default function SubmissionsManager({
                           sizes="48px"
                           style={{ objectFit: "cover" }}
                         />
-                      </Box>
-                    </TableCell>
-                    <TableCell data-label="ชื่อเรื่อง">
-                      <Typography
-                        sx={{
-                          fontWeight: 500,
-                          color: "#fff",
-                          fontSize: "0.95rem",
-                        }}
-                      >
+                      </div>
+                    </td>
+                    <td data-label="ชื่อเรื่อง" className="px-4 py-4">
+                      <span className="text-[0.95rem] font-medium text-[#f4f4f5]">
                         {sub.title}
-                      </Typography>
-                    </TableCell>
-                    <TableCell data-label="ผู้ส่ง">
-                      <Typography
-                        sx={{
-                          fontWeight: 600,
-                          color: "#a3a3a3",
-                          fontSize: "0.85rem",
-                        }}
-                      >
-                        {sub.user.username||sub.user.name||sub.user.email}
-                      </Typography>
-                    </TableCell>
-                    <TableCell data-label="สถานะ">
+                      </span>
+                    </td>
+                    <td data-label="ผู้ส่ง" className="px-4 py-4">
+                      <span className="text-[0.85rem] font-semibold text-[#a1a1aa]">
+                        {sub.user.username || sub.user.name || sub.user.email}
+                      </span>
+                    </td>
+                    <td data-label="สถานะ" className="px-4 py-4">
                       <Chip
                         label={getStatusLabel(sub.status)}
-                        size="small"
-                        sx={{
-                          fontWeight: 600,
-                          fontSize: "0.75rem",
-                          letterSpacing: "0",
-                          borderRadius: 1,
-                          bgcolor:
-                            sub.status==="APPROVED"
-                              ? "rgba(34, 197, 94, 0.15)"
-                              :sub.status==="REJECTED"
-                                ? "rgba(239, 68, 68, 0.15)"
-                                :sub.status==="PENDING"
-                                  ? "rgba(250, 191, 6, 0.15)"
-                                  :"rgba(255,255,255,0.05)",
-                          color:
-                            sub.status==="APPROVED"
-                              ? "#4ade80"
-                              :sub.status==="REJECTED"
-                                ? "#f87171"
-                                :sub.status==="PENDING"
-                                  ? dashboardTokens.accent
-                                  :dashboardTokens.textMuted,
-                          border: `1px solid ${dashboardTokens.border}`,
-                        }}
+                        tone={getStatusTone(sub.status)}
+                        size="sm"
                       />
-                    </TableCell>
-                    <TableCell data-label="ส่งเมื่อ">
-                      <Typography
-                        sx={{
-                          fontFamily: "monospace",
-                          fontSize: "0.85rem",
-                          color: dashboardTokens.textMuted,
-                          fontWeight: 600,
-                        }}
-                      >
-                        {new Date(sub.submittedAt).toLocaleDateString("th-TH",{
+                    </td>
+                    <td data-label="ส่งเมื่อ" className="px-4 py-4">
+                      <span className="font-mono text-[0.85rem] font-semibold text-[#a1a1aa]">
+                        {new Date(sub.submittedAt).toLocaleDateString("th-TH", {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
                         })}
-                      </Typography>
-                    </TableCell>
-                    <TableCell data-label="จัดการ" align="right">
+                      </span>
+                    </td>
+                    <td
+                      data-label="จัดการ"
+                      className="px-4 py-4 text-right"
+                    >
                       <Tooltip title="ดูรายการ">
-                        <IconButton
-                          component={Link}
+                        <Link
                           href={`/dashboard/admin/submissions/${sub.id}`}
-                          sx={{
-                            color: dashboardTokens.accent,
-                            bgcolor: dashboardTokens.accentSoft,
-                            borderRadius: dashboardRadii.compact,
-                            width: 36,
-                            height: 36,
-                            "&:hover": {
-                              bgcolor: "rgba(217, 119, 6, 0.25)",
-                              transform: "scale(1.05)",
-                            },
-                            transition: "all 0.2s",
-                          }}
                           aria-label="ดูรายละเอียด"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#d97706]/15 text-[#d97706] transition duration-200 hover:scale-105 hover:bg-[#d97706]/25"
                         >
-                          <VisibilityIcon sx={{ fontSize: 18 }} />
-                        </IconButton>
+                          <Eye className="h-[18px] w-[18px]" />
+                        </Link>
                       </Tooltip>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))
               )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+            </tbody>
+          </table>
+        </div>
 
-        <Box sx={{ display: "flex",justifyContent: "center",mt: 5 }}>
+        <div className="mt-10 flex justify-center">
           <Pagination
             count={totalPages}
             page={page}
-            onChange={(_,p) => setPage(p)}
-            sx={{
-              "& .MuiPaginationItem-root": {
-                color: dashboardTokens.textMuted,
-                fontWeight: 800,
-                fontSize: "0.75rem",
-                fontFamily: "monospace",
-                borderRadius: dashboardRadii.compact,
-                "&:hover": { bgcolor: "rgba(255,255,255,0.05)" },
-              },
-              "& .Mui-selected": {
-                bgcolor: `${dashboardTokens.accent} !important`,
-                color: "#0f0f14 !important",
-                boxShadow: "0 0 15px rgba(217, 119, 6, 0.3)",
-              },
-            }}
+            onChange={(p) => setPage(p)}
           />
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </fieldset>
+    </div>
   );
 }

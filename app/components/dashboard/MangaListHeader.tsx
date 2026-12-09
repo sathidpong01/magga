@@ -1,35 +1,20 @@
 "use client";
-import { Button, Stack, Typography } from "@mui/material";
+
 import Link from "next/link";
-import { dashboardTokens, dashboardPrimaryButtonSx } from "./system";
+import { cn } from "@/lib/cn";
+import { dashboardPrimaryButtonClass } from "./system";
+
 export default function MangaListHeader() {
   return (
-    <Stack
-      direction="row"
-      useFlexGap
-      spacing={1}
-      sx={{
-        flexWrap: "wrap",
-        justifyContent: "space-between",
-        alignItems: "center",
-        minHeight: 52,
-      }}
-    >
-      <Typography
-        component="h1"
-        variant="h5"
-        sx={{ fontWeight: 700, color: dashboardTokens.text }}
-      >
-        จัดการมังงะ
-      </Typography>
-      <Button
-        component={Link}
+    <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-2">
+      <h1 className="text-2xl font-bold text-[#f4f4f5]">จัดการมังงะ</h1>
+      <Link
         href="/dashboard/admin/manga/create"
         prefetch={false}
-        sx={{ ...dashboardPrimaryButtonSx, minHeight: 44 }}
+        className={cn(dashboardPrimaryButtonClass, "no-underline")}
       >
         + เพิ่มมังงะ
-      </Button>
-    </Stack>
+      </Link>
+    </div>
   );
 }

@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
-import {
-  Container,
-  Typography,
-  Box,
-  Paper,
-  List,
-  ListItem,
-  ListItemText,
-  Divider,
-  Chip,
-} from "@mui/material";
-import UpdateIcon from "@mui/icons-material/Update";
-import { maggaColors } from "@/lib/design-tokens";
+import { RefreshCw } from "lucide-react";
+import { Chip, Divider } from "@/app/components/ui/primitives";
 
 // Static data for changelog
 const changelogData = [
+  {
+    date: "2026-12-09",
+    version: "v3.4.0",
+    title: "ย้ายระบบ UI สู่ Tailwind CSS v4 และ Liquid Glass UI พร้อมอัปเดตความปลอดภัย",
+    changes: [
+      "ย้ายส่วนติดต่อผู้ใช้ทั้งระบบจาก Material-UI (MUI) และ Emotion สู่ Tailwind CSS v4 ร่วมกับ Liquid Glass UI และไอคอนชุดใหม่ โดยคงธีม Archive Gold และเลย์เอาต์เดิมครบถ้วน",
+      "นำปุ่มและตัวควบคุม Liquid Glass มาใช้กับปุ่มโต้ตอบหลัก แท็บ และระบบแจ้งเตือน พร้อมคงหน้าอ่านและการ์ดมังงะแบบเบาเพื่อความเร็วสูงสุด",
+      "ลบไลบรารีและไฟล์ที่ไม่ได้ใช้งานทั้งหมดออก ช่วยลดขนาดหน้าเว็บและทำให้ระบบทำงานคล่องตัวขึ้น",
+      "อัปเดตแพ็กเกจหลัก (Next.js 16.5.1, Better Auth 1.7.30, Sharp, Postgres, AWS SDK) และอุดช่องโหว่ความปลอดภัยของ dependency",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    version: "v3.3.7",
+    title: "กรองมังงะตามแท็กเร็วขึ้นและปรับความเสถียร",
+    changes: [
+      "ปรับให้ฐานข้อมูลกรองมังงะตามแท็กก่อนแบ่งหน้า และโหลดข้อมูลการ์ดพร้อมหมวดหมู่และแท็กในคิวรีเดียว",
+      "แก้กรณีชื่อแท็กยาวและรหัสแท็กที่ใช้ตัวพิมพ์ต่างกันทำให้ค่าตัวกรองซ้ำ",
+      "ลบโค้ดเก่าที่ไม่ได้ใช้งาน 23 ไฟล์ และขยายชุดทดสอบอัตโนมัติ",
+    ],
+  },
   {
     date: "2026-10-04",
     version: "v2.21.1",
@@ -266,122 +276,70 @@ const changelogData = [
 export const metadata: Metadata = {
   title: "รายการเปลี่ยนแปลง - MAGGA",
   description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
-  openGraph: { title: "รายการเปลี่ยนแปลง - MAGGA", description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA" },
-  twitter: { title: "รายการเปลี่ยนแปลง - MAGGA", description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA" },
+  openGraph: {
+    title: "รายการเปลี่ยนแปลง - MAGGA",
+    description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
+  },
+  twitter: {
+    title: "รายการเปลี่ยนแปลง - MAGGA",
+    description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
+  },
 };
 
 export default function ChangelogPage() {
   return (
-    <Container maxWidth="md" sx={{ py: 8 }}>
-      <Box sx={{ mb: 6, textAlign: "center" }}>
-        <Typography
-          component="h1" variant="h3"
-
-          gutterBottom
-          sx={{
-            fontWeight: "bold",
-            color: "#fafafa"
-          }}>
+    <div className="mx-auto w-full max-w-[900px] px-4 py-16 md:px-6">
+      <div className="mb-12 text-center">
+        <h1 className="mb-2 text-4xl font-bold text-[#fafafa] sm:text-5xl">
           บันทึกการอัพเดท
-        </Typography>
-        <Typography component="p" variant="subtitle1" sx={{ color: maggaColors.textSecondary }}>
+        </h1>
+        <p className="text-base text-magga-text-secondary">
           ประวัติการปรับปรุงและพัฒนาเว็บไซต์ล่าสุด
-        </Typography>
-      </Box>
+        </p>
+      </div>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3.5 }}>
+      <div className="flex flex-col gap-7">
         {changelogData.map((item, index) => (
-          <Paper
+          <article
             key={index}
-            sx={{
-              p: { xs: 2.5, sm: 3.5 },
-              bgcolor: maggaColors.surface,
-              border: `1px solid ${maggaColors.border}`,
-              borderRadius: "14px",
-              boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.4)",
-              transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-              "&:hover": {
-                borderColor: maggaColors.archiveGoldBorder,
-                boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
-              },
-            }}
+            className="rounded-[14px] border border-white/[0.08] bg-[#1e1e22] p-5 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.4)] transition hover:border-magga-gold/35 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] sm:p-7"
           >
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                alignItems: { xs: "flex-start", sm: "center" },
-                justifyContent: "space-between",
-                mb: 2,
-                gap: 1,
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-                <Typography
-                  component="h2" variant="h5"
-
-                  sx={{
-                    fontWeight: "bold",
-                    color: "#fafafa"
-                  }}>
+            <div className="mb-4 flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl font-bold text-[#fafafa] sm:text-2xl">
                   {item.title}
-                </Typography>
+                </h2>
                 <Chip
                   label={item.version}
-                  size="small"
-                  sx={{
-                    bgcolor: maggaColors.archiveGoldSoft,
-                    color: maggaColors.archiveGoldHover,
-                    fontWeight: 600,
-                    borderRadius: "6px",
-                  }}
+                  tone="gold"
+                  size="sm"
+                  className="min-h-[24px] rounded-[6px] border-0 px-2.5 text-xs font-semibold"
                 />
-              </Box>
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                  color: maggaColors.textSecondary,
-                }}
-              >
-                <UpdateIcon sx={{ fontSize: 18 }} />
-                <Typography variant="body2" component="span">
-                  {item.date}
-                </Typography>
-              </Box>
-            </Box>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 text-sm text-magga-text-secondary">
+                <RefreshCw className="h-[18px] w-[18px]" />
+                <span>{item.date}</span>
+              </div>
+            </div>
 
-            <Divider sx={{ my: 2, borderColor: maggaColors.border }} />
+            <Divider className="my-4" />
 
-            <List disablePadding>
+            <ul className="m-0 list-none space-y-2 p-0">
               {item.changes.map((change, i) => (
-                <ListItem
-                  key={i}
-                  disablePadding
-                  sx={{ mb: 1, alignItems: "flex-start" }}
-                >
-                  <Box
-                    component="span"
-                    sx={{ color: maggaColors.archiveGold, mr: 1.5, mt: 0.5 }}
+                <li key={i} className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-magga-gold"
                   >
                     •
-                  </Box>
-                  <ListItemText
-                    primary={change}
-                    slotProps={{
-                      primary: {
-                        variant: "body1",
-                        color: "#d4d4d4",
-                      }
-                    }}
-                  />
-                </ListItem>
+                  </span>
+                  <span className="text-base text-[#d4d4d4]">{change}</span>
+                </li>
               ))}
-            </List>
-          </Paper>
+            </ul>
+          </article>
         ))}
-      </Box>
-    </Container>
+      </div>
+    </div>
   );
 }

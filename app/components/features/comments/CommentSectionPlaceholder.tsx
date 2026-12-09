@@ -1,9 +1,10 @@
 "use client";
 
-import { Box, Skeleton } from "@mui/material";
-import { maggaColors, maggaRadii } from "@/lib/design-tokens";
+import { Skeleton } from "@/app/components/ui/primitives";
 
 // Match the initial guest form, including wrapped controls on narrow phones.
+export const commentSectionClassName = "min-h-[584px] max-[359px]:min-h-[684px]";
+
 export const commentSectionSx = {
   minHeight: 584,
   "@media (max-width:359.95px)": { minHeight: 684 },
@@ -11,17 +12,35 @@ export const commentSectionSx = {
 
 export default function CommentSectionPlaceholder() {
   return (
-    <Box aria-label="กำลังโหลดความคิดเห็น" role="status" sx={commentSectionSx}>
-      <Skeleton variant="rectangular" animation={false} width="55%" height={42} sx={{ mb: 3, bgcolor: maggaColors.surface }} />
-      <Box sx={{ display: "flex", gap: 1.5 }}>
-        <Skeleton variant="circular" animation={false} width={40} height={40} sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Skeleton variant="rectangular" animation={false} height={44} sx={{ mb: 1 }} />
-          <Skeleton variant="rectangular" animation={false} height={44} sx={{ mb: 1 }} />
-          <Skeleton variant="rectangular" animation={false} height={220} sx={{ borderRadius: `${maggaRadii.md}px`, bgcolor: maggaColors.surface }} />
-          <Skeleton variant="rectangular" animation={false} height={42} sx={{ mt: 1 }} />
-        </Box>
-      </Box>
-    </Box>
+    <div
+      aria-label="กำลังโหลดความคิดเห็น"
+      role="status"
+      className={commentSectionClassName}
+    >
+      <Skeleton
+        variant="rectangular"
+        width="55%"
+        height={42}
+        className="mb-6 animate-none bg-[#1e1e22]"
+      />
+      <div className="flex gap-3">
+        <Skeleton
+          variant="circular"
+          width={40}
+          height={40}
+          className="hidden shrink-0 animate-none sm:block"
+        />
+        <div className="min-w-0 flex-1">
+          <Skeleton variant="rectangular" height={44} className="mb-2 animate-none" />
+          <Skeleton variant="rectangular" height={44} className="mb-2 animate-none" />
+          <Skeleton
+            variant="rounded"
+            height={220}
+            className="animate-none rounded-lg bg-[#1e1e22]"
+          />
+          <Skeleton variant="rectangular" height={42} className="mt-2 animate-none" />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,16 +1,11 @@
-import React from "react";
+"use client";
+
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Typography,
   Alert,
-} from "@mui/material";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
-import { maggaColors } from "@/lib/design-tokens";
+  MaggaGlassButton,
+  Modal,
+} from "@/app/components/ui/primitives";
 
 interface NotificationModalProps {
   open: boolean;
@@ -43,96 +38,75 @@ export default function NotificationModal({
   primaryAction,
   secondaryAction,
 }: NotificationModalProps) {
-  // Support both old and new format
   const hasPrimaryAction = primaryAction || onConfirm;
   const primaryLabel = primaryAction?.label || confirmText;
   const primaryOnClick = primaryAction?.onClick || onConfirm || onClose;
 
   return (
-    <Dialog
+    <Modal
       open={open}
       onClose={onClose}
       maxWidth="sm"
-      fullWidth
-      slotProps={{
-        paper: {
-          sx: {
-            bgcolor: maggaColors.surfaceAlt,
-            color: "#fafafa",
-            border: `1px solid ${maggaColors.border}`,
-            borderRadius: 2,
-          },
-        }
-      }}
+      ariaLabel={title}
+      className="rounded-2xl border-white/[0.08] bg-[#24242a] text-[#fafafa]"
     >
-      <DialogTitle
-        sx={{ display: "flex", alignItems: "center", gap: 1.5, pb: 2 }}
-      >
-        {type === "success" ? (
-          <CheckCircleOutlineIcon color="success" sx={{ fontSize: 28 }} />
-        ) : (
-          <ErrorOutlineIcon color="error" sx={{ fontSize: 28 }} />
-        )}
-        <Typography variant="h6" component="span" sx={{ fontWeight: 600 }}>
-          {title}
-        </Typography>
-      </DialogTitle>
-      <DialogContent sx={{ pb: 1 }}>
-        {type === "error" ? (
-          <Alert
-            severity="error"
-            sx={{
-              bgcolor: "rgba(211, 47, 47, 0.1)",
-              color: "#fca5a5",
-              borderRadius: 1.5,
-            }}
-          >
-            {message}
-          </Alert>
-        ) : (
-          <Typography
-            variant="body1"
-            sx={{ color: "#d4d4d4", lineHeight: 1.75 }}
-          >
-            {message}
-          </Typography>
-        )}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, pt: 2, gap: 1 }}>
-        {secondaryAction && (
-          <Button
-            onClick={secondaryAction.onClick}
-            variant="outlined"
-            sx={{
-              color: "#a3a3a3",
-              borderColor: "rgba(255, 255, 255, 0.2)",
-              borderRadius: 1.5,
-              "&:hover": {
-                borderColor: "rgba(255, 255, 255, 0.3)",
-                bgcolor: "rgba(255, 255, 255, 0.05)",
-              },
-            }}
-          >
-            {secondaryAction.label}
-          </Button>
-        )}
-        {!hasPrimaryAction && (
-          <Button onClick={onClose} color="inherit" sx={{ borderRadius: 1.5 }}>
-            Close
-          </Button>
-        )}
-        {hasPrimaryAction && (
-          <Button
-            onClick={primaryOnClick}
-            variant="contained"
-            color={type === "success" ? "success" : "error"}
-            autoFocus
-            sx={{ borderRadius: 1.5 }}
-          >
-            {primaryLabel}
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
+      <div className="p-6">
+        <div className="mb-4 flex items-center gap-3">
+          {type === "success" ? (
+            <CheckCircle2 className="h-7 w-7 shrink-0 text-[#10b981]" />
+          ) : (
+            <AlertCircle className="h-7 w-7 shrink-0 text-[#ef4444]" />
+          )}
+          <h2 className="text-lg font-semibold text-magga-text">{title}</h2>
+        </div>
+
+        <div className="pb-2">
+          {type === "error" ? (
+            <Alert severity="error" className="rounded-xl">
+              {message}
+            </Alert>
+          ) : (
+            <p className="text-base leading-[1.75] text-[#d4d4d4]">{message}</p>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          {secondaryAction && (
+            <MaggaGlassButton
+              tone="neutral"
+              material="tinted"
+              size="md"
+              onClick={secondaryAction.onClick}
+              className="rounded-xl"
+            >
+              {secondaryAction.label}
+            </MaggaGlassButton>
+          )}
+          {!hasPrimaryAction && (
+            <MaggaGlassButton
+              tone="neutral"
+              material="tinted"
+              size="md"
+              onClick={onClose}
+              className="rounded-xl"
+            >
+              Close
+            </MaggaGlassButton>
+          )}
+          {hasPrimaryAction && (
+            <MaggaGlassButton
+              tone={type === "success" ? "emerald" : "danger"}
+              material="tinted"
+              size="md"
+              onClick={primaryOnClick}
+              autoFocus
+              className="rounded-xl"
+            >
+              {primaryLabel}
+            </MaggaGlassButton>
+          )}
+        </div>
+      </div>
+    </Modal>
   );
 }

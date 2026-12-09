@@ -1,31 +1,133 @@
 "use client";
-import { Box,Button,Chip,Paper,Skeleton,Stack,Table,TableBody,TableCell,TableContainer,TableHead,TableRow,Typography } from "@mui/material";
+
 import { useSearchParams } from "next/navigation";
+import { Chip, Skeleton } from "@/app/components/ui/primitives";
 import { adminPageQuery } from "@/lib/admin-pagination";
+import { cn } from "@/lib/cn";
 import DirectoryListHeader from "./DirectoryListHeader";
 import DirectoryTableHeader from "./DirectoryTableHeader";
 import AdminListControls from "./AdminListControls";
-import { directoryColumns,directoryLabels,directoryTableSx,userSorts,userStatuses,type DirectoryKind } from "./directory-list-layout";
-import { maggaColors } from "@/lib/design-tokens";
-import { dashboardPrimaryButtonSx } from "./system";
-export default function DirectoryListLoading({ kind }: { kind: DirectoryKind }) {
-  const query=adminPageQuery(Object.fromEntries(useSearchParams().entries()));
-  return <Box sx={kind==="users"? { display: "flex",flexDirection: "column",gap: 2.5 }:undefined} aria-busy="true" aria-label="กำลังโหลดรายการ">
-    <DirectoryListHeader kind={kind} />
-    <AdminListControls query={query} hasMore={false} count={0} loading compactSpacing={kind==="users"} sorts={kind==="users"? userSorts:[]} statuses={kind==="users"? userStatuses:[]} />
-    <Paper sx={{ bgcolor: kind==="users"? maggaColors.surfaceMuted:maggaColors.surface,border: `1px solid ${maggaColors.border}`,borderRadius: kind==="users"? "10px":1.25,overflow: "hidden" }}>
-      <DirectoryTableHeader kind={kind}>
-        {kind==="authors"? <Button disabled sx={dashboardPrimaryButtonSx}>เพิ่มผู้แต่ง</Button>:<Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap",width: { xs: "100%",md: "auto" },alignItems: "center" }}><Typography variant="caption">เฉพาะหน้านี้</Typography>{["แอดมิน","ระงับ","คอมเมนต์","การฝากลง"].map(label => <Chip key={label} label={`${label} …`} sx={{ minWidth: 84 }} />)}</Stack>}
-      </DirectoryTableHeader>
-      <TableContainer sx={{ overflowX: "auto" }}>
-        <Table className="admin-work-table" sx={kind==="users"? { ...directoryTableSx,"@media(min-width:900px)": { ...directoryTableSx["@media(min-width:900px)"],minWidth: 1040 } }:directoryTableSx} aria-label="กำลังโหลดข้อมูล">
-          <colgroup>{directoryColumns[kind].map((width,index) => <col key={index} style={{ width }} />)}</colgroup>
-          <TableHead><TableRow sx={{ bgcolor: "rgba(0,0,0,0.2)","& th": { color: maggaColors.textSecondary,fontSize: "0.75rem",fontWeight: 600 } }}>{directoryLabels[kind].map((label,index) => <TableCell key={label} align={index===directoryLabels[kind].length-1? "right":"left"}>{label}</TableCell>)}</TableRow></TableHead>
-          <TableBody>{Array.from({ length: query.limit },(_,row) => <TableRow key={row}>{directoryLabels[kind].map((label,column) => <TableCell key={label} data-label={label}>
-            {column===directoryLabels[kind].length-1? <Box sx={{ display: "flex",justifyContent: "flex-end",gap: 0.5 }}>{[0,1].map(item => <Skeleton key={item} variant="rounded" width={44} height={44} />)}</Box>:<Skeleton variant="rounded" height={column===0? 36:28} width={column===0? "80%":"90%"} />}
-          </TableCell>)}</TableRow>)}</TableBody>
-        </Table>
-      </TableContainer>
-    </Paper>
-  </Box>;
+import {
+  directoryColumns,
+  directoryLabels,
+  userSorts,
+  userStatuses,
+  type DirectoryKind,
+} from "./directory-list-layout";
+import { dashboardPrimaryButtonClass } from "./system";
+
+export default function DirectoryListLoading({
+  kind,
+}: {
+  kind: DirectoryKind;
+}) {
+  const query = adminPageQuery(Object.fromEntries(useSearchParams().entries()));
+  const labels = directoryLabels[kind];
+
+  return (
+    <div
+      className={cn(kind === "users" && "flex flex-col gap-5")}
+      aria-busy="true"
+      aria-label="กำลังโหลดรายการ"
+    >
+      <DirectoryListHeader kind={kind} />
+      <AdminListControls
+        query={query}
+        hasMore={false}
+        count={0}
+        loading
+        compactSpacing={kind === "users"}
+        sorts={kind === "users" ? userSorts : []}
+        statuses={kind === "users" ? userStatuses : []}
+      />
+      <div
+        className={cn(
+          "overflow-hidden rounded-[10px] border border-white/[0.08]",
+          kind === "users" ? "bg-[#141416]" : "bg-[#1e1e22]"
+        )}
+      >
+        <DirectoryTableHeader kind={kind}>
+          {kind === "authors" ? (
+            <button
+              type="button"
+              disabled
+              className={dashboardPrimaryButtonClass}
+            >
+              เพิ่มผู้แต่ง
+            </button>
+          ) : (
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+              <span className="text-xs text-[#a1a1aa]">เฉพาะหน้านี้</span>
+              {["แอดมิน", "ระงับ", "คอมเมนต์", "การฝากลง"].map((label) => (
+                <Chip
+                  key={label}
+                  label={`${label} …`}
+                  className="min-w-[84px] justify-center"
+                />
+              ))}
+            </div>
+          )}
+        </DirectoryTableHeader>
+        <div className="overflow-x-auto">
+          <table
+            className={cn(
+              "admin-work-table md:[&_tbody_tr]:h-[72px] md:[&_td]:px-3 md:[&_th]:px-3",
+              kind === "users" && "md:min-w-[1040px]"
+            )}
+            aria-label="กำลังโหลดข้อมูล"
+          >
+            <colgroup>
+              {directoryColumns[kind].map((width, index) => (
+                <col key={index} style={{ width }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr className="border-b border-white/[0.08] bg-black/20">
+                {labels.map((label, index) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className={cn(
+                      "py-3 text-xs font-semibold text-[#a1a1aa]",
+                      index === labels.length - 1 ? "text-right" : "text-left"
+                    )}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: query.limit }, (_, row) => (
+                <tr key={row} className="border-b border-white/[0.05]">
+                  {labels.map((label, column) => (
+                    <td key={label} data-label={label}>
+                      {column === labels.length - 1 ? (
+                        <div className="flex justify-end gap-1">
+                          {[0, 1].map((item) => (
+                            <Skeleton
+                              key={item}
+                              variant="rounded"
+                              width={44}
+                              height={44}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <Skeleton
+                          variant="rounded"
+                          height={column === 0 ? 36 : 28}
+                          width={column === 0 ? "80%" : "90%"}
+                        />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
 }

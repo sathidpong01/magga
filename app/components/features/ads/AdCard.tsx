@@ -1,9 +1,8 @@
 "use client";
 
-import { Box, Paper } from "@mui/material";
 import { useAdTracking } from "./useAdTracking";
 import { advertisementNavigation } from "./adNavigation";
-import { maggaColors } from "@/lib/design-tokens";
+import { cn } from "@/lib/cn";
 
 interface AdCardProps {
   ad: {
@@ -22,57 +21,36 @@ export default function AdCard({ ad }: AdCardProps) {
   const navigation = advertisementNavigation(ad, tracking.onClick);
   const imageAlt = ad.title ? `โฆษณา: ${ad.title}` : "โฆษณา";
   const content = (
-    <Box
-      component="img"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src={ad.imageUrl}
       ref={tracking.imageRef}
       onLoad={tracking.onLoad}
       loading="lazy"
       decoding="async"
       alt={imageAlt}
-      sx={{
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        display: "block",
-      }}
+      className="absolute inset-0 block h-full w-full object-cover"
     />
   );
 
-  const surfaceSx = {
-    aspectRatio: "2/3",
-    position: "relative",
-    borderRadius: 1,
-    overflow: "hidden",
-    transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-    "&:hover": navigation.href
-      ? {
-          transform: "translateY(-4px)",
-        }
-      : {},
-    "&:focus-visible": navigation.href
-      ? { outline: `2px solid ${maggaColors.archiveGoldHover}`, outlineOffset: 2 }
-      : {},
-    bgcolor: "#171717",
-    border: "1px solid rgba(255,255,255,0.05)",
-    cursor: navigation.href ? "pointer" : "default",
-    display: "block",
-  };
+  const surfaceClass = cn(
+    "relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/[0.05] bg-[#171717] transition-transform duration-300",
+    navigation.href
+      ? "cursor-pointer hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f59e0b]"
+      : "cursor-default"
+  );
 
   return navigation.href ? (
-    <Paper
-      component="a"
+    <a
       {...navigation}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`เปิดโฆษณา: ${ad.title || ad.id}`}
-      sx={surfaceSx}
+      className={surfaceClass}
     >
       {content}
-    </Paper>
+    </a>
   ) : (
-    <Paper sx={surfaceSx}>{content}</Paper>
+    <div className={surfaceClass}>{content}</div>
   );
 }

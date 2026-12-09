@@ -57,7 +57,7 @@ export default async function RootLayout({
   });
 
   return (
-    <html lang="th" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html lang="th" className="dark" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         <script
           dangerouslySetInnerHTML={{

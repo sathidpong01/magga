@@ -1,22 +1,10 @@
 "use client";
 
 import { openPrivacySettings } from "@/lib/privacy-consent";
-import { maggaColors } from "@/lib/design-tokens";
-
-import {
-  Box,
-  Container,
-  Typography,
-  Link,
-  Button,
-  Grid,
-  Divider,
-} from "@mui/material";
 import { useSession } from "@/lib/auth-client";
 import { useState, useEffect } from "react";
 import NextLink from "next/link";
 import Image from "next/image";
-
 
 export default function Footer() {
   const { data: session } = useSession();
@@ -33,28 +21,11 @@ export default function Footer() {
   ];
 
   return (
-    <Box
-      component="footer"
-      sx={{
-        py: { xs: 4, sm: 5 },
-        px: 2,
-        mt: "auto",
-        backgroundColor: "#111113",
-        borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-        color: "#a1a1aa",
-      }}
-    >
-      <Container maxWidth="lg">
-        <Grid
-          container
-          spacing={4}
-          sx={{
-            alignItems: "flex-start",
-          }}
-        >
-          {/* Logo & Description */}
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Box sx={{ mb: 1.5 }}>
+    <footer className="mt-auto border-t border-white/[0.08] bg-[#111113] px-4 py-8 text-[#a1a1aa] sm:py-10">
+      <div className="mx-auto max-w-[1200px] px-0 sm:px-2">
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2">
+          <div>
+            <div className="mb-3">
               <Image
                 src="/logo.svg"
                 alt="MAGGA Logo"
@@ -66,145 +37,76 @@ export default function Footer() {
                   maxHeight: "32px",
                 }}
               />
-            </Box>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "#8e8e93",
-                fontSize: "0.875rem",
-                lineHeight: 1.75,
-                maxWidth: 440,
-              }}
-            >
+            </div>
+            <p className="max-w-[440px] text-sm leading-[1.75] text-[#8e8e93]">
               รวมการ์ตูนและโดจินชิแนว Furry แปลไทย
               เลือกอ่านเรื่องที่สนใจตามหมวดหมู่และแท็กได้บน MAGGA
-            </Typography>
-          </Grid>
+            </p>
+          </div>
 
-          {/* Policy Links */}
-          <Grid
-            sx={{ textAlign: { xs: "left", md: "right" } }}
-            size={{ xs: 12, md: 6 }}
-          >
-            <Typography
-              variant="subtitle2"
-              component="p"
-              sx={{
-                color: "#e4e4e7",
-                fontWeight: 600,
-                mb: 1.5,
-                fontSize: "0.875rem",
-              }}
-            >
+          <div className="text-left md:text-right">
+            <p className="mb-3 text-sm font-semibold text-[#e4e4e7]">
               นโยบาย & ข้อมูล
-            </Typography>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 1.25,
-                alignItems: { xs: "flex-start", md: "flex-end" },
-              }}
-            >
-              <Button onClick={openPrivacySettings}
-                sx={{ minHeight: 44, color: maggaColors.textSecondary, px: 0, fontSize: "0.875rem", "&:hover": { color: maggaColors.archiveGoldHover } }}>
+            </p>
+            <div className="flex flex-col items-start gap-2.5 md:items-end">
+              <button
+                type="button"
+                onClick={openPrivacySettings}
+                className="inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 text-sm font-semibold text-[#a1a1aa] transition hover:text-[#f59e0b]"
+              >
                 ตั้งค่าความเป็นส่วนตัว
-              </Button>
+              </button>
               {policyLinks.map((link) => (
-                <Link
+                <NextLink
                   key={link.href}
-                  component={NextLink}
                   href={link.href}
-                  underline="hover"
-                  sx={{
-                    color: "#a1a1aa",
-                    fontSize: "0.875rem",
-                    transition: "color 0.2s ease",
-                    "&:hover": { color: "#f59e0b" },
-                  }}
+                  className="text-sm text-[#a1a1aa] no-underline transition hover:text-[#f59e0b] hover:underline"
                 >
                   {link.label}
-                </Link>
+                </NextLink>
               ))}
-            </Box>
-          </Grid>
-        </Grid>
+            </div>
+          </div>
+        </div>
 
-        <Divider sx={{ my: { xs: 3, sm: 3.5 }, borderColor: "rgba(255, 255, 255, 0.06)" }} />
+        <hr className="my-6 border-0 border-t border-white/[0.06] sm:my-7" />
 
-        {/* Copyright & Extra Links */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 2,
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{ color: maggaColors.textSecondary, fontSize: "0.8rem" }}
-          >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs text-[#a1a1aa]">
             Copyright © {new Date().getFullYear()} MAGGA. All rights reserved.
-          </Typography>
+          </p>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2.5 }}>
-            <Link
-              component={NextLink}
+          <div className="flex items-center gap-5">
+            <NextLink
               href="/changelog"
-              underline="hover"
-              sx={{
-                color: "#f59e0b",
-                fontWeight: 500,
-                fontSize: "0.85rem",
-                "&:hover": {
-                  color: "#fbbf24",
-                },
-              }}
+              className="text-[0.85rem] font-medium text-[#f59e0b] no-underline transition hover:text-[#fbbf24] hover:underline"
             >
               Changelog
-            </Link>
+            </NextLink>
 
-            {/* Sign In button - Reserve fixed width to prevent CLS */}
-            <Box sx={{ minWidth: 50 }}>
+            <div className="min-w-[50px]">
               {mounted && !session && (
-                <Button
-                  component={NextLink}
+                <NextLink
                   href="/auth/signin"
                   prefetch={false}
-                  variant="text"
-                  size="small"
-                  sx={{
-                    color: maggaColors.textSecondary,
-                    fontSize: "0.8rem",
-                    minWidth: "auto",
-                    p: 0,
-                    textTransform: "none",
-                    "&:hover": { color: "#a1a1aa", bgcolor: "transparent" },
-                  }}
+                  className="text-xs font-semibold text-[#a1a1aa] no-underline transition hover:text-[#f4f4f5]"
                 >
                   Sign In
-                </Button>
+                </NextLink>
               )}
-            </Box>
+            </div>
 
-            <Link
+            <a
               href="https://www.facebook.com/nightsu9/"
               target="_blank"
               rel="noopener noreferrer"
-              underline="hover"
-              sx={{
-                color: "#a1a1aa",
-                fontSize: "0.8rem",
-                "&:hover": { color: "#f59e0b" },
-              }}
+              className="text-xs text-[#a1a1aa] no-underline transition hover:text-[#f59e0b] hover:underline"
             >
               Create by Nightsu ❤️
-            </Link>
-          </Box>
-        </Box>
-      </Container>
-    </Box>
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 }

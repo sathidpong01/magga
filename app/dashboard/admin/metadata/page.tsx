@@ -1,19 +1,14 @@
 import AdminListControls from "@/app/components/dashboard/AdminListControls";
-import { adminPageQuery,type AdminSearchParams } from "@/lib/admin-pagination";
+import { adminPageQuery, type AdminSearchParams } from "@/lib/admin-pagination";
 import { readAdminOptions } from "@/lib/admin-lists";
 import { requireAdminPage } from "@/lib/auth-helpers";
 import type { Metadata } from "next";
-
-
-
 import MetadataHeader from "@/app/components/dashboard/MetadataHeader";
-import { Box } from "@mui/material";
 import MetadataManager from "./MetadataManager";
 
+export const dynamic = "force-dynamic";
 
-export const dynamic="force-dynamic";
-
-export const metadata: Metadata={
+export const metadata: Metadata = {
   title: "จัดการหมวดหมู่และแท็ก - MAGGA",
   description: "จัดการหมวดหมู่และแท็กบน MAGGA",
   openGraph: {
@@ -28,23 +23,17 @@ export const metadata: Metadata={
 
 export default async function MetadataPage({
   searchParams,
-}: { searchParams?: Promise<AdminSearchParams> }={}) {
+}: { searchParams?: Promise<AdminSearchParams> } = {}) {
   await requireAdminPage();
-  const params=await searchParams;
-  const tab=params?.tab==="tags"? "tags":"categories";
-  const query=adminPageQuery(params);
-  const result=await readAdminOptions(tab,query);
-  const categories=tab==="categories"? result.items:[],
-    tags=tab==="tags"? result.items:[];
+  const params = await searchParams;
+  const tab = params?.tab === "tags" ? "tags" : "categories";
+  const query = adminPageQuery(params);
+  const result = await readAdminOptions(tab, query);
+  const categories = tab === "categories" ? result.items : [];
+  const tags = tab === "tags" ? result.items : [];
+
   return (
-    <Box
-      sx={{
-        maxWidth: 1600,
-        mx: "auto",
-        px: { xs: 0,md: 0.5 },
-        py: { xs: 1,md: 0.5 },
-      }}
-    >
+    <div className="mx-auto max-w-[1600px] px-0 py-2 md:px-1 md:py-1">
       <MetadataHeader />
       <AdminListControls
         query={query}
@@ -52,10 +41,10 @@ export default async function MetadataPage({
         count={result.items.length}
       />
       <MetadataManager
-        initialTab={tab==="tags"? 1:0}
+        initialTab={tab === "tags" ? 1 : 0}
         initialCategories={categories}
         initialTags={tags}
       />
-    </Box>
+    </div>
   );
 }

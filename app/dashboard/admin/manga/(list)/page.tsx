@@ -3,11 +3,8 @@ import { adminPageQuery, type AdminSearchParams } from "@/lib/admin-pagination";
 import { readAdminManga } from "@/lib/admin-lists";
 import { requireAdminPage } from "@/lib/auth-helpers";
 import type { Metadata } from "next";
-
-import { Box } from "@mui/material";
 import MangaListHeader from "@/app/components/dashboard/MangaListHeader";
 import MangaDataTable from "../MangaDataTable";
-import { mangaListPageSx } from "@/app/components/dashboard/manga-list-layout";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +29,7 @@ export default async function AdminMangaPage({
   const result = await readAdminManga(query);
   const mangas = result.items;
   return (
-    <Box sx={mangaListPageSx}>
+    <div className="flex flex-col gap-5">
       <MangaListHeader />
       <MangaListControls
         query={query}
@@ -49,6 +46,6 @@ export default async function AdminMangaPage({
         count={mangas.length}
         pagination
       />
-    </Box>
+    </div>
   );
 }

@@ -9,6 +9,7 @@ const eslintConfig = [
       "output/",
       "coverage/",
       "scripts/",
+      "components/liquid-glass/",
       "check_credits.ts",
       "dump_schema.ts",
       ".*/**/*",

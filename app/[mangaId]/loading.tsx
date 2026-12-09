@@ -1,13 +1,13 @@
-import { Container, Box } from "@mui/material";
 import { MangaReaderSkeleton } from "./loading-skeletons";
 import { ReaderHeroSkeleton } from "@/app/components/ui/PageSkeletons";
-import { maggaColors } from "@/lib/design-tokens";
 
 export default function MangaLoading() {
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: maggaColors.background, pb: 8 }}>
+    <div className="min-h-screen bg-magga-bg pb-16">
       <ReaderHeroSkeleton />
-      <Container maxWidth="lg" sx={{ mt: 2, px: { xs: 0, lg: 3 } }}><MangaReaderSkeleton /></Container>
-    </Box>
+      <div className="mx-auto mt-4 max-w-[1200px] px-0 lg:px-6">
+        <MangaReaderSkeleton />
+      </div>
+    </div>
   );
 }
