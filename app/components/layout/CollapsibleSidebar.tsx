@@ -54,7 +54,9 @@ export default function CollapsibleSidebar({
     setMounted(true);
     const stored = localStorage.getItem(storageKey);
     if (stored !== null) {
-      setIsCollapsed(stored === "true");
+      const collapsed = stored === "true";
+      setIsCollapsed(collapsed);
+      document.documentElement.dataset.maggaSidebarCollapsed = String(collapsed);
     }
 
     const mq = window.matchMedia("(max-width: 767.95px)");
@@ -88,6 +90,7 @@ export default function CollapsibleSidebar({
     const newState = !isCollapsed;
     setIsCollapsed(newState);
     localStorage.setItem(storageKey, String(newState));
+    document.documentElement.dataset.maggaSidebarCollapsed = String(newState);
   };
 
   const isActive = (href: string) => {
@@ -115,7 +118,7 @@ export default function CollapsibleSidebar({
     return (
       <div
         aria-hidden="true"
-        className="hidden min-h-screen w-[296px] shrink-0 bg-[#141416] md:block"
+        className="magga-dashboard-sidebar-slot hidden min-h-screen w-[296px] shrink-0 bg-[#141416] md:block"
       />
     );
   }
@@ -178,15 +181,16 @@ export default function CollapsibleSidebar({
       <Divider className="mb-2" />
 
       {/* Main Menu Items - scrollable */}
-      <nav className="flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-0.5 py-1">
+      <nav aria-label="เมนูจัดการระบบ" className="flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-0.5 py-1">
         {items.map((item) => {
           const active = isActive(item.href);
           const linkEl = (
             <Link
               href={item.href}
               prefetch={false}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-[10px] py-[9px] no-underline transition duration-150",
+                "flex items-center gap-3 rounded-[10px] py-[9px] no-underline transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover",
                 showExpanded ? "justify-start px-3.5" : "justify-center px-0",
                 active
                   ? "bg-[#d97706]/[0.12] hover:bg-[#d97706]/[0.18]"
@@ -194,6 +198,7 @@ export default function CollapsibleSidebar({
               )}
             >
               <span
+                aria-hidden="true"
                 className={cn(
                   "flex min-w-[24px] items-center justify-center [&_svg]:h-5 [&_svg]:w-5",
                   active ? "text-[#d97706]" : "text-[#a1a1aa]"
@@ -201,18 +206,20 @@ export default function CollapsibleSidebar({
               >
                 {item.icon}
               </span>
-              {showExpanded && (
-                <span
-                  className={cn(
-                    "truncate text-sm",
-                    active
-                      ? "font-semibold text-[#f4f4f5]"
-                      : "font-medium text-[#d4d4d4]"
-                  )}
-                >
-                  {item.text}
-                </span>
-              )}
+              <span
+                className={
+                  showExpanded
+                    ? cn(
+                        "truncate text-sm",
+                        active
+                          ? "font-semibold text-[#f4f4f5]"
+                          : "font-medium text-[#d4d4d4]"
+                      )
+                    : "sr-only"
+                }
+              >
+                {item.text}
+              </span>
             </Link>
           );
 
@@ -240,18 +247,25 @@ export default function CollapsibleSidebar({
                 href={item.href}
                 prefetch={false}
                 className={cn(
-                  "flex items-center gap-3 rounded-[10px] py-2 text-[#d97706] no-underline transition duration-150 hover:bg-[#d97706]/10",
+                  "flex items-center gap-3 rounded-[10px] py-2 text-[#d97706] no-underline transition duration-150 hover:bg-[#d97706]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover",
                   showExpanded ? "justify-start px-3.5" : "justify-center px-0"
                 )}
               >
-                <span className="flex min-w-[24px] items-center justify-center [&_svg]:h-5 [&_svg]:w-5">
+                <span
+                  aria-hidden="true"
+                  className="flex min-w-[24px] items-center justify-center [&_svg]:h-5 [&_svg]:w-5"
+                >
                   {item.icon}
                 </span>
-                {showExpanded && (
-                  <span className="text-sm font-semibold whitespace-nowrap">
-                    {item.text}
-                  </span>
-                )}
+                <span
+                  className={
+                    showExpanded
+                      ? "text-sm font-semibold whitespace-nowrap"
+                      : "sr-only"
+                  }
+                >
+                  {item.text}
+                </span>
               </Link>
             );
 

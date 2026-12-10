@@ -597,64 +597,72 @@ export default function AdvertisementsPage() {
             disabled={loading}
             className={cn(
               maggaIconButtonClass,
-              "h-[44px] w-[44px] border border-white/[0.08] bg-[#1e1e22]"
+              "h-[44px] w-[44px] shrink-0 border border-white/[0.08] bg-[#1e1e22]"
             )}
           >
             {loading ? (
               <Spinner size={18} />
             ) : (
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw aria-hidden="true" className="h-4 w-4" />
             )}
           </button>
         </Tooltip>
 
-        <input
-          type="text"
-          aria-label="ค้นหาโฆษณา"
-          placeholder="ค้นหาโฆษณา"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className={cn(maggaInputClass, "min-w-[200px] flex-1")}
-        />
+        <div className="min-w-[200px] flex-1">
+          <input
+            type="text"
+            aria-label="ค้นหาโฆษณา"
+            placeholder="ค้นหาโฆษณา"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className={cn(maggaInputClass, "min-h-[44px]")}
+          />
+        </div>
 
-        <select
-          id="ad-status-filter"
-          aria-label="สถานะ"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
-        >
-          <option value="all">ทุกสถานะ</option>
-          <option value="active">เปิดใช้งาน</option>
-          <option value="draft">ฉบับร่าง</option>
-        </select>
+        <div className="w-full sm:w-[155px]">
+          <select
+            id="ad-status-filter"
+            aria-label="สถานะ"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={cn(maggaSelectClass, "min-h-[44px]")}
+          >
+            <option value="all">ทุกสถานะ</option>
+            <option value="active">เปิดใช้งาน</option>
+            <option value="draft">ฉบับร่าง</option>
+          </select>
+        </div>
 
-        <select
-          id="ad-placement-filter"
-          aria-label="ตำแหน่ง"
-          value={placementFilter}
-          onChange={(e) => setPlacementFilter(e.target.value)}
-          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
-        >
-          <option value="all">ทุกตำแหน่ง</option>
-          {PLACEMENTS.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <div className="w-full sm:w-[155px]">
+          <select
+            id="ad-placement-filter"
+            aria-label="ตำแหน่ง"
+            value={placementFilter}
+            onChange={(e) => setPlacementFilter(e.target.value)}
+            className={cn(maggaSelectClass, "min-h-[44px]")}
+          >
+            <option value="all">ทุกตำแหน่ง</option>
+            {PLACEMENTS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <select
-          id="ad-device-filter"
-          aria-label="อุปกรณ์"
-          value={deviceFilter}
-          onChange={(e) => setDeviceFilter(e.target.value)}
-          className={cn(maggaSelectClass, "w-auto min-w-[145px]")}
-        >
-          <option value="all">ทุกอุปกรณ์</option>
-          <option value="mobile">มือถือ</option>
-          <option value="desktop">Desktop</option>
-        </select>
+        <div className="w-full sm:w-[155px]">
+          <select
+            id="ad-device-filter"
+            aria-label="อุปกรณ์"
+            value={deviceFilter}
+            onChange={(e) => setDeviceFilter(e.target.value)}
+            className={cn(maggaSelectClass, "min-h-[44px]")}
+          >
+            <option value="all">ทุกอุปกรณ์</option>
+            <option value="mobile">มือถือ</option>
+            <option value="desktop">Desktop</option>
+          </select>
+        </div>
       </div>
 
       {/* Mobile: Card layout */}
@@ -862,7 +870,7 @@ export default function AdvertisementsPage() {
                         onClick={() => handleDuplicate(ad)}
                         className={maggaIconButtonClass}
                       >
-                        <Copy className="h-4 w-4" />
+                        <Copy aria-hidden="true" className="h-4 w-4" />
                       </button>
                     </Tooltip>
                     <button
@@ -874,7 +882,7 @@ export default function AdvertisementsPage() {
                         "hover:text-[#d97706]"
                       )}
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil aria-hidden="true" className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -885,7 +893,7 @@ export default function AdvertisementsPage() {
                         "hover:bg-red-500/10 hover:text-[#ef4444]"
                       )}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
                     </button>
                   </div>
                 </td>

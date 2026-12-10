@@ -447,7 +447,7 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
                 <th className="py-3 text-left text-xs font-semibold text-[#a1a1aa]">
                   ช่องทาง
                 </th>
-                <th className="w-[120px] py-3 text-right text-xs font-semibold text-[#a1a1aa]">
+                <th className="py-3 text-right text-xs font-semibold text-[#a1a1aa]">
                   จัดการ
                 </th>
               </tr>
@@ -504,9 +504,9 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
                             type="button"
                             onClick={() => handleEdit(author)}
                             aria-label={`แก้ไขผู้แต่ง ${author.name}`}
-                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5]"
+                            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-white/[0.06] hover:text-[#f4f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil aria-hidden="true" className="h-4 w-4" />
                           </button>
                         </Tooltip>
                         <Tooltip title="ลบผู้แต่ง">
@@ -514,9 +514,9 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
                             type="button"
                             onClick={() => handleDeleteClick(author)}
                             aria-label={`ลบผู้แต่ง ${author.name}`}
-                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-[#ef4444]/10 hover:text-[#ef4444]"
+                            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition hover:bg-[#ef4444]/10 hover:text-[#ef4444] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
                           </button>
                         </Tooltip>
                       </div>

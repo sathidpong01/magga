@@ -267,7 +267,7 @@ export default function UserManager({ initialUsers }: UserManagerProps) {
                 <th className="py-3 text-left text-xs font-semibold tracking-[0.05em] text-[#a1a1aa]">
                   เข้าร่วมเมื่อ
                 </th>
-                <th className="w-[80px] py-3 text-right text-xs font-semibold tracking-[0.05em] text-[#a1a1aa]">
+                <th className="py-3 text-right text-xs font-semibold tracking-[0.05em] text-[#a1a1aa]">
                   จัดการ
                 </th>
               </tr>

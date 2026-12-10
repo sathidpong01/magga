@@ -77,7 +77,7 @@ function LineChart({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
-      height={small ? 28 : 200}
+      height={small ? 24 : 200}
       style={{ display: "block", flexShrink: 0 }}
       preserveAspectRatio="none"
       aria-hidden={small || undefined}
@@ -402,20 +402,20 @@ export default function MangaViewHistory({
         title="กดกราฟเพื่อเลือกช่วงเวลาและดูรายละเอียด"
         aria-labelledby={`${labelId} ${contextId}`}
         aria-haspopup="dialog"
-        className="flex h-12 w-full min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg p-1 text-[#f59e0b] transition hover:bg-[#d97706]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f59e0b]"
+        className="flex h-[56px] w-full min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg p-1 text-[#f59e0b] transition hover:bg-[#d97706]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f59e0b]"
       >
         {initial ? (
           <>
             <span
               id={labelId}
-              className="w-full truncate text-left text-xs leading-[1.75] font-medium tabular-nums"
+              className="w-full shrink-0 truncate text-left text-xs leading-[1.45] font-medium tabular-nums"
             >
               {label}
             </span>
             <LineChart points={initial.points} small />
           </>
         ) : (
-          <span id={labelId} className="text-xs font-medium">
+          <span id={labelId} className="text-xs leading-[1.45] font-medium">
             {label}
           </span>
         )}

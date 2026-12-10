@@ -142,8 +142,14 @@ export function DashboardSurface({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
+  const hasCustomPadding = Boolean(
+    className && /(^|\s)!?p([xytrbl])?-/.test(className)
+  );
   return (
-    <div className={cn(dashboardSurfaceClass, "p-6", className)} {...props}>
+    <div
+      className={cn(dashboardSurfaceClass, !hasCustomPadding && "p-6", className)}
+      {...props}
+    >
       {children}
     </div>
   );

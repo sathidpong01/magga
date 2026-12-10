@@ -75,7 +75,7 @@ export default async function SettingsPage() {
   const { legacyPasswordExists, ...publicUser } = user;
 
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-6 md:px-6 md:py-10">
+    <div className="mx-auto w-full max-w-[900px] py-2 md:py-4">
       <AccountSettings
         user={publicUser}
         hasPassword={

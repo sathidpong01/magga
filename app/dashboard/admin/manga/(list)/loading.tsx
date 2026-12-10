@@ -67,7 +67,7 @@ export default function MangaListLoading() {
         {/* Wide skeleton table */}
         <div className="hidden overflow-x-auto @[1040px]/manga-list:block">
           <table
-            className="w-full min-w-[1040px] table-fixed border-collapse border-t border-white/[0.08] [&_tbody_tr]:h-[96px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
+            className="w-full min-w-[1040px] table-fixed border-collapse border-t border-white/[0.08] [&_tbody_tr]:h-[104px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
             aria-label="กำลังโหลดรายการมังงะ"
           >
             <colgroup>
@@ -110,7 +110,14 @@ export default function MangaListLoading() {
                   </td>
                   {[0, 1, 2, 3, 4, 5].map((column) => (
                     <td key={column}>
-                      <Skeleton width="80%" height={column === 4 ? 48 : 24} />
+                      {column === 4 ? (
+                        <div className="space-y-1">
+                          <Skeleton width="60%" height={16} />
+                          <Skeleton width="100%" height={56} />
+                        </div>
+                      ) : (
+                        <Skeleton width="80%" height={24} />
+                      )}
                     </td>
                   ))}
                 </tr>

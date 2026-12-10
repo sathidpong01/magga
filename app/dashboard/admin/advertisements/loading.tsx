@@ -18,42 +18,46 @@ export default function Loading() {
         <button
           type="button"
           disabled
-          className={cn(dashboardPrimaryButtonClass, "h-[44px] px-6")}
+          className={cn(dashboardPrimaryButtonClass, "h-[44px] px-5")}
         >
-          สร้างโฆษณา
+          <span className="md:hidden">เพิ่ม</span>
+          <span className="hidden md:inline">สร้างโฆษณา</span>
         </button>
       </div>
 
       <div className="mb-4 flex min-h-[56px] flex-wrap items-center gap-3">
-        <Skeleton variant="rounded" width={44} height={44} />
-        <input
-          type="text"
-          disabled
-          placeholder="ค้นหาโฆษณา"
-          aria-label="ค้นหาโฆษณา"
-          className={cn(dashboardTextFieldClass, "min-w-[200px] flex-1")}
-        />
-        {["สถานะ", "ตำแหน่ง", "อุปกรณ์"].map((label) => (
-          <select
-            key={label}
+        <Skeleton variant="rounded" width={44} height={44} className="shrink-0" />
+        <div className="min-w-[200px] flex-1">
+          <input
+            type="text"
             disabled
-            aria-label={label}
-            value="all"
-            className={cn(dashboardSelectClass, "w-auto min-w-[145px]")}
-          >
-            <option value="all">
-              {label === "สถานะ"
-                ? "ทุกสถานะ"
-                : label === "ตำแหน่ง"
-                  ? "ทุกตำแหน่ง"
-                  : "ทุกอุปกรณ์"}
-            </option>
-          </select>
+            placeholder="ค้นหาโฆษณา"
+            aria-label="ค้นหาโฆษณา"
+            className={cn(dashboardTextFieldClass, "min-h-[44px]")}
+          />
+        </div>
+        {["สถานะ", "ตำแหน่ง", "อุปกรณ์"].map((label) => (
+          <div key={label} className="w-full sm:w-[155px]">
+            <select
+              disabled
+              aria-label={label}
+              value="all"
+              className={cn(dashboardSelectClass, "min-h-[44px]")}
+            >
+              <option value="all">
+                {label === "สถานะ"
+                  ? "ทุกสถานะ"
+                  : label === "ตำแหน่ง"
+                    ? "ทุกตำแหน่ง"
+                    : "ทุกอุปกรณ์"}
+              </option>
+            </select>
+          </div>
         ))}
       </div>
 
       <div className="flex flex-col gap-3 md:hidden">
-        {Array.from({ length: 20 }, (_, i) => (
+        {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}
             className="flex gap-3 rounded-[10px] border border-white/[0.08] bg-[#1e1e22] p-3"
@@ -89,10 +93,13 @@ export default function Loading() {
           <thead>
             <tr className="border-b border-white/[0.06] bg-white/[0.02]">
               {["เฟรม", "ชื่อ", "ประเภท", "ตำแหน่ง", "เปิดใช้งาน", "จัดการ"].map(
-                (h) => (
+                (h, index) => (
                   <th
                     key={h}
-                    className="px-4 py-4 text-left text-xs font-semibold text-[#a1a1aa]"
+                    className={cn(
+                      "px-4 py-4 text-xs font-semibold text-[#a1a1aa]",
+                      index === 5 ? "text-right" : "text-left"
+                    )}
                   >
                     {h}
                   </th>
@@ -101,7 +108,7 @@ export default function Loading() {
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: 20 }, (_, i) => (
+            {Array.from({ length: 6 }, (_, i) => (
               <tr key={i} className="border-b border-white/[0.05]">
                 {[60, "80%", 80, 90, 44, 120].map((width, col) => (
                   <td key={col} className="px-4 py-3">

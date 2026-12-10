@@ -61,7 +61,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `addEventListener('popstate',function(){try{sessionStorage.setItem('magga_browse_return',location.pathname+location.search)}catch(e){}},true);try{var p=JSON.parse(localStorage.getItem('magga_reading_progress')||'{}');document.documentElement.dataset.maggaResume=Object.values(p).some(function(v){return v&&Number.isInteger(v.page)&&v.page>0&&v.page<v.totalPages-1&&typeof v.title==='string'&&typeof v.slug==='string'&&v.slug.length>0;})?'true':'false'}catch(e){}`,
+            __html: `addEventListener('popstate',function(){try{sessionStorage.setItem('magga_browse_return',location.pathname+location.search)}catch(e){}},true);try{var p=JSON.parse(localStorage.getItem('magga_reading_progress')||'{}');document.documentElement.dataset.maggaResume=Object.values(p).some(function(v){return v&&Number.isInteger(v.page)&&v.page>0&&v.page<v.totalPages-1&&typeof v.title==='string'&&typeof v.slug==='string'&&v.slug.length>0;})?'true':'false'}catch(e){}try{if(localStorage.getItem('unified-dashboard-sidebar-collapsed')==='true'){document.documentElement.dataset.maggaSidebarCollapsed='true'}}catch(e){}`,
           }}
         />
         <meta name="theme-color" content="#141416" />

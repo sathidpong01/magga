@@ -87,7 +87,7 @@ export function TaxonomySkeleton({ category = false }: { category?: boolean }) {
 export function AccountSkeleton({ profile = false }: { profile?: boolean }) {
   if (profile) return <ProfileSkeleton />;
   return (
-    <div className="mx-auto max-w-[900px] px-4 py-6 sm:px-6 md:py-10" data-skeleton="settings">
+    <div className="mx-auto w-full max-w-[900px] py-2 md:py-4" data-skeleton="settings">
       <div className="mb-6">
         <SkeletonLine width={240} height={24} />
       </div>
@@ -172,7 +172,7 @@ export function ReaderHeroSkeleton() {
 
 function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-[900px] px-4 py-6 sm:px-6 md:py-10" data-skeleton="profile">
+    <div className="mx-auto w-full max-w-[900px] py-2 md:py-4" data-skeleton="profile">
       <div className="mb-6">
         <SkeletonLine width={240} height={24} />
       </div>

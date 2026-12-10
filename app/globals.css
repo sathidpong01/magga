@@ -70,8 +70,7 @@
   border-collapse: collapse;
 }
 .admin-work-table th {
-  min-width: 0 !important;
-  width: auto !important;
+  min-width: 0;
 }
 .admin-work-table td {
   overflow-wrap: anywhere;
@@ -82,10 +81,6 @@
   right: 0;
   background: #1e1e22;
   z-index: 1;
-}
-.admin-work-table th:first-child,
-.admin-work-table td:first-child {
-  width: 64px;
 }
 @media (max-width: 899.95px) {
   .admin-work-table {
@@ -157,6 +152,11 @@ img[data-magga-protected-image] {
 html[data-magga-resume="true"] .magga-continue-slot {
   min-height: 72px;
   margin-bottom: 16px;
+}
+
+/* Reserve exact collapsed sidebar width before hydration to prevent dashboard CLS. */
+html[data-magga-sidebar-collapsed="true"] .magga-dashboard-sidebar-slot {
+  width: 88px;
 }
 
 body {

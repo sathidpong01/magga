@@ -257,7 +257,7 @@ export default async function AdminPage() {
                 <div
                   key={manga.id}
                   data-overview-ranking
-                  className="flex min-h-[56px] items-center gap-2 rounded-lg border border-white/[0.08] bg-[#24242a] px-2 py-0.5"
+                  className="flex min-h-[62px] items-center gap-2 rounded-lg border border-white/[0.08] bg-[#24242a] px-2 py-0.5"
                 >
                   <Link
                     href={`/${manga.slug || manga.id}`}

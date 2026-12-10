@@ -480,7 +480,7 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
 
           <div className="hidden overflow-x-auto border-t border-white/[0.08] @[1040px]/manga-list:block">
             <table
-              className="w-full min-w-[1040px] table-fixed border-collapse [&_tbody_tr]:h-[96px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
+              className="w-full min-w-[1040px] table-fixed border-collapse [&_tbody_tr]:h-[104px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
               aria-label="รายการมังงะ"
             >
               <colgroup>

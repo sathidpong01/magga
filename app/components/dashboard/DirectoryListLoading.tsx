@@ -43,7 +43,7 @@ export default function DirectoryListLoading({
       <div
         className={cn(
           "overflow-hidden rounded-[10px] border border-white/[0.08]",
-          kind === "users" ? "bg-[#141416]" : "bg-[#1e1e22]"
+          kind === "users" ? "bg-[#17181c]" : "bg-[#1e1e22]"
         )}
       >
         <DirectoryTableHeader kind={kind}>
@@ -71,8 +71,8 @@ export default function DirectoryListLoading({
         <div className="overflow-x-auto">
           <table
             className={cn(
-              "admin-work-table md:[&_tbody_tr]:h-[72px] md:[&_td]:px-3 md:[&_th]:px-3",
-              kind === "users" && "md:min-w-[1040px]"
+              "admin-work-table min-[900px]:[&_tbody_tr]:h-[72px] min-[900px]:[&_td]:px-3 min-[900px]:[&_th]:px-3",
+              kind === "users" && "min-[900px]:min-w-[1040px]"
             )}
             aria-label="กำลังโหลดข้อมูล"
           >

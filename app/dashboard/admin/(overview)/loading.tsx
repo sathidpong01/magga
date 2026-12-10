@@ -50,7 +50,11 @@ export default function AdminDashboardLoading() {
           >
             <DashboardStat
               label={label}
-              value={<Skeleton width={45} height="1.1em" />}
+              value={
+                <span className="flex h-[1.75em] items-center">
+                  <Skeleton width={45} height="1em" />
+                </span>
+              }
               icon={<Skeleton variant="rectangular" width={18} height={18} />}
               compact
             />
@@ -81,14 +85,14 @@ export default function AdminDashboardLoading() {
                       className="absolute inset-0 h-full w-full"
                     />
                   </div>
-                  <div className="mt-1.5 h-5">
-                    <Skeleton width="85%" height={20} />
+                  <div className="mt-1.5 flex h-[1.4875rem] items-center">
+                    <Skeleton width="85%" height={14} />
                   </div>
-                  <div className="h-5">
-                    <Skeleton width={65} height={20} />
+                  <div className="flex h-[1.4rem] items-center">
+                    <Skeleton width={65} height={14} />
                   </div>
                   <div className="mt-1 border-t border-white/[0.08] pt-1">
-                    <Skeleton variant="rectangular" width="100%" height={48} />
+                    <Skeleton variant="rectangular" width="100%" height={56} />
                   </div>
                 </div>
               ))}
@@ -105,7 +109,7 @@ export default function AdminDashboardLoading() {
               {[4, 5, 6, 7, 8, 9, 10].map((rank) => (
                 <div
                   key={rank}
-                  className="flex min-h-[56px] items-center gap-2 rounded-lg border border-white/[0.08] bg-[#24242a] px-2 py-0.5"
+                  className="flex min-h-[62px] items-center gap-2 rounded-lg border border-white/[0.08] bg-[#24242a] px-2 py-0.5"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <Skeleton width={24} height={18} />
@@ -115,13 +119,17 @@ export default function AdminDashboardLoading() {
                       height={40}
                       className="shrink-0"
                     />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <Skeleton width="85%" height={18} />
-                      <Skeleton width={65} height={16} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex h-[1.4rem] items-center">
+                        <Skeleton width="85%" height={14} />
+                      </div>
+                      <div className="flex h-[1.3125rem] items-center">
+                        <Skeleton width={65} height={12} />
+                      </div>
                     </div>
                   </div>
                   <div className="w-[108px] shrink-0 sm:w-[128px]">
-                    <Skeleton variant="rectangular" width="100%" height={48} />
+                    <Skeleton variant="rectangular" width="100%" height={56} />
                   </div>
                 </div>
               ))}
