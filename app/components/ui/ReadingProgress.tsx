@@ -84,12 +84,12 @@ export default function ReadingProgress({
 
     const handleScroll = () => {
       hasScrolledRef.current = true;
-      setIsVisible(true);
+      setIsVisible((prev) => (prev ? prev : true));
       clearTimeout(timeout);
       timeout = setTimeout(() => setIsVisible(false), 2000);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", handleScroll);
       clearTimeout(timeout);

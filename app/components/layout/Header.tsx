@@ -65,6 +65,27 @@ export default function Header() {
       if (event.key === "Escape") {
         setMenuOpen(false);
         triggerRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      if (
+        menuRef.current &&
+        ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+      ) {
+        const items = Array.from(
+          menuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')
+        );
+        if (items.length === 0) return;
+        event.preventDefault();
+        const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+        if (event.key === "Home") {
+          items[0].focus();
+        } else if (event.key === "End") {
+          items[items.length - 1].focus();
+        } else if (event.key === "ArrowDown") {
+          items[currentIndex < items.length - 1 ? currentIndex + 1 : 0].focus();
+        } else if (event.key === "ArrowUp") {
+          items[currentIndex > 0 ? currentIndex - 1 : items.length - 1].focus();
+        }
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -114,7 +135,7 @@ export default function Header() {
           </div>
         )}
 
-        <div className="mx-auto max-w-[1536px] px-4 sm:px-6">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div
             data-header-toolbar="true"
             className="relative flex h-[56px] items-center sm:h-[60px]"
@@ -190,7 +211,7 @@ export default function Header() {
 
               <div className={cn("flex items-center justify-end", session ? "min-w-0" : "min-w-[88px]")}>
                 {isPending ? (
-                  <div className="h-10 w-[88px] rounded-lg bg-white/[0.06]" />
+                  <div className="h-10 w-[88px] animate-pulse rounded-lg bg-white/[0.06]" />
                 ) : session ? (
                   <button
                     type="button"
@@ -199,8 +220,8 @@ export default function Header() {
                     aria-expanded={menuOpen}
                     aria-controls={menuOpen ? menuId : undefined}
                     onClick={handleMenuToggle}
-                    aria-label="Open user menu"
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 p-1 transition hover:border-magga-gold/50"
+                    aria-label="เปิดเมนูผู้ใช้"
+                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 p-1 transition hover:border-magga-gold/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                   >
                     <Avatar
                       src={session.user?.image}
@@ -233,8 +254,8 @@ export default function Header() {
                 aria-expanded={menuOpen}
                 aria-controls={menuOpen ? menuId : undefined}
                 onClick={handleMenuToggle}
-                aria-label="Open mobile menu"
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-magga-text transition hover:bg-white/[0.08]"
+                aria-label="เปิดเมนูนำทาง"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-magga-text transition hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
               >
                 <MenuIcon className="h-6 w-6" />
               </button>
@@ -247,25 +268,25 @@ export default function Header() {
                 id={menuId}
                 role="menu"
                 aria-labelledby={triggerRef.current?.id}
-                className="absolute top-full right-0 z-[1200] mt-2 min-w-[220px] rounded-[12px] border border-white/[0.1] bg-[#18181b]/95 p-1.5 text-[#fafafa] shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl animate-fade-in"
+                className="absolute top-full right-0 z-[1200] mt-2 min-w-[224px] rounded-[12px] border border-white/[0.1] bg-magga-surface/95 p-1.5 text-magga-text shadow-magga-popover backdrop-blur-xl animate-fade-in"
               >
                 {isPending ? (
                   <div className="flex items-center gap-3 px-3 py-3">
-                    <div className="h-8 w-8 rounded-full bg-white/[0.08]" />
+                    <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.08]" />
                     <div className="space-y-1.5">
-                      <div className="h-3 w-20 rounded bg-white/[0.08]" />
-                      <div className="h-2.5 w-12 rounded bg-white/[0.05]" />
+                      <div className="h-3 w-20 animate-pulse rounded bg-white/[0.08]" />
+                      <div className="h-2.5 w-12 animate-pulse rounded bg-white/[0.05]" />
                     </div>
                   </div>
                 ) : session ? (
                   <>
                     <div role="presentation" className="px-3 py-2">
-                      <div className="text-sm font-bold text-[#f4f4f5]">
+                      <div className="text-sm font-bold text-magga-text">
                         {session.user?.name}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2">
-                        <span className="text-xs text-[#a1a1aa]">
-                          {isAdmin ? "Administrator" : "Member"}
+                        <span className="text-xs text-magga-text-secondary">
+                          {isAdmin ? "ผู้ดูแลระบบ" : "สมาชิก"}
                         </span>
                         {banned && (
                           <Chip label="ระงับการใช้งาน" tone="danger" size="sm" className="min-h-[20px] px-2 text-[0.7rem]" />
@@ -280,9 +301,9 @@ export default function Header() {
                         href="/dashboard/submit"
                         prefetch={false}
                         onClick={handleMenuClose}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                       >
-                        <CloudUpload className="h-4 w-4 text-[#fbbf24]" />
+                        <CloudUpload aria-hidden="true" className="h-4 w-4 text-magga-gold-hover" />
                         <span>ฝากลงมังงะ</span>
                       </Link>
                     )}
@@ -293,9 +314,9 @@ export default function Header() {
                         href="/dashboard/submissions"
                         prefetch={false}
                         onClick={handleMenuClose}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                       >
-                        <ListChecks className="h-4 w-4 text-[#f59e0b]" />
+                        <ListChecks aria-hidden="true" className="h-4 w-4 text-magga-text-secondary" />
                         <span>รายการของฉัน</span>
                       </Link>
                     )}
@@ -306,10 +327,10 @@ export default function Header() {
                         href="/dashboard"
                         prefetch={false}
                         onClick={handleMenuClose}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                       >
-                        <LayoutDashboard className="h-4 w-4 text-[#ef4444]" />
-                        <span>Admin Dashboard</span>
+                        <LayoutDashboard aria-hidden="true" className="h-4 w-4 text-magga-gold-hover" />
+                        <span>แดชบอร์ดผู้ดูแล</span>
                       </Link>
                     )}
 
@@ -318,9 +339,9 @@ export default function Header() {
                       href={`/profile/${(session?.user as { username?: string })?.username || session?.user?.id || ""}`}
                       prefetch={false}
                       onClick={handleMenuClose}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                     >
-                      <User className="h-4 w-4 text-[#5eead4]" />
+                      <User aria-hidden="true" className="h-4 w-4 text-magga-text-secondary" />
                       <span>หน้าโปรไฟล์</span>
                     </Link>
 
@@ -329,11 +350,13 @@ export default function Header() {
                       href="/settings"
                       prefetch={false}
                       onClick={handleMenuClose}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                     >
-                      <Settings className="h-4 w-4 text-[#fbbf24]" />
+                      <Settings aria-hidden="true" className="h-4 w-4 text-magga-text-secondary" />
                       <span>ตั้งค่าบัญชี</span>
                     </Link>
+
+                    <Divider className="my-1 border-white/10" />
 
                     <button
                       type="button"
@@ -352,9 +375,9 @@ export default function Header() {
                           );
                         }
                       }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[0.85rem] text-[#f4f4f5] transition hover:bg-white/[0.07]"
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[0.85rem] text-magga-danger-text transition hover:bg-red-500/10 focus-visible:bg-red-500/10 focus-visible:outline-none"
                     >
-                      <LogOut className="h-4 w-4 text-[#a3a3a3]" />
+                      <LogOut aria-hidden="true" className="h-4 w-4" />
                       <span>ออกจากระบบ</span>
                     </button>
                   </>
@@ -367,9 +390,9 @@ export default function Header() {
                           href="/auth/signin?callbackUrl=/dashboard/submit"
                           prefetch={false}
                           onClick={handleMenuClose}
-                          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-[#f4f4f5] no-underline transition hover:bg-white/[0.07]"
+                          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.85rem] text-magga-text no-underline transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                         >
-                          <CloudUpload className="h-4 w-4 text-[#fbbf24]" />
+                          <CloudUpload aria-hidden="true" className="h-4 w-4 text-magga-gold-hover" />
                           <span>ฝากลงมังงะ</span>
                         </Link>
                         <Divider className="my-1 border-white/10" />
@@ -382,9 +405,9 @@ export default function Header() {
                         handleMenuClose();
                         setAuthModalOpen(true);
                       }}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[0.85rem] text-[#f4f4f5] transition hover:bg-white/[0.07]"
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[0.85rem] text-magga-text transition hover:bg-white/[0.07] focus-visible:bg-white/[0.08] focus-visible:outline-none"
                     >
-                      <User className="h-4 w-4 text-[#fbbf24]" />
+                      <User aria-hidden="true" className="h-4 w-4 text-magga-text-secondary" />
                       <span>เข้าสู่ระบบ</span>
                     </button>
                   </>

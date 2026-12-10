@@ -1,7 +1,8 @@
 export const maggaTypography = {
   fontFamily: 'var(--font-magga), Tahoma, Arial, sans-serif',
-  // Thai above/below-base marks need more space than the previous compact UI.
+  // Thai above/below-base marks need more space for body text, while display headings stay cohesive.
   lineHeight: 1.75,
+  headingLineHeight: 1.3,
   weight: { body: 400, label: 500, emphasis: 600, heading: 700 },
   cardTitleHeight: "1.61rem",
   cardAuthorHeight: "1.365rem",
@@ -14,8 +15,8 @@ export const maggaColors = {
   surface: "#1e1e22",
   charcoalSurface: "#1e1e22",
   surfaceElevated: "#26262c",
-  surfaceAlt: "#262626",
-  surfaceMuted: "#141416",
+  surfaceAlt: "#24242a",
+  surfaceMuted: "#17181c",
   ironSurface: "#262626",
   border: "rgba(255,255,255,0.08)",
   borderSubtle: "rgba(255,255,255,0.05)",
@@ -23,7 +24,7 @@ export const maggaColors = {
   softDivider: "#404040",
   textPrimary: "#f4f4f5",
   textSecondary: "#a1a1aa",
-  textMuted: "#71717a",
+  textMuted: "#8b8b94",
   archiveGold: "#d97706",
   archiveGoldHover: "#f59e0b",
   archiveGoldSoft: "rgba(217, 119, 6, 0.15)",
@@ -43,6 +44,8 @@ export const maggaRadii = {
 } as const;
 
 export const maggaShadows = {
+  cardSurface: "0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05)",
+  popoverDepth: "0 16px 40px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
   cardHoverLift: "0 8px 24px -4px rgba(0, 0, 0, 0.5)",
   cardAmberHoverLift: "0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(217, 119, 6, 0.35)",
   goldGlow: "0 0 20px rgba(217, 119, 6, 0.3)",

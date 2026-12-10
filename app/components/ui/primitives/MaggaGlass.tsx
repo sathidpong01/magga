@@ -7,14 +7,17 @@ import { cn } from "@/lib/cn";
 
 export type MaggaButtonTone = "gold" | "neutral" | "danger" | "emerald" | "clear";
 
+const maggaFocusClass =
+  "focus-visible:ring-2 focus-visible:ring-magga-gold-hover focus-visible:ring-offset-2 focus-visible:ring-offset-magga-bg";
+
 const toneStyles: Record<MaggaButtonTone, { material: "tinted" | "clear"; className: string }> = {
   gold: {
     material: "tinted",
-    className: "bg-[#d97706] text-[#141416] hover:bg-[#f59e0b]",
+    className: "bg-magga-gold text-magga-bg hover:bg-magga-gold-hover",
   },
   neutral: {
     material: "tinted",
-    className: "bg-[#26262c] text-[#f4f4f5] border border-white/15 hover:bg-[#32323a]",
+    className: "bg-magga-surface-elevated text-magga-text border border-white/15 hover:bg-[#32323a]",
   },
   danger: {
     material: "tinted",
@@ -22,11 +25,11 @@ const toneStyles: Record<MaggaButtonTone, { material: "tinted" | "clear"; classN
   },
   emerald: {
     material: "tinted",
-    className: "bg-[#10b981] text-[#052e16] hover:bg-[#34d399]",
+    className: "bg-magga-emerald text-[#052e16] hover:bg-[#34d399]",
   },
   clear: {
     material: "clear",
-    className: "text-[#f4f4f5]",
+    className: "text-magga-text",
   },
 };
 
@@ -47,7 +50,7 @@ export function MaggaGlassButton({
     <GlassButton
       size={size}
       material={material ?? preset.material}
-      className={cn(preset.className, className)}
+      className={cn(preset.className, maggaFocusClass, className)}
       {...rest}
     />
   );
@@ -71,7 +74,7 @@ export function MaggaGlassActionButton({
     <GlassActionButton
       size={size}
       material={material ?? preset.material}
-      className={cn(preset.className, className)}
+      className={cn(preset.className, maggaFocusClass, className)}
       {...rest}
     />
   );

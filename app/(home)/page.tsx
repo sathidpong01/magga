@@ -112,38 +112,36 @@ async function HomeContent({ params }: { params: ReturnType<typeof normalizeHome
   const homePageSize = gridAds.length > 0 ? 11 : 12;
 
   return (
-    <div className="mx-auto max-w-[1536px] px-4 sm:px-6">
-      <div className="my-2">
-        {authorProfile && <AuthorHeaderCard author={authorProfile} />}
-        {!authorProfile && (
-          <div className="mb-3">
-            <h1 className="text-[1.25rem] font-bold leading-[1.75] text-magga-text">
-              การ์ตูน Furry แปลไทย
-            </h1>
-            <p className="text-sm leading-[1.75] text-magga-text-secondary">
-              เลือกอ่านเรื่องที่สนใจ ค้นหาตามชื่อ หมวดหมู่ หรือแท็กได้ที่นี่
-            </p>
-          </div>
-        )}
+    <div className="my-2">
+      {authorProfile && <AuthorHeaderCard author={authorProfile} />}
+      {!authorProfile && (
+        <div className="mx-auto mb-5 max-w-[680px] text-center">
+          <h1 className="text-[1.6rem] font-bold leading-[1.3] tracking-[-0.015em] text-magga-text sm:text-[1.95rem]">
+            การ์ตูน Furry แปลไทย
+          </h1>
+          <p className="mt-1.5 text-sm leading-[1.7] text-magga-text-secondary">
+            เลือกอ่านเรื่องที่สนใจ ค้นหาตามชื่อ ผู้แต่ง หมวดหมู่ หรือแท็กได้ที่นี่
+          </p>
+        </div>
+      )}
 
-        {/* Reserve space for SearchFilters to prevent CLS */}
-        {!search && !author && !categoryName && !tagNames.length && <ContinueReading />}
-        <Suspense fallback={<div className="min-h-[56px]" />}>
-          <SearchFilters categories={categories} tags={tags} />
-        </Suspense>
+      {/* Reserve space for SearchFilters to prevent CLS */}
+      {!search && !author && !categoryName && !tagNames.length && <ContinueReading />}
+      <Suspense fallback={<div className="min-h-[56px]" />}>
+        <SearchFilters categories={categories} tags={tags} />
+      </Suspense>
 
-        <Suspense fallback={<MangaGridSkeleton count={homePageSize} />}>
-          <StreamingMangaGrid
-            search={search}
-            categoryId={categoryId}
-            tagNames={tagNameArray}
-            sort={sort}
-            author={author}
-            ads={gridAds as any}
-            pageSize={homePageSize}
-          />
-        </Suspense>
-      </div>
+      <Suspense fallback={<MangaGridSkeleton count={homePageSize} />}>
+        <StreamingMangaGrid
+          search={search}
+          categoryId={categoryId}
+          tagNames={tagNameArray}
+          sort={sort}
+          author={author}
+          ads={gridAds as any}
+          pageSize={homePageSize}
+        />
+      </Suspense>
     </div>
   );
 }

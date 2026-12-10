@@ -14,7 +14,7 @@
   --color-magga-divider: #404040;
   --color-magga-text: #f4f4f5;
   --color-magga-text-secondary: #a1a1aa;
-  --color-magga-text-muted: #71717a;
+  --color-magga-text-muted: #8b8b94;
   --color-magga-gold: #d97706;
   --color-magga-gold-hover: #f59e0b;
   --color-magga-gold-soft: rgba(217, 119, 6, 0.15);
@@ -22,6 +22,8 @@
   --color-magga-emerald: #10b981;
   --color-magga-danger: #ef4444;
   --color-magga-danger-text: #f87171;
+  --shadow-magga-card: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-magga-popover: 0 16px 40px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --font-sans: var(--font-magga), Tahoma, Arial, sans-serif;
 }
 

@@ -1,4 +1,5 @@
 export { Portal } from "./Portal";
+export { Breadcrumb, type BreadcrumbItem } from "./Breadcrumb";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
 export { Spinner, ProgressBar } from "./Spinner";
 export { Alert, type AlertSeverity } from "./Alert";

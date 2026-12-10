@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { X } from "lucide-react";
 import MangaCard from "@/app/components/features/manga/MangaCard";
-import { MaggaGlassButton } from "@/app/components/ui/primitives";
+import { Breadcrumb, MaggaGlassButton } from "@/app/components/ui/primitives";
 import { getMangasByCategoryName } from "@/lib/manga-list";
 import { decodeTaxonomyPageParam } from "@/lib/taxonomy-route-param";
 import type { Metadata } from "next";
@@ -59,34 +59,21 @@ export default async function CategoryPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1536px] px-4 py-5 sm:px-6 md:py-7">
-      {/* Breadcrumbs matching Tailspace style */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-[0.88rem]">
-        <Link
-          href="/"
-          className="font-medium text-magga-gold-hover no-underline hover:underline"
-        >
-          หน้าแรก
-        </Link>
-        <span className="select-none text-[0.85rem] text-magga-text-muted">
-          &gt;
-        </span>
-        <span className="text-[0.88rem] text-magga-text-secondary">
-          หมวดหมู่
-        </span>
-        <span className="select-none text-[0.85rem] text-magga-text-muted">
-          &gt;
-        </span>
-        <span className="text-[0.88rem] font-semibold text-magga-text">
-          {category.name}
-        </span>
-      </div>
+    <div className="py-1 md:py-2">
+      <Breadcrumb
+        className="mb-4"
+        items={[
+          { label: "หน้าแรก", href: "/" },
+          { label: "หมวดหมู่" },
+          { label: category.name },
+        ]}
+      />
 
       {/* Tailspace Hero Card */}
-      <div className="mb-7 rounded-[14px] border border-white/[0.08] bg-[#17181c] p-5 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.4)] sm:p-6">
+      <div className="mb-7 rounded-[14px] border border-magga-border bg-magga-surface-muted p-5 shadow-magga-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:items-center">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[1.6rem] font-bold leading-[1.75] text-white sm:text-[2rem]">
+            <h1 className="text-[1.6rem] font-bold leading-[1.3] tracking-[-0.015em] text-white sm:text-[2rem]">
               {category.name}
             </h1>
 
@@ -118,7 +105,7 @@ export default async function CategoryPage({
       </div>
 
       {/* Manga Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         {category.mangas.map((manga) => (
           <div key={manga.id}>
             <MangaCard manga={manga} />

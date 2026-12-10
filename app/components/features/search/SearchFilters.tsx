@@ -12,6 +12,7 @@ import {
 import type { InferSelectModel } from "drizzle-orm";
 import type { categories, tags } from "@/db/schema";
 import {
+  Chip,
   MaggaGlassButton,
   maggaSelectClass,
 } from "@/app/components/ui/primitives";
@@ -70,6 +71,7 @@ export default function SearchFilters({ categories, tags }: Props) {
 
   const [tagQuery, setTagQuery] = useState("");
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [activeTagIndex, setActiveTagIndex] = useState(-1);
 
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const tagsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -106,6 +108,7 @@ export default function SearchFilters({ categories, tags }: Props) {
         !tagsContainerRef.current.contains(event.target as Node)
       ) {
         setTagsOpen(false);
+        setActiveTagIndex(-1);
       }
     };
     document.addEventListener("mousedown", handlePointerDown);
@@ -246,12 +249,18 @@ export default function SearchFilters({ categories, tags }: Props) {
       searchResults.length > 0 ||
       searchError);
 
+  const sortLabels: Record<string, string> = {
+    updated: "อัปเดตล่าสุด",
+    added: "เพิ่มล่าสุด",
+    az: "ชื่อเรื่อง ก-ฮ",
+  };
+
   return (
     <div className="relative mx-auto mb-7 w-full max-w-[680px]">
       <div
         className={cn(
-          "rounded-xl border bg-[#1e1e22] p-2 shadow-[0_4px_20px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow] duration-200 focus-within:border-[#d97706]/35 sm:p-2.5",
-          expanded ? "border-[#d97706]/35" : "border-white/[0.08]"
+          "rounded-xl border bg-magga-surface p-2 shadow-magga-card transition-[border-color,box-shadow] duration-200 focus-within:border-magga-gold-border sm:p-2.5",
+          expanded ? "border-magga-gold-border" : "border-magga-border"
         )}
       >
         {/* Main Bar: Search Input + Filters Button */}
@@ -355,7 +364,7 @@ export default function SearchFilters({ categories, tags }: Props) {
               <div
                 id={searchListboxId}
                 role="listbox"
-                className="absolute right-0 left-0 z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-[#1c1c20] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                className="absolute right-0 left-0 z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-white/10 bg-magga-surface py-1 shadow-magga-popover"
               >
                 {isSearching ? (
                   <div className="px-4 py-3 text-sm text-magga-text-secondary">
@@ -457,223 +466,306 @@ export default function SearchFilters({ categories, tags }: Props) {
           </button>
         </div>
 
-        {/* Collapsible Panel for Category, Sort, Tags */}
-        {expanded && (
-          <div
-            id={filterPanelId}
-            className="mt-2.5 border-t border-white/[0.06] px-1 pt-4 pb-1"
-          >
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Category */}
-              <div>
-                <label
-                  id={`${categorySelectId}-label`}
-                  htmlFor={categorySelectId}
-                  className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
-                >
-                  หมวดหมู่ (Category)
-                </label>
-                <select
-                  id={categorySelectId}
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    applyFilters({ category: e.target.value });
-                  }}
-                  className={cn(
-                    maggaSelectClass,
-                    "min-h-[44px] text-[0.85rem] font-medium"
-                  )}
-                >
-                  <option value="all">ทั้งหมด (All)</option>
-                  {categoryUnavailable && (
-                    <option value={category} disabled>
-                      ไม่พบหมวดหมู่: {category}
-                    </option>
-                  )}
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.name}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                {categoryUnavailable && (
-                  <p className="mt-1 text-xs text-magga-gold-hover">
-                    หมวดหมู่นี้ไม่พร้อมใช้งาน เลือกหมวดหมู่อื่นหรือล้างตัวกรอง
-                  </p>
-                )}
-              </div>
-
-              {/* Sorting */}
-              <div>
-                <label
-                  id={`${sortSelectId}-label`}
-                  htmlFor={sortSelectId}
-                  className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
-                >
-                  เรียงลำดับ (Sorting)
-                </label>
-                <select
-                  id={sortSelectId}
-                  value={sort}
-                  onChange={(e) => {
-                    setSort(e.target.value);
-                    applyFilters({ sort: e.target.value });
-                  }}
-                  className={cn(
-                    maggaSelectClass,
-                    "min-h-[44px] text-[0.85rem] font-medium"
-                  )}
-                >
-                  <option value="updated">อัปเดตล่าสุด (Updated)</option>
-                  <option value="added">เพิ่มล่าสุด (Added)</option>
-                  <option value="az">ชื่อเรื่อง ก-ฮ (Title A-Z)</option>
-                </select>
-              </div>
-
-              {/* Tags */}
-              <div ref={tagsContainerRef} className="relative sm:col-span-2">
-                <label
-                  id={`${tagsInputId}-label`}
-                  htmlFor={tagsInputId}
-                  className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
-                >
-                  แท็ก (Tags)
-                </label>
-                <div
-                  onClick={() => setTagsOpen(true)}
-                  className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-[10px] border border-white/[0.08] bg-[#17181c] px-2.5 py-1.5 transition focus-within:border-magga-gold focus-within:ring-1 focus-within:ring-magga-gold/40 hover:border-white/[0.16]"
-                >
-                  {selectedTags.map((tag) => (
-                    <span
-                      key={tag.id}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/[0.08] px-2 py-0.5 text-xs font-medium text-magga-text"
-                    >
-                      <span>{tag.name}</span>
-                      <button
-                        type="button"
-                        aria-label={`ลบแท็ก ${tag.name}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleTag(tag);
-                        }}
-                        className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-magga-text-secondary hover:bg-white/15 hover:text-white"
-                      >
-                        <X aria-hidden="true" className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    id={tagsInputId}
-                    type="text"
-                    role="combobox"
-                    aria-labelledby={`${tagsInputId}-label`}
-                    aria-expanded={tagsOpen}
-                    aria-controls={tagsOpen ? tagsListboxId : undefined}
-                    value={tagQuery}
-                    onFocus={() => setTagsOpen(true)}
-                    onChange={(event) => {
-                      setTagQuery(event.target.value);
-                      setTagsOpen(true);
-                    }}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Backspace" &&
-                        !tagQuery &&
-                        selectedTags.length > 0
-                      ) {
-                        toggleTag(selectedTags[selectedTags.length - 1]);
-                      } else if (event.key === "Escape") {
-                        setTagsOpen(false);
-                      }
-                    }}
-                    placeholder={
-                      selectedTags.length === 0 ? "เลือกแท็กที่ต้องการ..." : ""
-                    }
-                    className="min-w-[120px] flex-1 bg-transparent py-1 text-sm text-magga-text placeholder:text-magga-text-muted outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label={tagsOpen ? "ซ่อนรายการแท็ก" : "แสดงรายการแท็ก"}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setTagsOpen((open) => !open);
-                    }}
-                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-magga-text-secondary hover:bg-white/[0.06] hover:text-magga-text"
+        {/* Smooth Collapsible Panel for Category, Sort, Tags */}
+        <div
+          id={filterPanelId}
+          aria-hidden={!expanded}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-out",
+            expanded
+              ? "visible grid-rows-[1fr] opacity-100"
+              : "invisible grid-rows-[0fr] opacity-0"
+          )}
+        >
+          <div className={expanded ? "overflow-visible" : "overflow-hidden"}>
+            <div className="mt-2.5 border-t border-white/[0.06] px-1 pt-4 pb-1">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Category */}
+                <div>
+                  <label
+                    id={`${categorySelectId}-label`}
+                    htmlFor={categorySelectId}
+                    className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
                   >
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={cn(
-                        "h-4 w-4 transition-transform duration-150",
-                        tagsOpen && "rotate-180"
-                      )}
-                    />
-                  </button>
+                    หมวดหมู่
+                  </label>
+                  <select
+                    id={categorySelectId}
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      applyFilters({ category: e.target.value });
+                    }}
+                    className={cn(
+                      maggaSelectClass,
+                      "min-h-[44px] text-[0.85rem] font-medium"
+                    )}
+                  >
+                    <option value="all">ทั้งหมด</option>
+                    {categoryUnavailable && (
+                      <option value={category} disabled>
+                        ไม่พบหมวดหมู่: {category}
+                      </option>
+                    )}
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                  {categoryUnavailable && (
+                    <p className="mt-1 text-xs text-magga-gold-hover">
+                      หมวดหมู่นี้ไม่พร้อมใช้งาน เลือกหมวดหมู่อื่นหรือล้างตัวกรอง
+                    </p>
+                  )}
                 </div>
 
-                {tagsOpen && (
-                  <div
-                    id={tagsListboxId}
-                    role="listbox"
-                    aria-multiselectable="true"
-                    className="absolute right-0 left-0 z-50 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-[#1c1c20] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                {/* Sorting */}
+                <div>
+                  <label
+                    id={`${sortSelectId}-label`}
+                    htmlFor={sortSelectId}
+                    className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
                   >
-                    {filteredTags.length === 0 ? (
-                      <div className="px-3.5 py-2.5 text-sm text-magga-text-secondary">
-                        ไม่พบแท็กที่ตรงกัน
-                      </div>
-                    ) : (
-                      filteredTags.map((tag) => {
-                        const isSelected = selectedTags.some(
-                          (item) => item.id === tag.id
-                        );
-                        return (
-                          <button
-                            key={tag.id}
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => toggleTag(tag)}
-                            className={cn(
-                              "flex min-h-[40px] w-full cursor-pointer items-center justify-between px-3.5 py-1.5 text-left text-sm transition-colors",
-                              isSelected
-                                ? "bg-[#d97706]/15 text-magga-gold-hover"
-                                : "text-magga-text hover:bg-white/[0.06]"
-                            )}
-                          >
-                            <span>{tag.name}</span>
-                            {isSelected && (
-                              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })
+                    เรียงลำดับ
+                  </label>
+                  <select
+                    id={sortSelectId}
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      applyFilters({ sort: e.target.value });
+                    }}
+                    className={cn(
+                      maggaSelectClass,
+                      "min-h-[44px] text-[0.85rem] font-medium"
                     )}
+                  >
+                    <option value="updated">อัปเดตล่าสุด</option>
+                    <option value="added">เพิ่มล่าสุด</option>
+                    <option value="az">ชื่อเรื่อง ก-ฮ</option>
+                  </select>
+                </div>
+
+                {/* Tags */}
+                <div ref={tagsContainerRef} className="relative sm:col-span-2">
+                  <label
+                    id={`${tagsInputId}-label`}
+                    htmlFor={tagsInputId}
+                    className="mb-1.5 block text-[0.8rem] font-medium text-magga-text-secondary"
+                  >
+                    แท็ก
+                  </label>
+                  <div
+                    onClick={() => setTagsOpen(true)}
+                    className="flex min-h-[44px] flex-wrap items-center gap-1.5 rounded-[10px] border border-magga-border bg-magga-surface-muted px-2.5 py-1.5 transition focus-within:border-magga-gold focus-within:ring-1 focus-within:ring-magga-gold/40 hover:border-white/[0.16]"
+                  >
+                    {selectedTags.map((tag) => (
+                      <span
+                        key={tag.id}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/[0.08] px-2 py-0.5 text-xs font-medium text-magga-text"
+                      >
+                        <span>{tag.name}</span>
+                        <button
+                          type="button"
+                          aria-label={`ลบแท็ก ${tag.name}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggleTag(tag);
+                          }}
+                          className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-magga-text-secondary hover:bg-white/15 hover:text-white"
+                        >
+                          <X aria-hidden="true" className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                    <input
+                      id={tagsInputId}
+                      type="text"
+                      role="combobox"
+                      aria-labelledby={`${tagsInputId}-label`}
+                      aria-expanded={tagsOpen}
+                      aria-controls={tagsOpen ? tagsListboxId : undefined}
+                      aria-activedescendant={
+                        tagsOpen && activeTagIndex >= 0 && filteredTags[activeTagIndex]
+                          ? `${tagsListboxId}-opt-${activeTagIndex}`
+                          : undefined
+                      }
+                      value={tagQuery}
+                      onFocus={() => setTagsOpen(true)}
+                      onChange={(event) => {
+                        setTagQuery(event.target.value);
+                        setActiveTagIndex(-1);
+                        setTagsOpen(true);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "ArrowDown") {
+                          event.preventDefault();
+                          setTagsOpen(true);
+                          if (filteredTags.length > 0) {
+                            setActiveTagIndex((prev) =>
+                              prev < filteredTags.length - 1 ? prev + 1 : 0
+                            );
+                          }
+                        } else if (event.key === "ArrowUp") {
+                          event.preventDefault();
+                          if (filteredTags.length > 0) {
+                            setActiveTagIndex((prev) =>
+                              prev > 0 ? prev - 1 : filteredTags.length - 1
+                            );
+                          }
+                        } else if (
+                          event.key === "Enter" &&
+                          tagsOpen &&
+                          activeTagIndex >= 0 &&
+                          filteredTags[activeTagIndex]
+                        ) {
+                          event.preventDefault();
+                          toggleTag(filteredTags[activeTagIndex]);
+                        } else if (
+                          event.key === "Backspace" &&
+                          !tagQuery &&
+                          selectedTags.length > 0
+                        ) {
+                          toggleTag(selectedTags[selectedTags.length - 1]);
+                        } else if (event.key === "Escape") {
+                          setTagsOpen(false);
+                          setActiveTagIndex(-1);
+                        }
+                      }}
+                      placeholder={
+                        selectedTags.length === 0 ? "เลือกแท็กที่ต้องการ..." : ""
+                      }
+                      className="min-w-[120px] flex-1 bg-transparent py-1 text-sm text-magga-text placeholder:text-magga-text-muted outline-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label={tagsOpen ? "ซ่อนรายการแท็ก" : "แสดงรายการแท็ก"}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setTagsOpen((open) => !open);
+                      }}
+                      className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-magga-text-secondary hover:bg-white/[0.06] hover:text-magga-text"
+                    >
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={cn(
+                          "h-4 w-4 transition-transform duration-150",
+                          tagsOpen && "rotate-180"
+                        )}
+                      />
+                    </button>
+                  </div>
+
+                  {tagsOpen && (
+                    <div
+                      id={tagsListboxId}
+                      role="listbox"
+                      aria-multiselectable="true"
+                      className="absolute right-0 left-0 z-50 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-magga-surface py-1 shadow-magga-popover"
+                    >
+                      {filteredTags.length === 0 ? (
+                        <div className="px-3.5 py-2.5 text-sm text-magga-text-secondary">
+                          ไม่พบแท็กที่ตรงกัน
+                        </div>
+                      ) : (
+                        filteredTags.map((tag, idx) => {
+                          const isSelected = selectedTags.some(
+                            (item) => item.id === tag.id
+                          );
+                          return (
+                            <button
+                              key={tag.id}
+                              id={`${tagsListboxId}-opt-${idx}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onMouseDown={(event) => event.preventDefault()}
+                              onMouseEnter={() => setActiveTagIndex(idx)}
+                              onClick={() => toggleTag(tag)}
+                              className={cn(
+                                "flex min-h-[40px] w-full cursor-pointer items-center justify-between px-3.5 py-1.5 text-left text-sm transition-colors",
+                                isSelected
+                                  ? "bg-magga-gold-soft text-magga-gold-hover"
+                                  : idx === activeTagIndex
+                                    ? "bg-white/[0.08] text-magga-text"
+                                    : "text-magga-text hover:bg-white/[0.06]"
+                              )}
+                            >
+                              <span>{tag.name}</span>
+                              {isSelected && (
+                                <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                {(search ||
+                  category !== "all" ||
+                  selectedTags.length > 0 ||
+                  sort !== "added") && (
+                  <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
+                    <MaggaGlassButton
+                      tone="neutral"
+                      size="sm"
+                      onClick={handleClearFilters}
+                      className="rounded-md border-magga-border bg-transparent text-[0.8rem] text-magga-text-secondary hover:border-magga-gold hover:bg-magga-gold-soft hover:text-magga-text"
+                    >
+                      ล้างตัวกรอง
+                    </MaggaGlassButton>
                   </div>
                 )}
               </div>
-
-              {/* Action Buttons */}
-              {(search ||
-                category !== "all" ||
-                selectedTags.length > 0 ||
-                sort !== "added") && (
-                <div className="mt-1 flex justify-end gap-2 sm:col-span-2">
-                  <MaggaGlassButton
-                    tone="neutral"
-                    size="sm"
-                    onClick={handleClearFilters}
-                    className="rounded-md border-white/[0.08] bg-transparent text-[0.8rem] text-magga-text-secondary hover:border-magga-gold hover:bg-magga-gold/15 hover:text-magga-text"
-                  >
-                    ล้างตัวกรอง (Clear)
-                  </MaggaGlassButton>
-                </div>
-              )}
             </div>
           </div>
-        )}
+        </div>
       </div>
+
+      {/* Active Filter Summary Chips when filter panel is collapsed */}
+      {activeFilterCount > 0 && !expanded && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
+          {category !== "all" && (
+            <Chip
+              tone="gold"
+              label={`หมวดหมู่: ${category}`}
+              onDelete={() => {
+                setCategory("all");
+                applyFilters({ category: "all" });
+              }}
+            />
+          )}
+          {sort !== "added" && (
+            <Chip
+              tone="default"
+              label={`เรียง: ${sortLabels[sort] ?? sort}`}
+              onDelete={() => {
+                setSort("added");
+                applyFilters({ sort: "added" });
+              }}
+            />
+          )}
+          {selectedTags.map((tag) => (
+            <Chip
+              key={tag.id}
+              tone="default"
+              label={`#${tag.name}`}
+              onDelete={() => toggleTag(tag)}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="ml-auto cursor-pointer rounded px-2 py-1 text-xs font-medium text-magga-text-secondary transition hover:text-magga-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
+          >
+            ล้างทั้งหมด
+          </button>
+        </div>
+      )}
     </div>
   );
 }

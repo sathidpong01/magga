@@ -351,7 +351,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
             style={{ objectFit: "cover" }}
           />
         </div>
-        <div className="relative mx-auto max-w-[1200px] px-4 py-4 sm:px-6 md:py-8">
+        <div className="relative mx-auto max-w-[1280px] px-4 py-4 sm:px-6 md:py-8">
           {manga.isHidden && (
             <p role="status" className="mb-4 text-magga-gold-hover">
               ตัวอย่างเรื่องที่ยังไม่เผยแพร่
@@ -359,10 +359,10 @@ export default async function MangaPage({ params }: MangaPageProps) {
           )}
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-4 gap-y-4 md:grid-cols-[256px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3">
             <div className="md:row-span-2">
-              <div className="relative aspect-[3/4] w-full max-w-[256px] overflow-hidden rounded-[10px] bg-[#1e1e22]">
+              <div className="relative aspect-[3/4] w-full max-w-[256px] overflow-hidden rounded-[10px] border border-magga-border bg-magga-surface shadow-magga-card">
                 <Image
                   src={manga.coverImage}
-                  alt={"Cover of " + manga.title}
+                  alt={`ปกเรื่อง ${manga.title}`}
                   fill
                   sizes="(max-width: 899px) 30vw, 256px"
                   style={{ objectFit: "cover" }}
@@ -371,7 +371,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
               </div>
             </div>
             <div className="min-w-0">
-              <h1 className="mb-2 text-[1.35rem] font-bold leading-[1.75] text-magga-text [overflow-wrap:anywhere] sm:text-[1.8rem] md:text-[2.8rem]">
+              <h1 className="mb-2 text-[1.35rem] font-bold leading-[1.3] tracking-[-0.015em] text-magga-text [overflow-wrap:anywhere] sm:text-[1.8rem] md:text-[2.5rem]">
                 {manga.title}
               </h1>
               {authorCredits.map((person) => (
@@ -383,14 +383,14 @@ export default async function MangaPage({ params }: MangaPageProps) {
                   <Link
                     href={"/?author=" + encodeURIComponent(person.name)}
                     prefetch={false}
-                    className="text-magga-gold-hover no-underline hover:underline"
+                    className="rounded text-magga-gold-hover no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                   >
                     {person.name}
                   </Link>
                 </p>
               ))}
-              <p className="text-xs text-magga-text-secondary">
-                {Number(manga.viewCount).toLocaleString()} ครั้งที่อ่าน
+              <p className="text-xs text-magga-text-secondary tabular-nums">
+                {Number(manga.viewCount).toLocaleString("th-TH")} ครั้งที่อ่าน
               </p>
               <MangaViewRating
                 key={manga.id + ":header"}
@@ -433,27 +433,31 @@ export default async function MangaPage({ params }: MangaPageProps) {
                   />
                 ))}
               </div>
-              {authorCredits.map((person) => (
-                <div key={person.id} className="mb-2.5 [overflow-wrap:anywhere]">
-                  <p className="text-sm">
-                    {person.role}: {person.name}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {parseSocialLinks(person.socialLinks).map((link) => (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 text-sm font-medium text-magga-text no-underline transition hover:border-magga-gold/50 hover:bg-magga-gold/10 hover:text-magga-gold-hover"
-                      >
-                        <SocialLinkIcon url={link.url} />
-                        <span>{link.label || person.name}</span>
-                      </a>
-                    ))}
+              {authorCredits.map((person) => {
+                const links = parseSocialLinks(person.socialLinks);
+                if (links.length === 0) return null;
+                return (
+                  <div key={person.id} className="mb-2.5 [overflow-wrap:anywhere]">
+                    <p className="text-xs font-medium text-magga-text-muted">
+                      ช่องทางติดตาม {person.name}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {links.map((link) => (
+                        <a
+                          key={link.url}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-3.5 py-1.5 text-sm font-medium text-magga-text no-underline transition hover:border-magga-gold/50 hover:bg-magga-gold/10 hover:text-magga-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
+                        >
+                          <SocialLinkIcon url={link.url} />
+                          <span>{link.label || person.name}</span>
+                        </a>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </section>
           </div>
         </div>
@@ -461,7 +465,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
 
       <div
         id="reader-start"
-        className="mx-auto mt-4 max-w-[1200px] scroll-mt-[72px] px-0 lg:px-6"
+        className="mx-auto mt-4 max-w-[1280px] scroll-mt-[72px] px-0 lg:px-6"
       >
         <SuspendedMangaReader
           mangaId={manga.id}
@@ -471,7 +475,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
           pages={pages}
         />
       </div>
-      <div className="mx-auto max-w-[1200px] px-0 lg:px-6">
+      <div className="mx-auto max-w-[1280px] px-0 lg:px-6">
         <div className="mt-8 flex flex-col items-center">
           <div className="w-full max-w-none px-4 sm:px-6 lg:max-w-[1000px] lg:px-0">
             <AdContainer placement="manga-end" />

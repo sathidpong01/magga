@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import MangaCard, { MangaWithDetails } from "./MangaCard";
 import { AdCard } from "@/app/components/features/ads";
@@ -133,12 +133,15 @@ export default function InfiniteMangaGrid({
     return () => controller.abort();
   }, [isSessionPending, actorId]);
 
-  const filteredMangas =
-    blockedTagIds.length === 0
-      ? mangas
-      : mangas.filter(
-          (manga) => !manga.tags.some((tag) => blockedTagIds.includes(tag.id)),
-        );
+  const filteredMangas = useMemo(
+    () =>
+      blockedTagIds.length === 0
+        ? mangas
+        : mangas.filter(
+            (manga) => !manga.tags.some((tag) => blockedTagIds.includes(tag.id)),
+          ),
+    [blockedTagIds, mangas]
+  );
 
   useEffect(() => {
     listGeneration.current++;
@@ -236,7 +239,7 @@ export default function InfiniteMangaGrid({
   }, [page, hasMore, scope]);
 
   // สร้าง items พร้อม ads แทรก
-  const itemsWithAds = (() => {
+  const itemsWithAds = useMemo(() => {
     if (ads.length === 0) {
       return filteredMangas.map((manga) => ({
         type: "manga" as const,
@@ -279,15 +282,27 @@ export default function InfiniteMangaGrid({
     }
 
     return items;
-  })();
+  }, [ads, filteredMangas]);
+
+  const hiddenByBlockedTags = mangas.length > 0 && filteredMangas.length === 0;
+  const estimatedRows = Math.min(Math.ceil(itemsWithAds.length / 4), 3);
 
   return (
     <>
-      {filteredMangas.length === 0 && !isLoading && <EmptyState />}
-      {/* Add minHeight to prevent CLS when grid content loads */}
+      {!isLoading && hiddenByBlockedTags && (
+        <EmptyState
+          title="รายการทั้งหมดถูกซ่อนตามแท็กที่คุณบล็อก"
+          description="คุณสามารถปรับรายการแท็กที่บล็อกได้ในหน้าตั้งค่าบัญชี"
+          showClearFilters={false}
+          actionHref="/settings"
+          actionLabel="จัดการแท็กที่บล็อก"
+        />
+      )}
+      {!isLoading && mangas.length === 0 && <EmptyState />}
+      {/* Reserve realistic row height to avoid CLS without leaving giant voids on small result sets */}
       <div
-        className="grid grid-cols-2 content-start gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
-        style={{ minHeight: filteredMangas.length ? 400 * 3 : 0 }}
+        className="grid grid-cols-2 content-start gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6"
+        style={{ minHeight: estimatedRows > 0 ? estimatedRows * 360 : 0 }}
       >
         {itemsWithAds.map((item, index) => (
           <div

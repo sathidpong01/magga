@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ExternalLink, Globe, X } from "lucide-react";
 import { TelegramBrandIcon, XBrandIcon } from "@/app/components/ui/icons";
-import { MaggaGlassButton } from "@/app/components/ui/primitives";
+import { Breadcrumb, MaggaGlassButton } from "@/app/components/ui/primitives";
 import { type AuthorProfile } from "@/lib/manga-list";
 import { cn } from "@/lib/cn";
 
@@ -131,34 +131,20 @@ export default function AuthorHeaderCard({ author }: AuthorHeaderCardProps) {
 
   return (
     <div className="mb-7">
-      {/* Breadcrumbs matching Tailspace: Home > Browse > Frank Motta */}
-      <div className="mb-3.5 flex flex-wrap items-center gap-2 text-[0.88rem]">
-        <Link
-          href="/"
-          className="inline-flex items-center font-medium text-magga-gold-hover no-underline hover:underline"
-        >
-          หน้าแรก
-        </Link>
-        <span className="select-none text-[0.85rem] text-magga-text-muted">
-          &gt;
-        </span>
-        <span className="text-[0.88rem] font-normal text-magga-text-secondary">
-          ผู้แต่ง
-        </span>
-        <span className="select-none text-[0.85rem] text-magga-text-muted">
-          &gt;
-        </span>
-        <span className="text-[0.88rem] font-medium text-magga-text">
-          {author.name}
-        </span>
-      </div>
+      <Breadcrumb
+        items={[
+          { label: "หน้าแรก", href: "/" },
+          { label: "ผู้แต่ง" },
+          { label: author.name },
+        ]}
+      />
 
       {/* Hero Author Card */}
-      <div className="relative rounded-[14px] border border-white/[0.08] bg-[#17181c] p-5 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.4)] transition-colors duration-200 hover:border-white/[0.12] sm:p-6">
+      <div className="relative rounded-[14px] border border-magga-border bg-magga-surface-muted p-5 shadow-magga-card transition-colors duration-200 hover:border-white/[0.12] sm:p-6">
         {/* Top Row: Author Name + Badge + Clear Filter Button */}
         <div className="flex flex-wrap items-start justify-between gap-3 sm:items-center">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[1.6rem] font-bold leading-[1.75] text-white sm:text-[2rem]">
+            <h1 className="text-[1.6rem] font-bold leading-[1.3] tracking-[-0.015em] text-white sm:text-[2rem]">
               {author.name}
             </h1>
 

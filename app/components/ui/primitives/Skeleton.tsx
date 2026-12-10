@@ -20,11 +20,12 @@ export function Skeleton({
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse bg-white/[0.08]",
+        "relative block overflow-hidden bg-white/[0.06]",
+        "after:absolute after:inset-0 after:-translate-x-full after:animate-[shimmer_1.6s_infinite] after:bg-gradient-to-r after:from-transparent after:via-white/[0.07] after:to-transparent after:content-['']",
         variant === "circular" && "rounded-full",
         variant === "rounded" && "rounded-lg",
         variant === "rectangular" && "rounded",
-        variant === "text" && "rounded h-[1em]",
+        variant === "text" && "h-[1em] rounded",
         className
       )}
       style={{

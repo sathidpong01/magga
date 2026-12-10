@@ -21,8 +21,8 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="mt-auto border-t border-white/[0.08] bg-[#111113] px-4 py-8 text-[#a1a1aa] sm:py-10">
-      <div className="mx-auto max-w-[1200px] px-0 sm:px-2">
+    <footer className="mt-auto border-t border-magga-border bg-[#111113] py-8 text-magga-text-secondary sm:py-10">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2">
           <div>
             <div className="mb-3">
@@ -38,21 +38,21 @@ export default function Footer() {
                 }}
               />
             </div>
-            <p className="max-w-[440px] text-sm leading-[1.75] text-[#8e8e93]">
+            <p className="max-w-[440px] text-sm leading-[1.75] text-magga-text-muted">
               รวมการ์ตูนและโดจินชิแนว Furry แปลไทย
               เลือกอ่านเรื่องที่สนใจตามหมวดหมู่และแท็กได้บน MAGGA
             </p>
           </div>
 
           <div className="text-left md:text-right">
-            <p className="mb-3 text-sm font-semibold text-[#e4e4e7]">
-              นโยบาย & ข้อมูล
+            <p className="mb-3 text-sm font-semibold text-magga-text">
+              นโยบาย &amp; ข้อมูล
             </p>
             <div className="flex flex-col items-start gap-2.5 md:items-end">
               <button
                 type="button"
                 onClick={openPrivacySettings}
-                className="inline-flex min-h-[44px] cursor-pointer items-center bg-transparent p-0 text-sm font-semibold text-[#a1a1aa] transition hover:text-[#f59e0b]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded bg-transparent p-0 text-sm font-semibold text-magga-text-secondary transition hover:text-magga-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
               >
                 ตั้งค่าความเป็นส่วนตัว
               </button>
@@ -60,7 +60,7 @@ export default function Footer() {
                 <NextLink
                   key={link.href}
                   href={link.href}
-                  className="text-sm text-[#a1a1aa] no-underline transition hover:text-[#f59e0b] hover:underline"
+                  className="rounded text-sm text-magga-text-secondary no-underline transition hover:text-magga-gold-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                 >
                   {link.label}
                 </NextLink>
@@ -72,26 +72,26 @@ export default function Footer() {
         <hr className="my-6 border-0 border-t border-white/[0.06] sm:my-7" />
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-[#a1a1aa]">
+          <p className="text-xs text-magga-text-secondary">
             Copyright © {new Date().getFullYear()} MAGGA. All rights reserved.
           </p>
 
           <div className="flex items-center gap-5">
             <NextLink
               href="/changelog"
-              className="text-[0.85rem] font-medium text-[#f59e0b] no-underline transition hover:text-[#fbbf24] hover:underline"
+              className="rounded text-[0.85rem] font-medium text-magga-gold-hover no-underline transition hover:text-amber-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
             >
-              Changelog
+              ประวัติการอัปเดต
             </NextLink>
 
-            <div className="min-w-[50px]">
+            <div className="min-w-[68px]">
               {mounted && !session && (
                 <NextLink
                   href="/auth/signin"
                   prefetch={false}
-                  className="text-xs font-semibold text-[#a1a1aa] no-underline transition hover:text-[#f4f4f5]"
+                  className="rounded text-xs font-semibold text-magga-text-secondary no-underline transition hover:text-magga-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
                 >
-                  Sign In
+                  เข้าสู่ระบบ
                 </NextLink>
               )}
             </div>
@@ -100,9 +100,9 @@ export default function Footer() {
               href="https://www.facebook.com/nightsu9/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-[#a1a1aa] no-underline transition hover:text-[#f59e0b] hover:underline"
+              className="rounded text-xs text-magga-text-secondary no-underline transition hover:text-magga-gold-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
             >
-              Create by Nightsu ❤️
+              Created by Nightsu
             </a>
           </div>
         </div>

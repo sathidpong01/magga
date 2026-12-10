@@ -38,7 +38,8 @@ export function Chip({
     "inline-flex items-center gap-1.5 rounded-lg border font-semibold whitespace-nowrap transition leading-[1.75]",
     size === "sm" ? "min-h-[28px] px-2.5 text-xs" : "min-h-[32px] px-3 text-[0.82rem]",
     toneClasses[tone],
-    (href || onClick) && "cursor-pointer hover:border-magga-gold/50 hover:text-magga-gold-hover",
+    (href || onClick) &&
+      "cursor-pointer hover:border-magga-gold/50 hover:text-magga-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover",
     className
   );
 

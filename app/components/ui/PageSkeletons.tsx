@@ -26,62 +26,60 @@ export function HomeSkeleton({
   resume?: boolean;
 }) {
   return (
-    <div className="mx-auto max-w-[1536px] px-4 sm:px-6">
-      <div className="my-2" data-skeleton="home">
-        {author ? (
-          <div className="mb-7">
-            <SkeletonLine width={220} height={24.64} />
-            <div className="mt-3.5 rounded-[10px] border border-white/[0.08] bg-[#1e1e22] p-5 sm:p-6">
-              <div className="h-[44.8px] sm:h-[56px]">
-                <SkeletonLine width={300} height="100%" />
-              </div>
-              <div className="mt-2">
-                <SkeletonLine width={180} height={24} />
-              </div>
-              <div className="mt-4">
-                <SkeletonLine width={200} height={36} />
-              </div>
+    <div className="my-2" data-skeleton="home">
+      {author ? (
+        <div className="mb-7">
+          <SkeletonLine width={220} height={24} />
+          <div className="mt-3.5 rounded-[14px] border border-magga-border bg-magga-surface-muted p-5 sm:p-6">
+            <div className="h-[34px] sm:h-[42px]">
+              <SkeletonLine width={300} height="100%" />
+            </div>
+            <div className="mt-2">
+              <SkeletonLine width={180} height={24} />
+            </div>
+            <div className="mt-4">
+              <SkeletonLine width={200} height={36} />
             </div>
           </div>
-        ) : (
-          <div className="mb-3">
-            <SkeletonLine width={200} height={35} />
-            <div className="mt-1 h-[49px] sm:h-[24.5px]">
-              <Skeleton variant="rectangular" width="100%" height="100%" className="max-w-[450px]" />
-            </div>
-          </div>
-        )}
-        {!author && resume && <div className="magga-continue-slot" aria-hidden="true" />}
-        <div className="mx-auto mb-7 h-[62px] max-w-[680px] sm:h-[66px]">
-          <Skeleton variant="rectangular" width="100%" height="100%" className="rounded-xl" />
         </div>
-        <MangaGridSkeleton />
+      ) : (
+        <div className="mx-auto mb-5 flex max-w-[680px] flex-col items-center">
+          <SkeletonLine width={240} height={36} />
+          <div className="mt-2 h-[24px] w-full max-w-[420px]">
+            <Skeleton variant="rectangular" width="100%" height="100%" />
+          </div>
+        </div>
+      )}
+      {!author && resume && <div className="magga-continue-slot" aria-hidden="true" />}
+      <div className="mx-auto mb-7 h-[62px] max-w-[680px] sm:h-[66px]">
+        <Skeleton variant="rectangular" width="100%" height="100%" className="rounded-xl" />
       </div>
+      <MangaGridSkeleton />
     </div>
   );
 }
 
 export function TaxonomySkeleton({ category = false }: { category?: boolean }) {
   return (
-    <div className="mx-auto max-w-[1536px] px-4 py-5 sm:px-6 md:py-7" data-skeleton="taxonomy">
+    <div className="py-1 md:py-2" data-skeleton="taxonomy">
       <div className="mb-4">
-        <SkeletonLine width={260} height={24.64} />
+        <SkeletonLine width={260} height={24} />
       </div>
-      <div className="mb-7 rounded-[14px] border border-white/[0.08] bg-[#1e1e22] p-5 sm:p-6">
+      <div className="mb-7 rounded-[14px] border border-magga-border bg-magga-surface-muted p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="h-[44.8px] w-[280px] max-w-full sm:h-[56px]">
+          <div className="h-[34px] w-[280px] max-w-full sm:h-[42px]">
             <Skeleton variant="rectangular" width="100%" height="100%" />
           </div>
           <SkeletonLine width={164} height={32} />
         </div>
         <div className="mt-2">
-          <SkeletonLine width={280} height={24.64} />
+          <SkeletonLine width={280} height={24} />
         </div>
         <div className={`mt-1 ${category ? "h-[49px] sm:h-[24.5px]" : "h-[24.5px]"}`}>
           <Skeleton variant="rectangular" width="100%" height="100%" className="max-w-[400px]" />
         </div>
       </div>
-      <MangaGridSkeleton count={10} taxonomy />
+      <MangaGridSkeleton count={12} taxonomy />
     </div>
   );
 }
@@ -132,7 +130,7 @@ export function AccountSkeleton({ profile = false }: { profile?: boolean }) {
 export function ReaderHeroSkeleton() {
   return (
     <div className="relative overflow-hidden" data-skeleton="reader-hero">
-      <div className="mx-auto max-w-[1200px] px-4 py-4 sm:px-6 md:py-8">
+      <div className="mx-auto max-w-[1280px] px-4 py-4 sm:px-6 md:py-8">
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-x-4 gap-y-4 md:grid-cols-[256px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-6 md:gap-y-3">
           <div className="md:row-span-2">
             <div className="aspect-[3/4] w-full max-w-[256px] overflow-hidden rounded-[10px] bg-[#1e1e22]">
