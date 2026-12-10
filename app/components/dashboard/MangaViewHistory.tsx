@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
+import {
+  GlassTabs,
+  type GlassTabOption,
+} from "@/components/liquid-glass/glass-tabs";
 import { Alert, Modal, Spinner } from "@/app/components/ui/primitives";
 import { maggaColors } from "@/lib/design-tokens";
 import { authFetch } from "@/lib/auth-fetch";
@@ -11,38 +15,35 @@ import type {
   ViewPoint,
   ViewSummary,
 } from "@/lib/view-history";
-import { dashboardSelectClass } from "./system";
+import ViewHistoryInteractiveChart from "./ViewHistoryInteractiveChart";
+import {
+  formatChartDate,
+  formatPointRangeLabel,
+} from "./view-history-chart";
 
-const periods: [HistoryPeriod, string][] = [
-  ["1", "วันนี้ (รายชั่วโมง)"],
-  ["7", "7 วัน"],
-  ["30", "30 วัน"],
-  ["90", "90 วัน"],
-  ["365", "1 ปี"],
-  ["all", "ตั้งแต่โพสต์ / ข้อมูลทั้งหมด"],
+const periodOptions: readonly GlassTabOption<HistoryPeriod>[] = [
+  { value: "1", label: "วันนี้", "aria-label": "วันนี้ (รายชั่วโมง)" },
+  { value: "7", label: "7 วัน" },
+  { value: "30", label: "30 วัน" },
+  { value: "90", label: "90 วัน" },
+  { value: "365", label: "1 ปี" },
+  {
+    value: "all",
+    label: "ทั้งหมด",
+    "aria-label": "ตั้งแต่โพสต์ / ข้อมูลทั้งหมด",
+  },
 ];
 
 function dateLabel(value: string, hourly = false) {
-  return new Intl.DateTimeFormat(
-    "th-TH",
-    hourly
-      ? { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }
-      : { day: "numeric", month: "short", year: "2-digit", timeZone: "Asia/Bangkok" }
-  ).format(new Date(value.length === 10 ? value + "T00:00:00+07:00" : value));
+  return formatChartDate(value, hourly);
 }
 
-function LineChart({
-  points,
-  small = false,
-}: {
-  points: ViewPoint[];
-  small?: boolean;
-}) {
+function SparklineChart({ points }: { points: ViewPoint[] }) {
   const gradientId = useId();
-  const width = small ? 140 : 600;
-  const height = small ? 32 : 200;
-  const bottom = small ? 28 : 190;
-  const plotHeight = small ? 23 : 170;
+  const width = 140;
+  const height = 32;
+  const bottom = 28;
+  const plotHeight = 23;
   const maximum = Math.max(1, ...points.map((point) => point.views ?? 0));
   const segments: { line: string; start: number; end: number }[] = [];
   let segment: (typeof segments)[number] | null = null;
@@ -77,16 +78,10 @@ function LineChart({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
-      height={small ? 24 : 200}
+      height={24}
       style={{ display: "block", flexShrink: 0 }}
       preserveAspectRatio="none"
-      aria-hidden={small || undefined}
-      role={small ? undefined : "img"}
-      aria-label={
-        small
-          ? undefined
-          : `กราฟยอดอ่าน ค่าสูงสุดในช่วง ${maximum.toLocaleString()} ครั้ง`
-      }
+      aria-hidden
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -134,21 +129,19 @@ function LineChart({
         <g key={point.date}>
           <title>{`${dateLabel(point.date, point.date.length > 10)} · ${point.views === null ? "ยังไม่มีข้อมูล" : `${point.views.toLocaleString()} ครั้ง`}`}</title>
           {point.views === null ? (
-            small && (
-              <line
-                x1={point.x}
-                x2={point.x}
-                y1={bottom - 2}
-                y2={bottom + 2}
-                stroke={maggaColors.textMuted}
-                vectorEffect="non-scaling-stroke"
-              />
-            )
+            <line
+              x1={point.x}
+              x2={point.x}
+              y1={bottom - 2}
+              y2={bottom + 2}
+              stroke={maggaColors.textMuted}
+              vectorEffect="non-scaling-stroke"
+            />
           ) : (
             <circle
               cx={point.x}
               cy={point.y}
-              r={small ? 2.5 : points.length < 32 ? 3 : 1}
+              r={2.5}
               fill={maggaColors.archiveGoldHover}
             />
           )}
@@ -168,16 +161,37 @@ export function HistoryDialog({
   close: () => void;
 }) {
   const [period, setPeriod] = useState<HistoryPeriod>("7");
-  const [data, setData] = useState<ViewHistory | null>(null);
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    history: ViewHistory;
+  } | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
+  const cacheRef = useRef<{
+    id: string;
+    byPeriod: Partial<Record<HistoryPeriod, ViewHistory>>;
+  }>({ id, byPeriod: {} });
+
+  const data = loaded?.id === id ? loaded.history : null;
+
   useEffect(() => {
+    if (cacheRef.current.id !== id) {
+      cacheRef.current = { id, byPeriod: {} };
+    }
+
+    const cached = cacheRef.current.byPeriod[period];
+    if (cached) {
+      setLoaded({ id, history: cached });
+      setError("");
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    setData(null);
     void authFetch(`/api/admin/manga/${id}/view-history?period=${period}`, {
       signal: controller.signal,
     })
@@ -187,7 +201,10 @@ export function HistoryDialog({
         return body as ViewHistory;
       })
       .then((body) => {
-        if (!controller.signal.aborted) setData(body);
+        if (!controller.signal.aborted) {
+          cacheRef.current.byPeriod[period] = body;
+          setLoaded({ id, history: body });
+        }
       })
       .catch((reason: Error) => {
         if (!controller.signal.aborted) setError(reason.message);
@@ -229,36 +246,24 @@ export function HistoryDialog({
       </div>
 
       <div className="p-5">
-        <div className="mb-4">
-          <label
-            htmlFor="history-period-select"
-            className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
-          >
-            ช่วงเวลา
-          </label>
-          <select
-            id="history-period-select"
+        <div className="mb-4 overflow-x-auto py-1">
+          <GlassTabs<HistoryPeriod>
+            aria-label="ช่วงเวลา"
+            size="sm"
             value={period}
-            onChange={(event) =>
-              setPeriod(event.target.value as HistoryPeriod)
-            }
-            className={dashboardSelectClass}
-          >
-            {periods.map(([value, label]) => (
-              <option
-                key={value}
-                value={value}
-                className="bg-[#17181c] text-[#f4f4f5]"
-              >
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={setPeriod}
+            highlightClassName="bg-[#d97706]"
+            options={periodOptions}
+            className="border border-white/[0.08] bg-[#17181c] dark:bg-[#17181c]"
+          />
         </div>
 
-        <div className="min-h-[280px]" aria-live="polite" aria-busy={loading}>
-          {loading && (
-            <div className="flex min-h-[280px] flex-col items-center justify-center">
+        <div className="min-h-[300px]" aria-busy={loading}>
+          {loading && !data && (
+            <div
+              className="flex min-h-[300px] flex-col items-center justify-center"
+              aria-live="polite"
+            >
               <Spinner size={28} />
               <p className="mt-4 text-sm text-[#a1a1aa]">กำลังโหลดสถิติ</p>
             </div>
@@ -267,10 +272,14 @@ export function HistoryDialog({
           {error && (
             <Alert
               severity="warning"
+              className="mb-4"
               action={
                 <button
                   type="button"
-                  onClick={() => setRetry((value) => value + 1)}
+                  onClick={() => {
+                    delete cacheRef.current.byPeriod[period];
+                    setRetry((value) => value + 1);
+                  }}
                   className="cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
                 >
                   ลองใหม่
@@ -283,41 +292,42 @@ export function HistoryDialog({
 
           {data && (
             <>
-              <p className="font-bold text-[#f4f4f5]">
-                {data.total.toLocaleString()} ครั้งที่มีข้อมูลในช่วงนี้
-              </p>
-              <p className="text-sm text-[#a1a1aa]">
-                {dateLabel(data.from)} ถึง {dateLabel(data.to)} · เวลาไทย
-                {data.hourly
-                  ? " · รายชั่วโมง"
-                  : data.bucketDays > 1
-                    ? ` · รวมทุก ${data.bucketDays} วัน`
-                    : " · รายวัน"}
-              </p>
-              <p className="mb-2 text-xs text-[#a1a1aa]">
-                แกนตั้ง 0 ถึง{" "}
-                {Math.max(
-                  1,
-                  ...data.points.map((point) => point.views ?? 0)
-                ).toLocaleString()}{" "}
-                ครั้ง
-              </p>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <p className="text-xl font-bold text-[#f4f4f5] tabular-nums">
+                    {data.total.toLocaleString()}{" "}
+                    <span className="text-sm font-medium text-[#a1a1aa]">
+                      ครั้งในช่วงนี้
+                    </span>
+                  </p>
+                  <p className="text-xs text-[#a1a1aa]">
+                    {dateLabel(data.from)} ถึง {dateLabel(data.to)} · เวลาไทย
+                    {data.hourly
+                      ? " · รายชั่วโมง"
+                      : data.bucketDays > 1
+                        ? ` · รวมทุก ${data.bucketDays} วัน`
+                        : " · รายวัน"}
+                  </p>
+                </div>
 
-              <LineChart points={data.points} />
-
-              <div className="mt-1 flex justify-between text-xs text-[#a1a1aa]">
-                <span>
-                  {dateLabel(data.points[0]?.date ?? data.from, data.hourly)}
-                </span>
-                <span>
-                  {dateLabel(data.points.at(-1)?.date ?? data.to, data.hourly)}
-                </span>
+                <div className="text-right">
+                  {data.peak ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d97706]/30 bg-[#d97706]/12 px-2.5 py-1 text-xs font-medium text-[#f59e0b] tabular-nums">
+                      สูงสุด {dateLabel(data.peak.date)} ·{" "}
+                      {data.peak.views.toLocaleString()} ครั้ง
+                    </span>
+                  ) : (
+                    <span className="text-xs text-[#a1a1aa]">
+                      ยังไม่มียอดอ่านในช่วงนี้
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <p className="mt-2 text-sm text-[#f4f4f5]">
-                {data.peak
-                  ? `วันที่ยอดอ่านสูงสุด: ${dateLabel(data.peak.date)} · ${data.peak.views.toLocaleString()} ครั้ง`
-                  : "ยังไม่มียอดอ่านในช่วงที่มีข้อมูล"}
+              <ViewHistoryInteractiveChart data={data} isRefreshing={loading} />
+
+              <p className="mt-2 text-xs text-[#8b8b94]">
+                ชี้เมาส์หรือแตะลากบนกราฟเพื่อดูยอดอ่านแต่ละช่วงเวลา
               </p>
 
               <Alert severity="info" className="mt-4">
@@ -342,7 +352,7 @@ export function HistoryDialog({
                           {data.hourly
                             ? "เวลา"
                             : data.bucketDays > 1
-                              ? "วันเริ่มช่วง"
+                              ? "ช่วงวันที่"
                               : "วันที่"}
                         </th>
                         <th scope="col" className="p-2 font-semibold">
@@ -357,7 +367,12 @@ export function HistoryDialog({
                           className="border-b border-white/[0.08]"
                         >
                           <td className="p-2">
-                            {dateLabel(point.date, data.hourly)}
+                            {formatPointRangeLabel(
+                              point,
+                              data.hourly,
+                              data.bucketDays,
+                              data.to
+                            )}
                           </td>
                           <td className="p-2 tabular-nums">
                             {point.views === null
@@ -412,7 +427,7 @@ export default function MangaViewHistory({
             >
               {label}
             </span>
-            <LineChart points={initial.points} small />
+            <SparklineChart points={initial.points} />
           </>
         ) : (
           <span id={labelId} className="text-xs leading-[1.45] font-medium">

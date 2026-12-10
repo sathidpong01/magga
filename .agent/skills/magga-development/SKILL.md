@@ -1,6 +1,6 @@
 ---
 name: magga-development
-description: Comprehensive development guidelines for Magga - a Next.js manga management system with PostgreSQL, Drizzle ORM, Better Auth, and Material-UI v7. Features include user profiles, blocking system, comment moderation, avatar uploads. Use when making changes to the codebase, adding features, fixing bugs, or optimizing performance.
+description: Comprehensive development guidelines for Magga - a Next.js manga management system with PostgreSQL, Drizzle ORM, Better Auth, Tailwind CSS v4, custom UI primitives, and Liquid Glass UI. Features include user profiles, blocking system, comment moderation, view history analytics, and avatar/manga uploads. Use when making changes to the codebase, adding features, fixing bugs, or optimizing performance.
 ---
 
 # Magga Development Skill
@@ -15,13 +15,14 @@ This skill provides guidelines for developing features in the Magga manga manage
 
 | Stack | Version |
 |-------|---------|
-| **Framework** | Next.js 16.2.6 (App Router) |
+| **Framework** | Next.js 16.5.1 (App Router) |
+| **React** | React 19.3.1 |
+| **Runtime & Package Manager** | Bun 1.4.4 (`.bun-version`) |
 | **Database** | PostgreSQL via `pg` + `postgres` drivers |
-| **ORM** | Drizzle ORM 0.45.2 |
-| **Authentication** | Better Auth 1.6.9 (Credentials + Google OAuth) |
-| **UI Library** | Material-UI (MUI) v7.3.11 |
-| **Styling** | Tailwind CSS v4 |
-| **Language** | TypeScript 6.0 |
+| **ORM** | Drizzle ORM 0.45.4 |
+| **Authentication** | Better Auth 1.7.30 (Credentials + Google OAuth) |
+| **UI & Styling** | Tailwind CSS v4 + custom primitives (`app/components/ui/primitives/`) + Liquid Glass (`components/liquid-glass/` via `@ui-sdk/react`) + Lucide React |
+| **Language** | TypeScript 6.0.3 |
 | **Storage** | Cloudflare R2 (images & avatars via `@aws-sdk/client-s3`) |
 | **Deployment** | Vercel Hobby Plan |
 
@@ -34,7 +35,7 @@ Use this skill when:
 - Fixing bugs or issues
 - Optimizing performance
 - Working with the database schema
-- Implementing UI components
+- Implementing UI components or admin dashboard views
 - Setting up authentication flows
 - Deploying to Vercel
 - Curating manga or author metadata via MCP: use the `magga-metadata-curation` skill
@@ -55,13 +56,15 @@ Before finishing any codebase change, update the project version in `package.jso
 ```
 Is it a new page?
 ├─ YES → Create in `app/` directory following App Router conventions
+│         ├─ Admin pages live under `app/dashboard/admin/`
 │         ├─ Use Server Components by default
 │         ├─ Add 'use client' only when needed (forms, interactivity)
 │         └─ Create loading.tsx and error.tsx for better UX
 │
 └─ NO → Is it a component?
-         ├─ YES → Is it UI-only or feature-specific?
-         │        ├─ UI-only → Add to `app/components/ui/`
+         ├─ YES → Is it a primitive, dashboard, or feature component?
+         │        ├─ UI primitive → Add to `app/components/ui/primitives/`
+         │        ├─ Dashboard shared → Add to `app/components/dashboard/`
          │        └─ Feature-specific → Add to `app/components/features/`
          │
          └─ NO → Is it an API endpoint?
@@ -75,7 +78,7 @@ Is it a new page?
 
 ```
 Need to modify database?
-├─ Update `db/schema.ts` (PostgreSQL dialect)
+├─ Update `db/schema.ts` (or domain schema file imported by `db/schema.ts`)
 ├─ Run `bun run db:generate` then `bun run db:migrate`
 ├─ Update TypeScript types if needed
 └─ Update affected API endpoints and components
@@ -87,7 +90,7 @@ Need to modify database?
 Creating new API endpoint?
 ├─ Create route.ts in `app/api/<endpoint>/`
 ├─ Implement proper HTTP methods (GET, POST, PUT, DELETE)
-├─ Add authentication check using Better Auth session
+├─ Add authentication check using Better Auth session / `authenticateRequest`
 ├─ Validate request body/params with Zod
 ├─ Handle errors gracefully
 └─ Return appropriate status codes and data
@@ -100,8 +103,9 @@ Creating new API endpoint?
 - [ ] Code follows TypeScript best practices
 - [ ] No unused imports or variables
 - [ ] Proper error handling with try-catch blocks
-- [ ] Console.logs removed (except for debugging purposes)
-- [ ] Accessibility considerations (ARIA labels, semantic HTML)
+- [ ] Console.logs removed (except for structured server diagnostics)
+- [ ] Accessibility considerations (ARIA labels, keyboard navigation, semantic HTML)
+- [ ] Unit/integration tests written with `bun:test` under `__tests__/`
 
 ### ✅ Next.js 16+ Specific
 
@@ -123,19 +127,21 @@ Creating new API endpoint?
 
 ### ✅ Authentication & Security
 
-- [ ] Routes protected with Better Auth session checks
+- [ ] Routes protected with Better Auth session checks (`authenticateRequest` / `requireAdminPage`)
 - [ ] Role-based access control (RBAC) implemented where needed
 - [ ] Input sanitization for user-provided data
-- [ ] CSRF protection enabled
+- [ ] CSRF protection enabled (`authFetch` on client mutations/admin reads)
 - [ ] Sensitive data not exposed in client components
 
-### ✅ UI/UX (MUI v7)
+### ✅ UI/UX (Tailwind CSS v4 + Custom Primitives + Liquid Glass)
 
-- [ ] Responsive design (mobile, tablet, desktop)
-- [ ] Loading states with skeletons
-- [ ] Error boundaries for error handling
-- [ ] Consistent styling with MUI theme and `maggaColors` from `@/lib/design-tokens`
-- [ ] **Strict No Purple Policy**: No `#8b5cf6`, `#7c3aed`, or purple tints; use Archive Gold (`#d97706` / `#f59e0b`)
+- [ ] Responsive design (mobile, tablet, desktop) with zero horizontal overflow
+- [ ] Loading states with skeletons (`Skeleton`) or non-blocking refresh indicators
+- [ ] Prevent CLS: fixed/reserved dimensions on dynamic containers, wrap floating overlays in `<Portal>`
+- [ ] Use shared primitives from `@/app/components/ui/primitives` (`Modal`, `Alert`, `Spinner`, `Chip`, `MaggaGlassButton`, `Portal`, `Tooltip`, etc.) and dashboard helpers from `@/app/components/dashboard/system`
+- [ ] Keep `components/liquid-glass/` (`GlassTabs`, `GlassButton`, `GlassActionButton`, `GlassLens`) unmodified verbatim; customize only via props, `className`, `highlightClassName`, or wrappers in `app/components/ui/primitives/`
+- [ ] Consistent styling with `maggaColors`, `maggaRadii`, `maggaShadows` from `@/lib/design-tokens`
+- [ ] **Strict No Purple Policy**: No `#8b5cf6`, `#7c3aed`, `#a78bfa`, or purple/violet tints; use Archive Gold (`#d97706` / `#f59e0b`)
 - [ ] Manga cards use 3:4 aspect ratio, frosted glass category badge, 1-line title, and 1-line author
 - [ ] Refer to `DESIGN_SYSTEM.md` for full component specifications
 - [ ] Form validation with helpful error messages
@@ -184,18 +190,14 @@ export default async function MangaPage({
 ### Protected API Route
 
 ```typescript
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { authenticateRequest } from "@/lib/auth-helpers";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { manga as mangaTable } from "@/db/schema";
 
 export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await authenticateRequest(request, { role: "admin" });
+  if (!auth.ok) return auth.response;
 
   try {
     const body = await request.json();
@@ -208,33 +210,43 @@ export async function POST(request: Request) {
 }
 ```
 
-### Form Component with React 19 Patterns
+### Form Component with React 19 & Magga Primitives
 
 ```typescript
 "use client";
 
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { TextField, Button } from "@mui/material";
+import { dashboardTextFieldClass } from "@/app/components/dashboard/system";
+import { MaggaGlassButton } from "@/app/components/ui/primitives";
+import { authFetch } from "@/lib/auth-fetch";
 
 export default function MangaForm() {
   const router = useRouter();
   const [state, action, pending] = useActionState(
-    async (prevState: unknown, formData: FormData) => {
-      const response = await fetch("/api/manga", {
+    async (_prevState: { error?: string; success?: boolean } | null, formData: FormData) => {
+      const response = await authFetch("/api/manga", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(formData)),
       });
       if (!response.ok) return { error: "Failed to create manga" };
-      router.push("/admin/manga");
+      router.push("/dashboard/admin/manga");
       router.refresh();
       return { success: true };
     },
     null
   );
 
-  return <form action={action}>{/* Form fields */}</form>;
+  return (
+    <form action={action} className="space-y-4">
+      <input name="title" className={dashboardTextFieldClass} required />
+      {state?.error && <p className="text-sm text-[#f87171]">{state.error}</p>}
+      <MaggaGlassButton type="submit" tone="gold" disabled={pending}>
+        {pending ? "กำลังบันทึก..." : "บันทึก"}
+      </MaggaGlassButton>
+    </form>
+  );
 }
 ```
 
@@ -242,54 +254,62 @@ export default function MangaForm() {
 
 ```
 magga/
-├── AGENTS.md             # Project rules (read this first!)
+├── AGENTS.md                   # Project rules (read this first!)
+├── DESIGN_SYSTEM.md            # Visual & component standards
+├── __tests__/                  # bun:test unit & integration tests
 ├── app/
-│   ├── (auth)/           # Authentication pages (login, register)
-│   ├── admin/            # Admin dashboard and management
-│   ├── api/              # API routes
-│   │   └── user/         # User-specific APIs (avatar, blocked, comments)
-│   ├── components/       # React components
-│   │   ├── features/     # Feature-specific components
-│   │   ├── forms/        # Form components
-│   │   ├── layout/       # Layout components
-│   │   └── ui/           # Reusable UI components
-│   ├── manga/            # Manga-related pages
-│   ├── profile/          # User profile pages
-│   └── settings/         # Account settings
-├── db/                   # Drizzle instance + schema (PostgreSQL)
-│   ├── index.ts          # Singleton db connection
-│   └── schema.ts         # Table definitions
-├── lib/                  # Utility functions
-│   ├── auth.ts           # Better Auth config
-│   └── rate-limit.ts     # Rate limiting
-├── public/               # Static assets
-└── types/                # TypeScript type definitions
+│   ├── (home)/                 # Public catalog & landing pages
+│   ├── [mangaId]/              # Public manga detail & reader
+│   ├── api/                    # API routes (admin, auth, manga, user, mcp)
+│   ├── auth/                   # Authentication pages
+│   ├── components/             # React components
+│   │   ├── common/             # Shared cross-cutting components
+│   │   ├── dashboard/          # Admin dashboard system, charts, controls
+│   │   ├── features/           # Feature-specific components
+│   │   ├── forms/              # Form components
+│   │   ├── layout/             # Header, footer, shell
+│   │   ├── modals/             # Feature modals
+│   │   └── ui/primitives/      # Reusable Tailwind v4 UI primitives
+│   ├── dashboard/admin/        # Admin workspace (overview, manga, metadata, comments, users, etc.)
+│   ├── profile/                # User profile pages
+│   └── settings/               # Account settings
+├── components/liquid-glass/    # Verbatim Liquid Glass controls (GlassTabs, GlassButton, etc.)
+├── db/                         # Drizzle instance + PostgreSQL schemas & migrations
+│   ├── index.ts                # Singleton db connection
+│   └── schema.ts               # Core schema entrypoint
+├── lib/                        # Utilities, auth, design tokens, view history, rate-limit
+├── public/                     # Static assets
+└── types/                      # TypeScript type definitions
 ```
 
 ## Helpful Commands
 
 ```bash
 # Development
-bun run dev                # Start dev server
+bun install --frozen-lockfile   # Install pinned dependencies
+bun run dev                     # Start dev server
+
+# Validation
+bun run typecheck               # Run TypeScript check
+bun run lint                    # Run ESLint
+bun run test                    # Run bun:test suite with file isolation
 
 # Database (PostgreSQL + Drizzle)
-bun run db:generate        # Generate migration files
-bun run db:migrate         # Apply migrations to DB
-bun run db:push            # Push schema (dev/prototyping only)
-bun run db:studio          # Open Drizzle Studio UI
+bun run db:generate             # Generate migration files
+bun run db:migrate              # Apply migrations to DB
+bun run db:push                 # Push schema (dev/prototyping only)
+bun run db:studio               # Open Drizzle Studio UI
 
-# Build & Production
-bun run build              # Build for production
-bun run start                  # Start production server
-
-# Code Quality
-bun run lint               # Run ESLint
+# Release & Build
+bun run version patch|minor|major  # Sync version in package.json and bun.lock
+bun run build                   # Production build (includes auth:check)
+bun run start                   # Start production server
 ```
 
 ## Common Issues & Solutions
 
 ### Issue: Hydration Mismatch
-**Solution**: Ensure server and client render the same content. Use `suppressHydrationWarning` or wrap dynamic content in Client Components.
+**Solution**: Ensure server and client render the same content. Wrap client-only floating overlays in `<Portal>` and guard browser-only APIs (`window`, `ResizeObserver`) inside `useEffect`.
 
 ### Issue: `params` / `cookies()` / `headers()` not awaited
 **Solution**: All these APIs are async in Next.js 15+. Always `await` them.
@@ -303,7 +323,7 @@ const headersList = await headers();
 **Solution**: Verify Better Auth config in `lib/auth.ts`, check `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` env vars, ensure cookies are set correctly.
 
 ### Issue: Build Errors on Vercel
-**Solution**: Run `bun run build` locally first. Check TypeScript errors, verify all env vars are set in Vercel dashboard.
+**Solution**: Run `bun run typecheck`, `bun run lint`, and `bun run build` locally first. Check TypeScript errors and verify all env vars in the Vercel dashboard.
 
 ### Issue: API Route Timeout on Vercel Hobby
 **Solution**: Hobby plan has 60s max execution. Avoid long-running operations. Move heavy tasks to async patterns or reduce data processing.
@@ -315,6 +335,6 @@ const headersList = await headers();
 
 - [Next.js Docs](https://nextjs.org/docs)
 - [Drizzle ORM Docs](https://orm.drizzle.team/docs/overview)
-- [MUI v7 Docs](https://mui.com/material-ui/getting-started/)
+- [Tailwind CSS v4 Docs](https://tailwindcss.com/docs)
 - [Better Auth Docs](https://better-auth.com/docs)
 - [Vercel Hobby Plan Limits](https://vercel.com/docs/limits/overview)
