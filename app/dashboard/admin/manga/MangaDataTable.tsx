@@ -104,9 +104,9 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
   const [selecting, setSelecting] = useState(false);
   const [historyManga, setHistoryManga] = useState<Manga | null>(null);
   const [visibilityTarget, setVisibilityTarget] = useState<Manga | null>(null);
-  const [bulkConfirm, setBulkConfirm] = useState<"delete" | "show" | null>(
-    null,
-  );
+  const [bulkConfirm, setBulkConfirm] = useState<
+    "delete" | "show" | "hide" | null
+  >(null);
 
   function requestVisibility(manga: Manga) {
     if (manga.isHidden && manga.scheduledPublishAt) setVisibilityTarget(manga);
@@ -358,7 +358,10 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
   };
 
   const selectedScheduled = mangas.filter(
-    (manga) => selected.includes(manga.id) && manga.scheduledPublishAt,
+    (manga) =>
+      selected.includes(manga.id) &&
+      manga.isHidden &&
+      Boolean(manga.scheduledPublishAt),
   );
   const allSelected = !!mangas.length && selected.length === mangas.length;
   const someSelected = !!selected.length && selected.length < mangas.length;
@@ -417,7 +420,11 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
               <button
                 type="button"
                 disabled={bulkBusy || !selected.length}
-                onClick={() => void runBulkAction("hide")}
+                onClick={() =>
+                  selectedScheduled.length
+                    ? setBulkConfirm("hide")
+                    : void runBulkAction("hide")
+                }
                 className={cn(dashboardGhostButtonClass, "min-h-[44px] text-[#f4f4f5]")}
               >
                 ซ่อนที่เลือก
@@ -756,14 +763,18 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
           <h2 id="bulk-confirm-title" className="text-lg font-bold text-[#f4f4f5]">
             {bulkConfirm === "delete"
               ? `ลบมังงะ ${selected.length} เรื่อง?`
-              : `เผยแพร่ทันที ${selected.length} เรื่อง?`}
+              : bulkConfirm === "hide"
+                ? `ซ่อนและยกเลิกเวลา ${selected.length} เรื่อง?`
+                : `เผยแพร่ทันที ${selected.length} เรื่อง?`}
           </h2>
         </div>
         <div className="px-5 py-4 break-words">
           <p className="text-sm text-[#a1a1aa]">
             {bulkConfirm === "delete"
               ? "การลบไม่สามารถยกเลิกได้ ตรวจสอบรายการก่อนยืนยัน"
-              : `จะยกเลิกกำหนดเวลาของ ${selectedScheduled.length} เรื่อง และเผยแพร่รายการที่เลือกทันที`}
+              : bulkConfirm === "hide"
+                ? `จะยกเลิกกำหนดเวลาของ ${selectedScheduled.length} เรื่อง และซ่อนรายการที่เลือกเป็นฉบับร่าง`
+                : `จะยกเลิกกำหนดเวลาของ ${selectedScheduled.length} เรื่อง และเผยแพร่รายการที่เลือกทันที`}
           </p>
           <ul className="mt-3 max-h-[240px] list-disc overflow-auto pl-5 text-sm break-words text-[#f4f4f5]">
             {mangas
@@ -795,7 +806,9 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
               ? "กำลังบันทึก…"
               : bulkConfirm === "delete"
                 ? "ยืนยันการลบ"
-                : "เผยแพร่ทันที"}
+                : bulkConfirm === "hide"
+                  ? "ยืนยันซ่อนและยกเลิกเวลา"
+                  : "เผยแพร่ทันที"}
           </MaggaGlassButton>
         </div>
       </AdminDialog>

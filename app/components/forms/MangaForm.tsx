@@ -581,6 +581,11 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   const scheduleInputRef = useRef<HTMLInputElement>(null);
   const pendingInvalidField = useRef<string | null>(null);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [publishNowConfirmOpen, setPublishNowConfirmOpen] = useState(false);
+  const [storedIsHidden, setStoredIsHidden] = useState(manga?.isHidden ?? false);
+  const [storedScheduledAt, setStoredScheduledAt] = useState<string | null>(
+    manga?.scheduledPublishAt ?? null
+  );
 
   const focusInvalidField = (field: string) => {
     if (field === "scheduledPublishAt") {
@@ -642,12 +647,35 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     receivedAt: number;
   } | null>(null);
 
+  const prevMangaPubRef = useRef({
+    id: manga?.id,
+    isHidden: manga?.isHidden,
+    scheduledPublishAt: manga?.scheduledPublishAt,
+  });
+
+  useEffect(() => {
+    const prev = prevMangaPubRef.current;
+    if (
+      prev.id !== manga?.id ||
+      prev.isHidden !== manga?.isHidden ||
+      prev.scheduledPublishAt !== manga?.scheduledPublishAt
+    ) {
+      prevMangaPubRef.current = {
+        id: manga?.id,
+        isHidden: manga?.isHidden,
+        scheduledPublishAt: manga?.scheduledPublishAt,
+      };
+      setStoredIsHidden(manga?.isHidden ?? false);
+      setStoredScheduledAt(manga?.scheduledPublishAt ?? null);
+    }
+  }, [manga?.id, manga?.isHidden, manga?.scheduledPublishAt]);
+
   useEffect(() => {
     if (mode !== "admin") return;
     setAdminTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-    if (manga?.isHidden && manga.scheduledPublishAt)
-      setScheduledLocalTime(toLocalPublicationInput(manga.scheduledPublishAt));
-  }, [mode, manga?.isHidden, manga?.scheduledPublishAt]);
+    if (storedIsHidden && storedScheduledAt)
+      setScheduledLocalTime(toLocalPublicationInput(storedScheduledAt));
+  }, [mode, storedIsHidden, storedScheduledAt]);
 
   useEffect(() => {
     if (mode !== "admin" || !scheduleDialogOpen) return;
@@ -930,11 +958,13 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       ? "จัดการข้อมูลหลัก ปก เนื้อหา เมทาดาทา และลำดับหน้าของเรื่องให้พร้อมเผยแพร่"
       : "กรอกข้อมูลเรื่อง ปก หน้าอ่าน และรายละเอียดที่จำเป็นเพื่อส่งให้ทีมตรวจสอบ";
 
+  const isScheduledManga = Boolean(manga && storedIsHidden && storedScheduledAt);
+
   const primaryActionLabel = manga
     ? mode === "admin"
-      ? manga.isHidden && manga.scheduledPublishAt
+      ? isScheduledManga
         ? "บันทึกโดยคงเวลาเดิม"
-        : manga.isHidden
+        : storedIsHidden
           ? "บันทึกฉบับร่าง"
           : "อัปเดตมังงะ"
       : "อัปเดตรายการฝากลง"
@@ -1311,6 +1341,34 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
       const data = await response.json();
       setScheduleDialogOpen(false);
+      setPublishNowConfirmOpen(false);
+      if (mode === "admin") {
+        if (typeof data.isHidden === "boolean") {
+          setStoredIsHidden(data.isHidden);
+        } else if (
+          publicationAction === "draft" ||
+          publicationAction === "schedule"
+        ) {
+          setStoredIsHidden(true);
+        } else if (publicationAction === "publish") {
+          setStoredIsHidden(false);
+        }
+        if ("scheduledPublishAt" in data) {
+          setStoredScheduledAt(
+            typeof data.scheduledPublishAt === "string"
+              ? data.scheduledPublishAt
+              : null
+          );
+        } else if (publicationAction === "schedule") {
+          setStoredScheduledAt(scheduledPublishAt);
+        } else if (
+          publicationAction === "draft" ||
+          publicationAction === "publish"
+        ) {
+          setStoredScheduledAt(null);
+        }
+        router.refresh();
+      }
       unsaved.markSaved();
       const cachePending =
         mode === "admin" &&
@@ -1335,8 +1393,8 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           : mode === "admin" &&
               (publicationAction === "draft" ||
                 (publicationAction === undefined &&
-                  manga?.isHidden &&
-                  !manga.scheduledPublishAt))
+                  storedIsHidden &&
+                  !storedScheduledAt))
             ? `บันทึกฉบับร่าง "${title}" เรียบร้อยแล้ว`
             : manga
               ? `อัปเดตรายการ "${title}" เรียบร้อยแล้ว`
@@ -1541,11 +1599,14 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
               </button>
             )}
 
-            {manga?.isHidden && mode === "admin" && (
+            {manga && storedIsHidden && mode === "admin" && (
               <ActionButton
                 type="button"
                 startIcon={<Upload className="h-4 w-4" aria-hidden="true" />}
-                onClick={(e) => void handleSubmit(e, "publish")}
+                onClick={(e) => {
+                  if (isScheduledManga) setPublishNowConfirmOpen(true);
+                  else void handleSubmit(e, "publish");
+                }}
                 disabled={isSubmitting}
                 className={headerSecondaryBtnClass}
               >
@@ -1559,17 +1620,15 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                 disabled={isSubmitting}
                 onClick={() => {
                   setScheduledLocalTime(
-                    manga?.isHidden && manga.scheduledPublishAt
-                      ? toLocalPublicationInput(manga.scheduledPublishAt)
+                    isScheduledManga && storedScheduledAt
+                      ? toLocalPublicationInput(storedScheduledAt)
                       : ""
                   );
                   setScheduleDialogOpen(true);
                 }}
                 className={headerGhostBtnClass}
               >
-                {manga?.isHidden && manga.scheduledPublishAt
-                  ? "จัดการเวลาเผยแพร่"
-                  : "ตั้งเวลาเผยแพร่"}
+                {isScheduledManga ? "จัดการเวลาเผยแพร่" : "ตั้งเวลาเผยแพร่"}
               </button>
             )}
 
@@ -2267,9 +2326,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
               id="publication-dialog-title"
               className="text-lg font-bold text-[#f4f4f5]"
             >
-              {manga?.isHidden && manga.scheduledPublishAt
-                ? "จัดการเวลาเผยแพร่"
-                : "ตั้งเวลาเผยแพร่"}
+              {isScheduledManga ? "จัดการเวลาเผยแพร่" : "ตั้งเวลาเผยแพร่"}
             </h2>
           </div>
 
@@ -2282,7 +2339,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             <p className="mb-3 text-sm text-[#a1a1aa]">
               บันทึกข้อมูลเรื่องพร้อมกำหนดเวลาเผยแพร่ โดยใช้เขตเวลาของคุณ
             </p>
-            {manga && !manga.isHidden && (
+            {manga && !storedIsHidden && (
               <p className="mb-2 text-sm text-[#a1a1aa]">
                 การตั้งเวลาใหม่จะซ่อนเรื่องนี้จนกว่าจะถึงกำหนด
               </p>
@@ -2299,11 +2356,11 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   })
                 : "กำลังอ่าน..."}
             </p>
-            {manga?.isHidden && manga.scheduledPublishAt && (
+            {isScheduledManga && storedScheduledAt && (
               <p className="mb-2 text-sm text-[#f59e0b]">
                 กำหนดเดิม:{" "}
                 {adminTimeZone
-                  ? new Date(manga.scheduledPublishAt).toLocaleString("th-TH", {
+                  ? new Date(storedScheduledAt).toLocaleString("th-TH", {
                       timeZone: adminTimeZone,
                     })
                   : "กำลังอ่าน..."}{" "}
@@ -2373,7 +2430,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             >
               ปิด
             </button>
-            {manga?.isHidden && manga.scheduledPublishAt && (
+            {isScheduledManga && (
               <button
                 type="button"
                 disabled={isSubmitting}
@@ -2391,9 +2448,55 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             >
               {isSubmitting
                 ? "กำลังบันทึก..."
-                : manga?.isHidden && manga.scheduledPublishAt
+                : isScheduledManga
                   ? "ยืนยันเปลี่ยนเวลา"
                   : "ยืนยันตั้งเวลาเผยแพร่"}
+            </button>
+          </div>
+        </MangaDialog>
+      )}
+
+      {/* Immediate Publish Confirmation Dialog for Scheduled Manga */}
+      {mode === "admin" && (
+        <MangaDialog
+          open={publishNowConfirmOpen}
+          onClose={() => {
+            if (!isSubmitting) setPublishNowConfirmOpen(false);
+          }}
+          maxWidth="sm"
+          aria-labelledby="form-publish-now-title"
+        >
+          <div className="border-b border-white/[0.08] px-6 py-4">
+            <h2
+              id="form-publish-now-title"
+              className="text-lg font-bold text-[#f4f4f5]"
+            >
+              เผยแพร่ทันที?
+            </h2>
+          </div>
+          <div className="px-6 py-5 break-words">
+            <p className="font-medium text-[#f4f4f5]">{title || manga?.title}</p>
+            <p className="mt-2 text-sm text-[#a1a1aa]">
+              เรื่องนี้ตั้งเวลาเผยแพร่ไว้
+              การยืนยันจะยกเลิกกำหนดเวลาและเผยแพร่ทันที
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-white/[0.08] px-6 py-4">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setPublishNowConfirmOpen(false)}
+              className={dashboardGhostButtonClass}
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={(event) => void handleSubmit(event, "publish")}
+              className={dashboardPrimaryButtonClass}
+            >
+              {isSubmitting ? "กำลังบันทึก..." : "เผยแพร่ทันที"}
             </button>
           </div>
         </MangaDialog>

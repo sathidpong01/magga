@@ -82,3 +82,9 @@ it("sets the date on a draft's first manual publication, then preserves it on hi
   await pg.exec("UPDATE manga SET is_hidden=true WHERE slug='draft'; UPDATE manga SET is_hidden=false WHERE slug='draft'");
   expect((await pg.query<{ created_at: string }>("SELECT created_at::text FROM manga WHERE slug='draft'")).rows[0].created_at).toBe(first.created_at);
 });
+it("clears microsecond-precision due schedules without truncation mismatches", async () => {
+  await pg.exec(`UPDATE manga SET scheduled_publish_at='2020-01-01 00:00:00.123456+00'::timestamptz WHERE id='${id}'`);
+  expect(await publishScheduledManga(database, () => true)).toEqual({ published: 1, cacheRefreshPending: false });
+  const [row] = (await pg.query<{ is_hidden: boolean; scheduled_publish_at: string | null }>("SELECT is_hidden, scheduled_publish_at FROM manga WHERE slug='due'")).rows;
+  expect(row).toEqual({ is_hidden: false, scheduled_publish_at: null });
+});

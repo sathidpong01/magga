@@ -347,8 +347,24 @@ describe("manga editor publishing", () => {
   });
   it("offers explicit cancellation back to a draft", async () => {
     const button = findElement(renderForm(true, "2099-01-01T12:00:00Z"), element => element.props.children === "ยกเลิกเวลาและเก็บเป็นฉบับร่าง")!;
-    await button.props.onClick!({ preventDefault: jest.fn() });
+    button.props.onClick!({ preventDefault: jest.fn() });
+    await new Promise(resolve => setTimeout(resolve, 0));
     expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).isHidden).toBe(true);
+    const updated = renderForm(true, "2099-01-01T12:00:00Z", true);
+    expect(findElement(updated, element => element.props.children === "ตั้งเวลาเผยแพร่")).toBeDefined();
+  });
+  it("requires confirmation before publishing a scheduled manga immediately from the form", async () => {
+    const tree = renderForm(true, "2099-01-01T12:00:00Z");
+    const publishBtn = findElement(tree, element => element.props.children === "เผยแพร่มังงะ")!;
+    publishBtn.props.onClick!({ preventDefault: jest.fn() });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    const confirmTree = renderForm(true, "2099-01-01T12:00:00Z", true);
+    const dialog = findElement(confirmTree, element => element.props["aria-labelledby"] === "form-publish-now-title")!;
+    expect(dialog.props.open).toBe(true);
+    const confirmBtn = findElement(dialog, element => element.props.children === "เผยแพร่ทันที")!;
+    await confirmBtn.props.onClick!({ preventDefault: jest.fn() });
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(mocks.fetch.mock.calls[0][1].body).isHidden).toBe(false);
   });
   it("does not save an empty scheduling request", async () => {
     const button = findElement(renderForm(true), element => element.props.children === "ยืนยันตั้งเวลาเผยแพร่")!;

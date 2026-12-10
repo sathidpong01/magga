@@ -14,6 +14,7 @@ import {
 import AdminRowMenu from "@/app/components/dashboard/AdminRowMenu";
 import { Chip } from "@/app/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { formatScheduledPublication } from "@/lib/publication-time";
 import type { ViewSummary } from "@/lib/view-history";
 
 export type ManagedManga = {
@@ -33,6 +34,9 @@ export type ManagedManga = {
 
 export function MangaStatus({ manga }: { manga: ManagedManga }) {
   const scheduled = manga.isHidden && manga.scheduledPublishAt;
+  const scheduledDisplay = scheduled
+    ? formatScheduledPublication(scheduled, manga.publicationTimeZone)
+    : null;
   return (
     <div className="flex min-w-0 flex-col items-start">
       <Chip
@@ -41,16 +45,13 @@ export function MangaStatus({ manga }: { manga: ManagedManga }) {
         label={scheduled ? "ตั้งเวลาแล้ว" : manga.isHidden ? "ซ่อน" : "เผยแพร่"}
         className="min-h-[24px] py-0.5 text-xs"
       />
-      {scheduled && (
-        <span className="mt-1 text-xs break-words text-[#a1a1aa]">
-          {new Intl.DateTimeFormat("th-TH", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            timeZone: manga.publicationTimeZone || "Asia/Bangkok",
-          }).format(new Date(scheduled))}
-          {` (${manga.publicationTimeZone === "Asia/Bangkok" || !manga.publicationTimeZone ? "เวลาไทย" : manga.publicationTimeZone})`}
+      {scheduledDisplay && (
+        <span
+          suppressHydrationWarning
+          className="mt-1 text-xs break-words text-[#a1a1aa]"
+        >
+          {scheduledDisplay.formatted}
+          {` (${scheduledDisplay.zoneLabel})`}
         </span>
       )}
     </div>

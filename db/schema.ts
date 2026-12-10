@@ -2,9 +2,20 @@ import { pgTable, pgPolicy, text, integer, timestamp, unique, check, uuid, boole
 import { sql } from "drizzle-orm"
 
 import { commentGuests } from "./comment-schema";
+import { normalizePublicationTimestamp } from "../lib/publication-time";
 export * from "./comment-schema";
 export * from "./view-history-schema";
 const tsvector = customType<{ data: string }>({ dataType() { return 'tsvector'; } });
+// Always map timestamptz to UTC ISO-8601 strings; avoids Drizzle PgTimestampString's
+// server-local getTimezoneOffset() shift when postgres-js returns Date objects.
+const isoTimestamptz = customType<{ data: string; driverData: string | Date }>({
+	dataType() { return "timestamp with time zone"; },
+	fromDriver(value) {
+		const normalized = normalizePublicationTimestamp(value);
+		return normalized || String(value);
+	},
+	toDriver(value) { return value; },
+});
 const currentUserId = sql`(SELECT private.current_user_id())`;
 const adminOnly = sql`(SELECT private.is_admin())`;
 
@@ -289,7 +300,7 @@ export const manga = pgTable("manga", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	isHidden: boolean("is_hidden").default(false).notNull(),
 	publicationDateSet: boolean("publication_date_set").default(false).notNull(),
-	scheduledPublishAt: timestamp("scheduled_publish_at", { withTimezone: true, mode: 'string' }),
+	scheduledPublishAt: isoTimestamptz("scheduled_publish_at"),
 	publicationTimeZone: text("publication_time_zone"),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	viewCount: bigint("view_count", { mode: "number" }).default(0).notNull(),

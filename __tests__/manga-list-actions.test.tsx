@@ -230,3 +230,51 @@ it("does not publish scheduled work until its immediate-publication warning is c
     isHidden: false,
   });
 });
+
+it("warns before bulk hiding scheduled manga so schedules are not cancelled silently", async () => {
+  const scheduledList = [
+    { ...works[0], isHidden: true, scheduledPublishAt: "2099-01-01T12:00:00.000Z" },
+    works[1],
+  ];
+  click(render(scheduledList), "เลือกรายการ");
+  const select = compact(render(scheduledList)).props.onSelect as (id: string) => void;
+  select(scheduledList[0].id);
+  click(render(scheduledList), "ซ่อนที่เลือก");
+  const dialog = find(
+    render(scheduledList),
+    (element) => element.props["aria-labelledby"] === "bulk-confirm-title",
+  );
+  expect(dialog.props.open).toBe(true);
+  expect(fetchMock).not.toHaveBeenCalled();
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ ids: [scheduledList[0].id] }),
+  });
+  click(dialog, "ยืนยันซ่อนและยกเลิกเวลา");
+  await settle();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+    ids: [scheduledList[0].id],
+    action: "hide",
+  });
+});
+
+it("does not treat published items with pending cache acknowledgement as scheduled in bulk actions", async () => {
+  const cacheRetryItem = [
+    { ...works[0], isHidden: false, scheduledPublishAt: "2020-01-01T12:00:00.000Z" },
+  ];
+  click(render(cacheRetryItem), "เลือกรายการ");
+  const select = compact(render(cacheRetryItem)).props.onSelect as (id: string) => void;
+  select(cacheRetryItem[0].id);
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ ids: [cacheRetryItem[0].id] }),
+  });
+  click(render(cacheRetryItem), "เผยแพร่ที่เลือก");
+  await settle();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+    ids: [cacheRetryItem[0].id],
+    action: "show",
+  });
+});
