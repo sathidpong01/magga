@@ -8,14 +8,14 @@ import { validatePassword } from "@/lib/password-validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  email: z.string().email("Invalid email address"),
+  username: z.string().min(3, "ชื่อผู้ใช้ต้องยาวอย่างน้อย 3 ตัวอักษร"),
+  email: z.string().email("รูปแบบอีเมลไม่ถูกต้อง"),
   password: z.string().superRefine((pwd, ctx) => {
     const result = validatePassword(pwd);
     if (!result.isValid) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: result.errors[0] || "Password is too weak",
+        message: result.errors[0] || "รหัสผ่านยังปลอดภัยไม่พอ",
       });
     }
   }),
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
     if (!limitCheck.allowed) {
       return NextResponse.json(
-        { error: "Registration limit reached. Please try again tomorrow." },
+        { error: "สมัครสมาชิกเกินจำนวนที่กำหนดแล้ว ลองใหม่พรุ่งนี้นะ" },
         { status: 429 }
       );
     }
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
 
     if (existingUser) {
       return NextResponse.json(
-        { error: "User with this email or username already exists" },
+        { error: "อีเมลหรือชื่อผู้ใช้นี้มีคนใช้แล้ว" },
         { status: 400 }
       );
     }
@@ -73,6 +73,6 @@ export async function POST(req: Request) {
       );
     }
     console.error("Registration error:", error);
-    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
+    return NextResponse.json({ error: "สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่" }, { status: 500 });
   }
 }

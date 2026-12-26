@@ -104,7 +104,7 @@ export default function SubmissionDetailPage({
           fetch("/api/tags", { signal: controller.signal }),
         ]);
 
-        if (!subRes.ok) throw new Error("Failed to fetch submission");
+        if (!subRes.ok) throw new Error("โหลดรายละเอียดไม่สำเร็จ");
 
         const subData = await subRes.json();
         const categoryData = catRes.ok ? await catRes.json() : [];
@@ -148,7 +148,7 @@ export default function SubmissionDetailPage({
         body: JSON.stringify(editForm),
       });
 
-      if (!res.ok) throw new Error("Failed to update");
+      if (!res.ok) throw new Error("บันทึกการแก้ไขไม่สำเร็จ");
 
       if (controller.signal.aborted) return;
       setIsEditing(false);
@@ -161,7 +161,7 @@ export default function SubmissionDetailPage({
       }
     } catch {
       if (controller.signal.aborted) return;
-      alert("Failed to save changes");
+      alert("บันทึกไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       actionPending.current = false;
       if (!controller.signal.aborted) setActionLoading(false);
@@ -188,7 +188,7 @@ export default function SubmissionDetailPage({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to approve");
+        throw new Error(data.error || "อนุมัติรายการไม่สำเร็จ");
       }
 
       if (controller.signal.aborted) return;
@@ -197,7 +197,7 @@ export default function SubmissionDetailPage({
       router.refresh();
     } catch (err) {
       if (controller.signal.aborted) return;
-      const message = err instanceof Error ? err.message : "Error approving";
+      const message = err instanceof Error ? err.message : "เกิดข้อผิดพลาดขณะอนุมัติ";
       setApproveError(message);
       throw err;
     } finally {
@@ -224,14 +224,14 @@ export default function SubmissionDetailPage({
         }
       );
 
-      if (!res.ok) throw new Error("Failed to reject");
+      if (!res.ok) throw new Error("ปฏิเสธรายการไม่สำเร็จ");
 
       if (controller.signal.aborted) return;
       router.push(`/dashboard/admin/submissions?status=REJECTED`);
       router.refresh();
     } catch {
       if (controller.signal.aborted) return;
-      alert("Error rejecting");
+      alert("ปฏิเสธรายการไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       actionPending.current = false;
       if (!controller.signal.aborted) setActionLoading(false);

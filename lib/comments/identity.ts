@@ -17,7 +17,7 @@ export function assertCommentOrigin(headers: Headers) {
   const allowed = configured ? new URL(configured).origin : process.env.NODE_ENV !== "production" && host ? `http://${host}` : null;
   // Preview hosts are server-provided deployment configuration, never client-forwarded headers.
   const preview = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
-  if (!origin || (origin !== allowed && origin !== preview) || headers.get("sec-fetch-site") === "cross-site") throw new ForbiddenCommentError("แหล่งที่มาของคำขอไม่ถูกต้อง");
+  if (!origin || (origin !== allowed && origin !== preview) || headers.get("sec-fetch-site") === "cross-site") throw new ForbiddenCommentError("คำขอนี้ไม่ได้มาจากหน้าเว็บหลัก กรุณารีเฟรชแล้วลองใหม่");
 }
 export const assertSameOrigin = (request: Request) => assertCommentOrigin(request.headers);
 export async function resolveGuestActor(headers: Headers): Promise<Extract<CommentActor,{kind:"guest"}> | null> {

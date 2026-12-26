@@ -5,6 +5,7 @@ import SubmissionsLoading from "./loading";
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, isUserBanned } from "@/lib/auth-client";
+import { useToast } from "@/app/contexts/ToastContext";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import LinkButton from "@/app/components/ui/LinkButton";
 import Image from "next/image";
@@ -59,6 +60,7 @@ function MySubmissionsContent() {
   const [fetchError, setFetchError] = useState("");
   const activeRequest = useRef<AbortController | null>(null);
   const { data: session, isPending: authLoading } = useSession();
+  const { showError, showSuccess } = useToast();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -128,13 +130,14 @@ function MySubmissionsContent() {
         );
         setDeleteDialogOpen(false);
         setSelectedSubmission(null);
+        showSuccess("ลบรายการแล้ว");
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to delete submission");
+        showError(data.error || "ลบรายการไม่สำเร็จ กรุณาลองใหม่");
       }
     } catch (error) {
       console.error("Delete error:", error);
-      alert("Failed to delete submission");
+      showError("ลบรายการไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       setIsDeleting(false);
     }
@@ -236,7 +239,7 @@ function MySubmissionsContent() {
       {submissions.length === 0 && !fetchError ? (
         <DashboardEmptyState
           title="ยังไม่มีรายการฝากลง"
-          description="เมื่อคุณส่งมังงะเข้ามา รายการทั้งหมดจะปรากฏที่นี่พร้อมสถานะล่าสุดและปุ่มจัดการที่เกี่ยวข้อง"
+          description="ยังไม่ได้ส่งเรื่องไหนเข้ามาเลย ลองส่งเรื่องแรกให้ทีมงานช่วยตรวจดูได้นะ"
           action={
             <LinkButton variant="outlined" href="/dashboard/submit">
               เริ่มฝากลงเรื่องแรก

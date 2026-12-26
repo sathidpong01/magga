@@ -34,7 +34,7 @@ export default function ContinueReading() {
               อ่านต่อ: {entry.title}
             </p>
             <p className="text-xs text-magga-text-secondary">
-              ค้างไว้หน้า {entry.page + 1}/{entry.totalPages}
+              อ่านค้างไว้หน้า {entry.page + 1}/{entry.totalPages}
             </p>
           </div>
           <MaggaGlassButton

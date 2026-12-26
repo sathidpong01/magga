@@ -141,7 +141,7 @@ function CommentItem({
       setRepliesLoaded(true);
     } catch (cause) {
       if (generation !== replyGeneration.current) return;
-      setReplyError(cause instanceof Error ? cause.message : "โหลดคำตอบไม่ได้");
+      setReplyError(cause instanceof Error ? cause.message : "โหลดการตอบกลับไม่สำเร็จ");
     } finally {
       if (generation === replyGeneration.current) setReplyLoading(false);
     }
@@ -173,7 +173,7 @@ function CommentItem({
         setReportActor(data.actor);
         setReportSiteKey(data.turnstileSiteKey);
       })
-      .catch(() => setError("ตรวจตัวตนรายงานไม่ได้ กรุณาลองใหม่"));
+      .catch(() => setError("โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่"));
   }, [report, editing]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -651,8 +651,8 @@ function CommentItem({
               className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
             >
               {repliesOpen
-                ? "ซ่อนคำตอบ"
-                : `ดูคำตอบ ${comment.replyCount ?? comment.replies?.length ?? 0} รายการ`}
+                ? "ซ่อนการตอบกลับ"
+                : `ดูการตอบกลับ (${comment.replyCount ?? comment.replies?.length ?? 0})`}
             </button>
           )}
 
@@ -699,10 +699,10 @@ function CommentItem({
               className={cn(maggaGhostBtnClass, "min-h-[44px] text-magga-gold-hover")}
             >
               {replyLoading
-                ? "กำลังโหลดคำตอบ..."
+                ? "กำลังโหลดการตอบกลับ..."
                 : replyError
-                  ? "ลองโหลดคำตอบอีกครั้ง"
-                  : "โหลดคำตอบเพิ่มเติม"}
+                  ? "ลองโหลดการตอบกลับอีกครั้ง"
+                  : "ดูการตอบกลับเพิ่มเติม"}
             </button>
           )}
 

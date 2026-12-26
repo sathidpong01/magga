@@ -104,13 +104,13 @@ export default function UserManager({ initialUsers }: UserManagerProps) {
 
       if (!response.ok) {
         const res = await response.json();
-        throw new Error(res.error || "Update failed.");
+        throw new Error(res.error || "อัปเดตไม่สำเร็จ");
       }
 
       showSuccess("อัปเดตบทบาทเรียบร้อย");
       router.refresh();
     } catch (err) {
-      showError(err instanceof Error ? err.message : "An error occurred.");
+      showError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
     } finally {
       setIsLoading(false);
     }

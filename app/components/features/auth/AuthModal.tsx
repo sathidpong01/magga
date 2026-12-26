@@ -137,7 +137,7 @@ export default function AuthModal({
             ยินดีต้อนรับกลับ
           </h2>
           <p className="max-w-[320px] text-[0.9rem] leading-[1.75] text-magga-text-secondary">
-            เข้าสู่ระบบเพื่อใช้งานโปรไฟล์ ความคิดเห็น และการตั้งค่าของคุณต่อเนื่อง
+            เข้าสู่ระบบเพื่อดูโปรไฟล์ ความคิดเห็น และการตั้งค่าของคุณ
           </p>
         </div>
       </div>
@@ -255,7 +255,7 @@ export default function AuthModal({
           disabled={loading}
           className="w-full rounded-[10px]"
         >
-          {loading ? "กำลังดำเนินการ..." : "ดำเนินการผ่าน Google"}
+          {loading ? "กำลังดำเนินการ..." : "เข้าสู่ระบบด้วย Google"}
         </MaggaGlassButton>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-1.5 border-t border-white/[0.08] pt-4 text-[0.9rem]">

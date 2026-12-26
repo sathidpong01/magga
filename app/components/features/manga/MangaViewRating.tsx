@@ -119,12 +119,12 @@ export default function MangaViewRating({
                 })
                 .catch(() => {
                   if (!cancelled)
-                    setError("โหลดคะแนนเดิมไม่ได้ คุณยังให้คะแนนได้");
+                    setError("โหลดคะแนนเดิมไม่สำเร็จ แต่ยังกดให้คะแนนได้ตามปกติ");
                 });
             });
         })
         .catch(() => {
-          if (!cancelled) setError("เตรียมการให้คะแนนไม่ได้ กรุณาลองใหม่");
+          if (!cancelled) setError("ยังให้คะแนนตอนนี้ไม่ได้ กรุณาลองใหม่อีกครั้ง");
         })
         .finally(() => {
           if (!cancelled) setIdentityLoading(false);
@@ -291,7 +291,7 @@ export default function MangaViewRating({
       )}
       {active && !hideInteractive && (
         <p className="text-xs text-magga-text-secondary">
-          ใช้ลายนิ้วมือเบราว์เซอร์เพื่อจำคะแนนและป้องกันการให้คะแนนซ้ำ ดูรายละเอียดในนโยบายความเป็นส่วนตัว
+          ระบบจะจำอุปกรณ์นี้ไว้เพื่อกันการกดให้คะแนนซ้ำ (อ่านเพิ่มในนโยบายความเป็นส่วนตัว)
         </p>
       )}
       {identityLoading && (

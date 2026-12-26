@@ -48,10 +48,10 @@ type SubmissionStatusTab =
 
 const STATUS_TABS = [
   { value: "ALL" as const, label: "ทั้งหมด" },
-  { value: "PENDING" as const, label: "รอพิจารณา" },
-  { value: "UNDER_REVIEW" as const, label: "กำลังตรวจสอบ" },
+  { value: "PENDING" as const, label: "รอตรวจ" },
+  { value: "UNDER_REVIEW" as const, label: "กำลังตรวจ" },
   { value: "APPROVED" as const, label: "อนุมัติแล้ว" },
-  { value: "REJECTED" as const, label: "ปฏิเสธ" },
+  { value: "REJECTED" as const, label: "ไม่ผ่าน" },
 ];
 
 export default function SubmissionsManager({

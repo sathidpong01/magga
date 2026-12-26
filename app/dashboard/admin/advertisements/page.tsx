@@ -451,7 +451,7 @@ export default function AdvertisementsPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || data.debug || "Upload failed");
+        throw new Error(data.error || data.debug || "อัปโหลดไม่สำเร็จ");
       }
 
       setFormData((prev) => ({ ...prev, imageUrl: data.imageUrl }));
@@ -467,7 +467,7 @@ export default function AdvertisementsPage() {
   const handleSubmit = async () => {
     if (saving || uploading) return;
     if (!formData.imageUrl) {
-      setError("กรุณาอัพโหลดรูปภาพ");
+      setError("กรุณาอัปโหลดรูปภาพ");
       return;
     }
 

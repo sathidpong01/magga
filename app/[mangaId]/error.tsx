@@ -15,7 +15,7 @@ export default function MangaError({
         error={error}
         reset={reset}
         title="ไม่สามารถโหลดมังงะได้"
-        description="ขออภัย เกิดข้อผิดพลาดในการโหลดมังงะ กรุณาลองใหม่หรือกลับไปหน้าแรก"
+        description="ขออภัย เกิดข้อผิดพลาดในการโหลดมังงะ กรุณาลองใหม่หรือกลับหน้าแรก"
       />
     </div>
   );

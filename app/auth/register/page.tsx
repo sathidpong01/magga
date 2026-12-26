@@ -34,9 +34,9 @@ function getPasswordStrength(pass: string): number {
 
 function getStrengthLabel(score: number): { label: string; color: string } {
   if (score === 0) return { label: "", color: "#404040" };
-  if (score <= 2) return { label: "อ่อนแอ", color: "#ef4444" };
-  if (score === 3) return { label: "พอใช้ได้", color: "#eab308" };
-  return { label: "แข็งแกร่ง", color: "#22c55e" };
+  if (score <= 2) return { label: "คาดเดาง่าย", color: "#ef4444" };
+  if (score === 3) return { label: "ปานกลาง", color: "#eab308" };
+  return { label: "ปลอดภัยสูง", color: "#22c55e" };
 }
 
 function RegisterForm() {
@@ -369,7 +369,7 @@ function RegisterForm() {
             disabled={loading}
             className="w-full rounded-[10px]"
           >
-            {loading ? "กำลังดำเนินการ..." : "ดำเนินการผ่าน Google"}
+            {loading ? "กำลังดำเนินการ..." : "สมัครด้วย Google"}
           </MaggaGlassButton>
 
           <div className="mt-6 border-t border-white/[0.08] pt-4 text-center">

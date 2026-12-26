@@ -144,7 +144,7 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
 
       if (!response.ok) {
         const res = await response.json();
-        throw new Error(res.error || "Save failed.");
+        throw new Error(res.error || "บันทึกไม่สำเร็จ");
       }
 
       showSuccess(
@@ -192,7 +192,7 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
       const response = await fetch(`/api/authors/${authorToDelete.id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Delete failed.");
+      if (!response.ok) throw new Error("ลบไม่สำเร็จ");
       setDeleteDialogOpen(false);
       setAuthorToDelete(null);
       showSuccess("ลบผู้แต่งเรียบร้อย");
@@ -324,8 +324,8 @@ export default function AuthorManager({ initialAuthors }: AuthorManagerProps) {
                               onChange={(e) =>
                                 updateSocialLink(index, "label", e.target.value)
                               }
-                              placeholder="ชื่อแสดง (เช่น Twitter)"
-                              aria-label={`ชื่อแสดงช่องทาง ${index + 1}`}
+                              placeholder="ชื่อที่แสดง (เช่น Twitter)"
+                              aria-label={`ชื่อที่แสดงช่องทาง ${index + 1}`}
                               className={dashboardTextFieldClass}
                             />
                           </div>

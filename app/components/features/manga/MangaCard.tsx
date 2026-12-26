@@ -131,7 +131,7 @@ const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
             </>
           )}
           <span className="text-[0.75rem] text-magga-text-secondary">
-            {formattedViews} ครั้งที่อ่าน
+            อ่านแล้ว {formattedViews} ครั้ง
           </span>
         </div>
       </div>

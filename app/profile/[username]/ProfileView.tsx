@@ -118,7 +118,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "อัพโหลดไม่สำเร็จ");
+        throw new Error(data.error || "อัปโหลดไม่สำเร็จ");
       }
 
       setAvatarSrc(data.imageUrl);
@@ -169,7 +169,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
             <ChevronRight className="h-4 w-4" />
           </li>
           <li className="shrink-0 text-magga-text-secondary">
-            {isOwnProfile ? "ฉัน" : displayName}
+            {isOwnProfile ? "โปรไฟล์ของฉัน" : displayName}
           </li>
           <li aria-hidden="true" className="shrink-0 text-magga-text-muted">
             <ChevronRight className="h-4 w-4" />
@@ -213,7 +213,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
                 </h1>
                 {profileUser.role === "admin" && (
                   <Chip
-                    label="Admin"
+                    label="ผู้ดูแล"
                     tone="danger"
                     size="sm"
                     className="min-h-[22px] px-2 text-xs"
@@ -223,7 +223,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
 
               <p className="max-w-[520px] text-sm leading-[1.8] text-[#9b9b9b]">
                 {isOwnProfile
-                  ? "จัดการตัวตน บัญชีที่เชื่อมต่อ และประวัติการใช้งานของคุณจากพื้นที่เดียว"
+                  ? "จัดการข้อมูลโปรไฟล์ บัญชี Google และดูความคิดเห็นทั้งหมดของคุณได้ที่นี่"
                   : "พื้นที่โปรไฟล์สาธารณะของสมาชิกคนนี้"}
               </p>
 
@@ -256,7 +256,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
                 โปรไฟล์
               </span>
               <span className="text-sm font-medium text-magga-text">
-                ตั้งชื่อแสดงและรายละเอียดบัญชี
+                ตั้งชื่อที่แสดงและรายละเอียดบัญชี
               </span>
             </div>
             <ChevronRight className="h-5 w-5 text-[#a3a3a3]" />
@@ -326,7 +326,7 @@ export default function ProfileView({ profileUser, isOwnProfile }: Props) {
                 หลังจากยืนยันแล้ว รูปโปรไฟล์จะถูกอัปเดตทันที
                 <br />
                 <span className="text-xs text-[#f87171]">
-                  (ไม่สามารถย้อนกลับได้ ต้องอัพโหลดใหม่เพื่อเปลี่ยน)
+                  (เปลี่ยนแล้วไม่สามารถย้อนกลับเป็นรูปเดิมได้)
                 </span>
               </p>
               {uploadError && (

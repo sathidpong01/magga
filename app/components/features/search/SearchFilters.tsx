@@ -515,7 +515,7 @@ export default function SearchFilters({ categories, tags }: Props) {
                   </select>
                   {categoryUnavailable && (
                     <p className="mt-1 text-xs text-magga-gold-hover">
-                      หมวดหมู่นี้ไม่พร้อมใช้งาน เลือกหมวดหมู่อื่นหรือล้างตัวกรอง
+                      ไม่พบหมวดหมู่นี้แล้ว ลองเลือกหมวดอื่นหรือล้างตัวกรองดูนะ
                     </p>
                   )}
                 </div>

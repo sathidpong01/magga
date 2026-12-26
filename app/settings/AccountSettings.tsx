@@ -213,7 +213,7 @@ export default function AccountSettings({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "อัปเดตไม่สำเร็จ");
-      await syncAfterAccountChange("name", "อัปเดตชื่อแสดงสำเร็จ");
+      await syncAfterAccountChange("name", "อัปเดตชื่อที่แสดงแล้ว");
     } catch (err: any) {
       setMessage({ panel: "name", type: "error", text: err.message });
     } finally {
@@ -376,10 +376,10 @@ export default function AccountSettings({
                 href={`/profile/${formData.username}`}
                 className="text-magga-gold no-underline hover:text-magga-gold-hover"
               >
-                ฉัน
+                โปรไฟล์ของฉัน
               </Link>
             ) : (
-              <span className="text-magga-text-secondary">ฉัน</span>
+              <span className="text-magga-text-secondary">โปรไฟล์ของฉัน</span>
             )}
           </li>
           <li aria-hidden="true" className="text-magga-text-muted">
@@ -412,13 +412,13 @@ export default function AccountSettings({
 
       <SectionHeading title="โปรไฟล์และความปลอดภัย" />
 
-      {/* ชื่อแสดง */}
+      {/* ชื่อที่แสดง */}
       <SettingsAccordion
         id="name"
         expanded={expanded === "name"}
         onToggle={() => toggleAccordion("name")}
         icon={<User className="h-4 w-4" />}
-        label="ชื่อแสดง"
+        label="ชื่อที่แสดง"
         summary={formData.name || "ยังไม่ได้ตั้งค่า"}
       >
         {message?.panel === "name" && (
@@ -428,7 +428,7 @@ export default function AccountSettings({
         )}
         <div>
           <label htmlFor="settings-display-name" className={maggaLabelClass}>
-            ชื่อแสดง
+            ชื่อที่แสดง
           </label>
           <input
             id="settings-display-name"
@@ -771,7 +771,7 @@ export default function AccountSettings({
         expanded={expanded === "comments"}
         onToggle={() => toggleAccordion("comments")}
         icon={<MessageSquare className="h-4 w-4" />}
-        label="ความคิดเห็นการ์ตูน"
+        label="รูปแบบการแสดงความคิดเห็น"
         summary={
           commentPrefs.size === 0
             ? "ซ่อนทั้งหมด"
@@ -797,7 +797,7 @@ export default function AccountSettings({
               {
                 value: "bottom",
                 label: "ท้ายเรื่อง",
-                desc: "แสดงความคิดเห็นรวมที่ท้ายบท",
+                desc: "แสดงความคิดเห็นรวมไว้ท้ายเรื่อง",
                 Icon: ArrowDownToLine,
               },
             ] as const

@@ -104,7 +104,7 @@ async function visibleManga(
     imageIndex !== null &&
     (!Array.isArray(work.pages) || imageIndex >= work.pages.length)
   )
-    throw new ValidationCommentError("หน้าการ์ตูนไม่ถูกต้อง");
+    throw new ValidationCommentError("หน้ามังงะไม่ถูกต้อง");
   return work;
 }
 async function writeActor(input: CallerInput) {
@@ -234,7 +234,7 @@ export async function createComment(
       if (existing) {
         if (existing.requestHash !== requestHash)
           throw new ValidationCommentError(
-            "รหัสคำขอนี้ถูกใช้กับความคิดเห็นอื่นแล้ว",
+            "คำขอนี้ซ้ำกับรายการเดิม กรุณาลองส่งใหม่",
           );
         return existing.id;
       }
@@ -476,7 +476,7 @@ export async function listComments(
   ];
   if (options.cursor) {
     const parsed = parseCompositeCommentCursor(options.cursor);
-    if (!parsed) throw new ValidationCommentError("cursor ไม่ถูกต้อง");
+    if (!parsed) throw new ValidationCommentError("โหลดหน้าถัดไปไม่สำเร็จ");
     const timestamp = options.cursor.split("|")[0];
     conditions.push(
       parsed.id
@@ -604,7 +604,7 @@ export async function listCommentReplies(options: {
   ];
   if (options.cursor) {
     const parsed = parseCompositeCommentCursor(options.cursor);
-    if (!parsed) throw new ValidationCommentError("cursor ไม่ถูกต้อง");
+    if (!parsed) throw new ValidationCommentError("โหลดหน้าถัดไปไม่สำเร็จ");
     const timestamp = options.cursor.split("|")[0];
     conditions.push(
       parsed.id

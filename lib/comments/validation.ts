@@ -11,6 +11,6 @@ export function validateCommentContent(value: unknown, image = false): string {
 }
 export function validateImageIndex(value: unknown): number | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new ValidationCommentError("หน้าการ์ตูนไม่ถูกต้อง");
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new ValidationCommentError("หน้ามังงะไม่ถูกต้อง");
   return value;
 }

@@ -36,7 +36,7 @@ export default function BanNoticeModal({
             onClick={onClose}
             className="rounded-lg px-8 font-semibold"
           >
-            {redirectToHome ? "กลับไปหน้าแรก" : "ตกลง"}
+            {redirectToHome ? "กลับหน้าแรก" : "ตกลง"}
           </MaggaGlassButton>
         </div>
       </div>

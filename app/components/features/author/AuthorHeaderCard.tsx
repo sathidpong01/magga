@@ -157,9 +157,7 @@ export default function AuthorHeaderCard({ author }: AuthorHeaderCardProps) {
                   : "border-emerald-500/40 bg-emerald-500/[0.08] text-emerald-400"
               )}
             >
-              {author.hasAuthorRecord
-                ? "นักวาด / ผู้แต่งแนะนำ"
-                : "นักวาด / ผู้แต่ง"}
+              นักวาด / ผู้แต่ง
             </span>
           </div>
 
@@ -187,7 +185,7 @@ export default function AuthorHeaderCard({ author }: AuthorHeaderCardProps) {
         >
           <span>{author.mangaCount} ผลงาน</span>
           <span>·</span>
-          <span>อัปเดตโดยผู้ดูแลระบบ</span>
+          <span>ดูแลข้อมูลโดยทีมงาน</span>
         </p>
 
         {/* Social Link Pills Row */}

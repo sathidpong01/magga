@@ -113,7 +113,7 @@ export default function CommentBox({
     }
     setContent(saved?.content || "");
     setName(saved?.name || "");
-    if (saved?.content) setNotice("กู้คืนร่างแล้ว");
+    if (saved?.content) setNotice("ดึงข้อความที่พิมพ์ค้างไว้กลับมาแล้ว");
     setHydratedDraft(draftKey);
   }, [draftKey, hydratedDraft]);
 
@@ -160,7 +160,7 @@ export default function CommentBox({
     } catch (cause) {
       if (generation !== identityGeneration.current) return;
       setIdentityError(
-        cause instanceof Error ? cause.message : "ตรวจตัวตนไม่ได้",
+        cause instanceof Error ? cause.message : "โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง",
       );
     }
   }, [actorId]);
@@ -275,7 +275,7 @@ export default function CommentBox({
       setAssetId(null);
       submission.current = null;
       if (input.current) input.current.value = "";
-      setNotice("เผยแพร่ความคิดเห็นแล้ว");
+      setNotice("ส่งความคิดเห็นแล้ว");
       onCommentCreated?.(result.comment);
       window.dispatchEvent(new Event("magga-comment-identity"));
     } catch (cause) {
@@ -314,7 +314,7 @@ export default function CommentBox({
         <p className="mb-2 text-sm text-magga-text-secondary">
           {actor
             ? `${actor.name}${actor.kind === "guest" ? ` · ผู้เยี่ยมชม #${actor.publicCode || ""}` : ""}`
-            : "คอมเมนต์และแนบรูปได้โดยไม่ต้องสมัครสมาชิก"}
+            : "แสดงความคิดเห็นและแนบรูปได้ทันทีโดยไม่ต้องสมัครสมาชิก"}
         </p>
 
         {!actor && (
@@ -506,8 +506,8 @@ export default function CommentBox({
 
         {(!actor || actor.kind === "guest") && (
           <p className="mt-2 text-xs text-magga-text-secondary">
-            จำสิทธิ์ด้วยคุกกี้ในเบราว์เซอร์นี้
-            ล้างคุกกี้แล้วจะจัดการข้อความเดิมไม่ได้
+            ระบบจะจำสิทธิ์การแก้ไข/ลบไว้ในเบราว์เซอร์นี้
+            หากล้างคุกกี้จะกลับมาแก้ข้อความเดิมไม่ได้
           </p>
         )}
 
@@ -531,7 +531,7 @@ export default function CommentBox({
             </Alert>
           )}
           {notice && <p className="text-sm text-emerald-400">{notice}</p>}
-          {notice === "กู้คืนร่างแล้ว" && (
+          {notice === "ดึงข้อความที่พิมพ์ค้างไว้กลับมาแล้ว" && (
             <button
               type="button"
               onClick={() => {
@@ -541,7 +541,7 @@ export default function CommentBox({
               }}
               className={cn(maggaGhostBtnClass, "mt-1 min-h-[44px] text-magga-gold-hover")}
             >
-              ทิ้งร่าง
+              ล้างข้อความ
             </button>
           )}
         </div>

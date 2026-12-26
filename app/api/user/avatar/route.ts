@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         ? 400
         : 500;
     return NextResponse.json(
-      { error: error?.message || "อัพโหลดรูปไม่สำเร็จ" },
+      { error: error?.message || "อัปโหลดรูปไม่สำเร็จ" },
       { status }
     );
   }

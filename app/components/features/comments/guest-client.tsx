@@ -104,7 +104,7 @@ export function GuestVerification({
           onClick={start}
           className="min-h-[44px] rounded-[10px]"
         >
-          ยืนยันเพื่อใช้งาน
+          ยืนยันว่าไม่ใช่บอต
         </MaggaGlassButton>
       )}
       {active && !siteKey && (

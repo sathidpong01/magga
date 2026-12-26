@@ -204,7 +204,7 @@ export default function Header() {
                   )}
                 >
                   <Link href="/dashboard" prefetch={false}>
-                    Admin
+                    ผู้ดูแล
                   </Link>
                 </MaggaGlassButton>
               )}

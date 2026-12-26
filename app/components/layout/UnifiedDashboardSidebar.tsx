@@ -99,7 +99,7 @@ export default function UnifiedDashboardSidebar() {
 
   const bottomItems: SidebarItem[] = [
     {
-      text: "กลับหน้าหลัก",
+      text: "กลับหน้าแรก",
       href: "/",
       icon: <Home className="h-5 w-5" />,
     },

@@ -125,7 +125,7 @@ export default function MyCommentsPage() {
               href={`/profile/${username}`}
               className="text-magga-gold no-underline hover:text-magga-gold-hover"
             >
-              ฉัน
+              โปรไฟล์ของฉัน
             </Link>
           </li>
           <li aria-hidden="true" className="text-magga-text-muted">

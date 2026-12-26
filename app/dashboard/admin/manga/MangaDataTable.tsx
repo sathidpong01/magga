@@ -262,7 +262,7 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
         );
 
         setSettingsOpen(false);
-        showSuccess("อัปเดต Quick Settings เรียบร้อย");
+        showSuccess("อัปเดตการตั้งค่าด่วนเรียบร้อย");
       } else {
         showError("ไม่สามารถอัปเดตได้");
       }

@@ -396,7 +396,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
                 </p>
               ))}
               <p className="text-xs text-magga-text-secondary tabular-nums">
-                {Number(manga.viewCount).toLocaleString("th-TH")} ครั้งที่อ่าน
+                อ่านแล้ว {Number(manga.viewCount).toLocaleString("th-TH")} ครั้ง
               </p>
               <MangaViewRating
                 key={manga.id + ":header"}

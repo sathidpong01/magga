@@ -31,7 +31,7 @@ export function validatePassword(password: string): PasswordValidationResult {
   // Check minimum length
   if (password.length < PASSWORD_RULES.minLength) {
     errors.push(
-      `Password must be at least ${PASSWORD_RULES.minLength} characters`
+      `รหัสผ่านต้องยาวอย่างน้อย ${PASSWORD_RULES.minLength} ตัวอักษร`
     );
   } else {
     strengthScore++;
@@ -40,21 +40,21 @@ export function validatePassword(password: string): PasswordValidationResult {
 
   // Check uppercase
   if (PASSWORD_RULES.requireUppercase && !/[A-Z]/.test(password)) {
-    errors.push("Password must contain at least 1 uppercase letter");
+    errors.push("รหัสผ่านต้องมีตัวพิมพ์ใหญ่อย่างน้อย 1 ตัว");
   } else {
     strengthScore++;
   }
 
   // Check lowercase
   if (PASSWORD_RULES.requireLowercase && !/[a-z]/.test(password)) {
-    errors.push("Password must contain at least 1 lowercase letter");
+    errors.push("รหัสผ่านต้องมีตัวพิมพ์เล็กอย่างน้อย 1 ตัว");
   } else {
     strengthScore++;
   }
 
   // Check number
   if (PASSWORD_RULES.requireNumber && !/[0-9]/.test(password)) {
-    errors.push("Password must contain at least 1 number");
+    errors.push("รหัสผ่านต้องมีตัวเลขอย่างน้อย 1 ตัว");
   } else {
     strengthScore++;
   }
@@ -62,7 +62,7 @@ export function validatePassword(password: string): PasswordValidationResult {
   // Check special character (optional)
   if (PASSWORD_RULES.requireSpecial && !SPECIAL_CHARS.test(password)) {
     errors.push(
-      "Password must contain at least 1 special character (!@#$%^&*...)"
+      "รหัสผ่านต้องมีอักขระพิเศษอย่างน้อย 1 ตัว (!@#$%^&*...)"
     );
   } else if (PASSWORD_RULES.requireSpecial) {
     strengthScore++;
@@ -93,5 +93,5 @@ export function isStrongPassword(password: string): boolean {
  */
 export function getPasswordErrorMessage(password: string): string {
   const result = validatePassword(password);
-  return result.errors[0] || "Invalid password";
+  return result.errors[0] || "รหัสผ่านไม่ถูกต้อง";
 }

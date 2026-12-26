@@ -1242,7 +1242,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           ? coverItem.content
           : uploadedUrlMap[coverItem.id];
       if (!finalCoverUrl)
-        throw new Error("รูปปกยังไม่มี URL กรุณาลองอัปโหลดใหม่");
+        throw new Error("อัปโหลดรูปปกไม่สมบูรณ์ กรุณาเลือกไฟล์และลองใหม่อีกครั้ง");
 
       const finalPages = pageItems.map((item) => {
         if (item.type === "url") return item.content;
@@ -1250,7 +1250,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
       });
 
       if (finalPages.some((p) => !p)) {
-        throw new Error("บางหน้าของเรื่องยังไม่มี URL กรุณาลองอัปโหลดใหม่");
+        throw new Error("อัปโหลดบางหน้าของเรื่องไม่สมบูรณ์ กรุณาลองอัปโหลดใหม่");
       }
 
       const selectedTagIds = selectedTags.map((t) => t.id);
@@ -1403,9 +1403,9 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                 : `ส่ง "${title}" เข้าตรวจเรียบร้อยแล้ว`
       );
       if (cachePending) {
-        setNotificationTitle("บันทึกแล้ว แคชยังรออัปเดต");
+        setNotificationTitle("บันทึกแล้ว แต่หน้าเว็บยังไม่อัปเดต");
         setNotificationMessage(
-          "ข้อมูลถูกบันทึกแล้ว แต่หน้าเว็บสาธารณะยังอาจแสดงข้อมูลเดิม กรุณากลับไปอัปเดตแคชโดยไม่ต้องบันทึกข้อมูลซ้ำ"
+          "บันทึกข้อมูลเรียบร้อยแล้ว แต่หน้าเว็บอาจยังแสดงข้อมูลเดิม กดรีเฟรชแคชอีกครั้งโดยไม่ต้องบันทึกซ้ำ"
         );
       }
       setNotificationOpen(true);
