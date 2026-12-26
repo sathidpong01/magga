@@ -3,6 +3,10 @@ const defaultR2PublicUrl =
   "https://pub-1f8d25d164134702943300ef6d01fc35.r2.dev";
 const r2PublicUrl = process.env.R2_PUBLIC_URL || defaultR2PublicUrl;
 const r2PublicHostname = new URL(r2PublicUrl).hostname;
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "";
+const isHttpsDeployment =
+  process.env.VERCEL === "1" || appUrl.startsWith("https://");
 
 const nextConfig = {
   // Keep dynamic reader descriptions in <head> for browsers and crawlers alike.
@@ -84,10 +88,14 @@ const nextConfig = {
             key: "X-DNS-Prefetch-Control",
             value: "on",
           },
-          {
-            key: "Strict-Transport-Security",
-            value: "max-age=31536000; includeSubDomains; preload",
-          },
+          ...(isHttpsDeployment
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000; includeSubDomains; preload",
+                },
+              ]
+            : []),
           {
             key: "Cross-Origin-Opener-Policy",
             value: "same-origin-allow-popups",
@@ -108,7 +116,7 @@ const nextConfig = {
               "base-uri 'self'",
               "form-action 'self' https://accounts.google.com",
               "frame-ancestors 'self'",
-              "upgrade-insecure-requests",
+              ...(isHttpsDeployment ? ["upgrade-insecure-requests"] : []),
             ].join("; "),
           },
         ],

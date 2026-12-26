@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Divider } from "@/app/components/ui/primitives";
+import { createPageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "นโยบายความเป็นส่วนตัว - MAGGA",
   description: "นโยบายความเป็นส่วนตัวของ MAGGA",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

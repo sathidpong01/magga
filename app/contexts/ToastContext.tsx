@@ -4,6 +4,8 @@ import {
   createContext,
   useContext,
   useCallback,
+  useEffect,
+  useState,
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
@@ -24,19 +26,40 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasterReady, setToasterReady] = useState(false);
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => setToasterReady(true), {
+        timeout: 1800,
+      });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setToasterReady(true), 800);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const showSuccess = useCallback((message: string) => {
+    setToasterReady(true);
     toast.success(message, { duration: 4000 });
   }, []);
 
   const showError = useCallback((message: string) => {
+    setToasterReady(true);
     toast.error(message, { duration: 4500 });
   }, []);
 
   const showInfo = useCallback((message: string) => {
+    setToasterReady(true);
     toast.info(message, { duration: 4000 });
   }, []);
 
   const showWarning = useCallback((message: string) => {
+    setToasterReady(true);
     toast.warning(message, { duration: 4500 });
   }, []);
 
@@ -45,13 +68,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       value={{ showSuccess, showError, showInfo, showWarning }}
     >
       {children}
-      <GlassToaster
-        side="bottom"
-        align="end"
-        gather={false}
-        offset={16}
-        labels={{ less: "ย่อรายการ", clear: "ล้างทั้งหมด" }}
-      />
+      {toasterReady ? (
+        <GlassToaster
+          side="bottom"
+          align="end"
+          gather={false}
+          offset={16}
+          labels={{ less: "ย่อรายการ", clear: "ล้างทั้งหมด" }}
+        />
+      ) : null}
     </ToastContext.Provider>
   );
 }

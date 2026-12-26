@@ -34,7 +34,8 @@ export default function AgeVerificationModal() {
     <Modal
       open={open}
       disableBackdropClose
-      ariaLabel="ยืนยันอายุ"
+      ariaLabelledBy="age-verification-title"
+      ariaDescribedBy="age-verification-description"
       maxWidth="xs"
       className="relative max-w-[440px] rounded-2xl border border-amber-600/25 bg-gradient-to-br from-[#1e1e22] to-[#141416] p-8 text-center shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)]"
     >

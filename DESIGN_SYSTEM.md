@@ -41,7 +41,7 @@ Single Source of Truth: [`lib/design-tokens.ts`](file:///d:/Project/magga/lib/de
 | :--- | :--- | :--- |
 | `maggaColors.textPrimary` | `#f4f4f5` | Headings, titles, main text (Off-white) |
 | `maggaColors.textSecondary` | `#a1a1aa` | Subtitles, authors, metadata, labels (Muted slate) |
-| `maggaColors.textMuted` | `#71717a` | Inactive icons, timestamps, placeholders |
+| `maggaColors.textMuted` | `#8b8b94` | Inactive icons, timestamps, placeholders (WCAG AA on dark surfaces) |
 
 > [!CAUTION]
 > ### ⛔ No Purple Policy (ห้ามใช้สีม่วงโดยเด็ดขาด)
@@ -88,7 +88,7 @@ export const maggaShadows = {
    - Clickable link: `/?author=${encodeURIComponent(authorName)}`.
    - Fixed `minHeight: "1.2rem"` to prevent Cumulative Layout Shift (CLS).
 6. **Stats Row**:
-   - Rating ⭐ (amber `#f59e0b`), Views 👁️ (`textSecondary`), Comments 💬.
+   - Rating ⭐ (amber `#f59e0b`), Views (`textSecondary`). Comment counts appear on the manga detail page.
 
 ### B. Dedicated Author Header Card (`AuthorHeaderCard.tsx`)
 - **Breadcrumbs**: `หน้าแรก > ผู้แต่ง > [ชื่อผู้แต่ง]` at the top of the page.
@@ -120,7 +120,7 @@ export const maggaShadows = {
 ## 5. Performance & Cumulative Layout Shift (CLS) Rules
 
 1. **Floating / Fixed Widgets**:
-   - Always wrap floating widgets (e.g. Cookie Consent, floating notices) in MUI's `<Portal>` so they render into `document.body` outside of the page document flow.
+   - Always wrap floating widgets (e.g. Cookie Consent, floating notices) in `<Portal>` from `@/app/components/ui/primitives` so they render into `document.body` outside of the page document flow.
    - Use fixed width (e.g. `width: { xs: "calc(100% - 24px)", sm: 320 }`) to prevent width reflows.
 2. **Dynamic Text & Metadata**:
    - Always specify `minHeight` on title and author boxes so cards maintain consistent heights regardless of text length.

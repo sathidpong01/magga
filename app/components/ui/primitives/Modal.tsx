@@ -13,6 +13,8 @@ export function Modal({
   onClose,
   title,
   ariaLabel,
+  ariaLabelledBy,
+  ariaDescribedBy,
   maxWidth = "md",
   disableBackdropClose = false,
   className,
@@ -22,6 +24,8 @@ export function Modal({
   onClose?: () => void;
   title?: ReactNode;
   ariaLabel?: string;
+  ariaLabelledBy?: string;
+  ariaDescribedBy?: string;
   maxWidth?: "xs" | "sm" | "md" | "lg" | "xl";
   disableBackdropClose?: boolean;
   className?: string;
@@ -109,8 +113,9 @@ export function Modal({
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={title ? titleId : undefined}
-          aria-label={title ? undefined : ariaLabel}
+          aria-labelledby={title ? titleId : ariaLabelledBy}
+          aria-describedby={ariaDescribedBy}
+          aria-label={title || ariaLabelledBy ? undefined : ariaLabel}
           className={cn(
             "relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[14px] border border-magga-border bg-magga-surface text-magga-text shadow-magga-popover focus:outline-none",
             widthClass,

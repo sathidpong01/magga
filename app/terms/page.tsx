@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Divider } from "@/app/components/ui/primitives";
+import { createPageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "ข้อตกลงในการใช้งาน - MAGGA",
   description: "ข้อตกลงและเงื่อนไขการใช้งานเว็บไซต์ MAGGA",
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

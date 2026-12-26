@@ -11,16 +11,17 @@ export default function CookieConsent() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const savingRef = useRef(false);
-  const firstButton = useRef<HTMLButtonElement>(null);
+  const firstButton = useRef<HTMLButtonElement | null>(null);
+  const pendingFocus = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const open = () => {
       consumePrivacySettingsRequest();
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      pendingFocus.current = true;
       setVisible(true);
       setError("");
-      requestAnimationFrame(() => firstButton.current?.focus());
     };
     window.addEventListener(OPEN_PRIVACY_SETTINGS, open);
     if (consumePrivacySettingsRequest()) open();
@@ -28,6 +29,33 @@ export default function CookieConsent() {
       window.removeEventListener(OPEN_PRIVACY_SETTINGS, open);
     };
   }, []);
+
+  useEffect(() => {
+    if (!visible) {
+      pendingFocus.current = false;
+      return;
+    }
+    const focusNow = () => {
+      if (firstButton.current && pendingFocus.current) {
+        pendingFocus.current = false;
+        firstButton.current.focus();
+      }
+    };
+    focusNow();
+    const timer = window.setTimeout(focusNow, 0);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !savingRef.current) {
+        setVisible(false);
+        setError("");
+        opener.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [visible]);
 
   const save = async (statistics: boolean) => {
     if (savingRef.current) return;
@@ -111,7 +139,13 @@ export default function CookieConsent() {
         )}
         <div className="flex flex-wrap gap-2">
           <button
-            ref={firstButton}
+            ref={(el) => {
+              firstButton.current = el;
+              if (el && pendingFocus.current) {
+                pendingFocus.current = false;
+                queueMicrotask(() => el.focus());
+              }
+            }}
             type="button"
             disabled={saving}
             onClick={() => void save(false)}

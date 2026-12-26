@@ -6,17 +6,17 @@ import { MaggaGlassButton } from "@/app/components/ui/primitives";
 
 export default function NotFound() {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0a0a0a] text-center text-magga-text">
+    <div className="relative flex min-h-[56vh] items-center justify-center bg-transparent py-14 text-center text-magga-text md:py-20">
       <div className="relative z-10 mx-auto w-full max-w-[900px] px-4 md:px-6">
-        <h1 className="mb-4 text-[8rem] font-bold leading-[1.75] tracking-normal text-magga-gold drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)] md:text-[12rem]">
+        <h1 className="mb-3 text-[5.5rem] font-bold leading-none tracking-normal text-magga-gold drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)] md:text-[8.5rem]">
           404
         </h1>
 
-        <h2 className="mb-4 text-3xl font-bold text-magga-text">
+        <h2 className="mb-3 text-2xl font-bold text-magga-text sm:text-3xl">
           ไม่พบหน้าที่ต้องการ
         </h2>
 
-        <p className="mx-auto mb-12 max-w-[600px] text-[1.1rem] text-magga-text-secondary">
+        <p className="mx-auto mb-8 max-w-[600px] text-base leading-[1.75] text-magga-text-secondary sm:text-[1.05rem]">
           ลิงก์นี้อาจถูกลบ ย้ายที่อยู่ หรือยังไม่มีผลงานนี้ในคลัง MAGGA
         </p>
 

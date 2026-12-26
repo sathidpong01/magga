@@ -8,6 +8,10 @@ import { db } from "@/db";
 import { draftFilters, readAdminDrafts } from "@/lib/mcp/admin-read";
 import { isAdminRole } from "@/lib/auth-helpers";
 import { publicReference } from "@/lib/mcp/drafts";
+import {
+  DashboardPageHeader,
+  dashboardSecondaryButtonClass,
+} from "@/app/components/dashboard/system";
 import styles from "./page.module.css";
 import RefreshButton from "./RefreshButton";
 import DecisionPanel from "./DecisionPanel";
@@ -140,12 +144,14 @@ export default async function McpDraftsPage({
     `${base}?${new URLSearchParams({ status: filter.status, page: String(filter.page), ...extra })}`;
   return (
     <div className={styles.root}>
-      <header className={styles.header}>
-        <div>
-          <h1>ข้อเสนอแก้ไขข้อมูล</h1>
-        </div>
-        <RefreshButton className={styles.button} />
-      </header>
+      <DashboardPageHeader
+        eyebrow="ADMIN WORKSPACE"
+        title="ข้อเสนอแก้ไขข้อมูล"
+        description="ตรวจสอบและอนุมัติข้อเสนอปรับข้อมูลมังงะและผู้แต่ง"
+        className="mb-5 [&_h1]:text-[1.75rem]"
+      >
+        <RefreshButton className={dashboardSecondaryButtonClass} />
+      </DashboardPageHeader>
       <nav aria-label="กรองสถานะข้อเสนอ" className={styles.tabs}>
         {Object.entries(statuses).map(([key, label]) => (
           <Link

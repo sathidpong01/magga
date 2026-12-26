@@ -173,13 +173,19 @@ export async function generateMetadata({
   try {
     decodedSlug = decodeURIComponent(mangaId);
   } catch {
-    return { title: "Not Found" };
+    return {
+      title: "ไม่พบหน้าที่ต้องการ - MAGGA",
+      robots: { index: false, follow: false },
+    };
   }
 
   const mangaData = await getMangaBySlug(decodedSlug);
 
   if (!mangaData) {
-    return { title: "Not Found" };
+    return {
+      title: "ไม่พบหน้าที่ต้องการ - MAGGA",
+      robots: { index: false, follow: false },
+    };
   }
 
   if (mangaData.isHidden) {
@@ -371,7 +377,7 @@ export default async function MangaPage({ params }: MangaPageProps) {
               </div>
             </div>
             <div className="min-w-0">
-              <h1 className="mb-2 text-[1.35rem] font-bold leading-[1.3] tracking-[-0.015em] text-magga-text [overflow-wrap:anywhere] sm:text-[1.8rem] md:text-[2.5rem]">
+              <h1 className="mb-2 text-[1.35rem] font-bold leading-[1.45] tracking-[-0.015em] text-magga-text [overflow-wrap:anywhere] sm:text-[1.8rem] md:text-[2.5rem]">
                 {manga.title}
               </h1>
               {authorCredits.map((person) => (

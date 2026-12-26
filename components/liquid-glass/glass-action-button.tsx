@@ -158,13 +158,13 @@ const BEND: CSSProperties = { scale: 'var(--glass-bend, 1)' }
 
 const ease = 'duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 
-const svg = { viewBox: '0 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
+const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 // Optically centred: the head carries the weight, so the arrow sits one unit left of the
 // box centre and reads as centred in the droplet.
 const Arrow = () => (
   <svg {...svg} strokeWidth="2">
     <path d="M4 12h14" />
-    <path d="m11 5 7 7-7" />
+    <path d="m11 5 7 7-7 7" />
   </svg>
 )
 const Spinner = () => (

@@ -39,7 +39,7 @@ export default function ScrollToTop() {
       <button
         type="button"
         onClick={scrollToTop}
-        aria-label="scroll back to top"
+        aria-label="เลื่อนกลับด้านบน"
         aria-hidden={!isVisible}
         tabIndex={isVisible ? 0 : -1}
         className={cn(

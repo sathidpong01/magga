@@ -58,7 +58,14 @@ export default function AuthModal({
     try {
       const result = username.includes("@")
         ? await signIn.email({ email: username, password })
-        : await (signIn as any).username({ username, password });
+        : await (
+            signIn as typeof signIn & {
+              username: (input: {
+                username: string;
+                password: string;
+              }) => Promise<{ error?: { message?: string } | null }>;
+            }
+          ).username({ username, password });
 
       if (result?.error) {
         setError(result.error.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
@@ -96,7 +103,7 @@ export default function AuthModal({
       open={open}
       onClose={onClose}
       maxWidth="xs"
-      ariaLabel="ยินดีต้อนรับกลับ"
+      ariaLabelledBy="auth-modal-title"
       className="bg-[#16171a] border-white/[0.08] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
     >
       <div className="relative px-6 pt-6 pb-3 sm:px-8 sm:pt-7 sm:pb-4">
@@ -104,12 +111,12 @@ export default function AuthModal({
           type="button"
           onClick={onClose}
           aria-label="ปิดหน้าต่างเข้าสู่ระบบ"
-          className="absolute top-4 right-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] text-magga-text-secondary transition hover:bg-white/[0.06] hover:text-white"
+          className="absolute top-3.5 right-3.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.02] text-magga-text-secondary transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
         >
-          <X className="h-4 w-4" />
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
 
-        <div className="pr-10">
+        <div className="pr-12">
           <div className="mb-2.5 flex items-center">
             <Image
               src="/logo.svg"
@@ -123,12 +130,12 @@ export default function AuthModal({
             />
           </div>
 
-          <h1
+          <h2
             id="auth-modal-title"
             className="mb-1 text-2xl font-bold leading-[1.75] text-magga-text"
           >
             ยินดีต้อนรับกลับ
-          </h1>
+          </h2>
           <p className="max-w-[320px] text-[0.9rem] leading-[1.75] text-magga-text-secondary">
             เข้าสู่ระบบเพื่อใช้งานโปรไฟล์ ความคิดเห็น และการตั้งค่าของคุณต่อเนื่อง
           </p>
@@ -205,7 +212,7 @@ export default function AuthModal({
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
                 aria-pressed={showPassword}
-                className="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-magga-text-secondary transition hover:bg-white/[0.06] hover:text-magga-text"
+                className="absolute top-1/2 right-1.5 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-magga-text-secondary transition hover:bg-white/[0.06] hover:text-magga-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />

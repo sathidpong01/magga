@@ -185,7 +185,7 @@ export default function ShareButton({ title, slug }: ShareButtonProps) {
             tone="neutral"
             size="md"
             onClick={handleShare}
-            aria-label="Share this manga"
+            aria-label="แชร์มังงะเรื่องนี้"
             id={`${menuId}-trigger`}
             aria-haspopup="menu"
             aria-expanded={menuOpen}

@@ -40,7 +40,7 @@ All frontend pages, components, and modifications MUST strictly comply with Magg
      - Surface / Cards: `maggaColors.surface` (`#1e1e22` Charcoal Surface).
      - Elevated Surface: `maggaColors.surfaceElevated` (`#26262c`).
      - Accent Gold: `maggaColors.archiveGold` (`#d97706`) / `archiveGoldHover` (`#f59e0b`) / `archiveGoldSoft` (`rgba(217, 119, 6, 0.15)`).
-     - Text: `maggaColors.textPrimary` (`#f4f4f5`), `textSecondary` (`#a1a1aa`), `textMuted` (`#71717a`).
+     - Text: `maggaColors.textPrimary` (`#f4f4f5`), `textSecondary` (`#a1a1aa`), `textMuted` (`#8b8b94`).
      - Borders: `maggaColors.border` (`rgba(255, 255, 255, 0.08)`).
 
 3. **Manga Card & Grid Standard (Tailspace 3:4 Anatomy)**:
@@ -48,7 +48,7 @@ All frontend pages, components, and modifications MUST strictly comply with Magg
    - Category Badge: Positioned at top-right of cover image with frosted glass (`backdropFilter: "blur(8px)"`, height `28px`, fontSize `0.8rem`, `fontWeight: 600`).
    - Title: Located **below** the cover image, strictly **1 line** (`whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"`).
    - Author: Located **below** the title, strictly **1 line**, clickable filter linking to `/?author=${encodeURIComponent(authorName)}`.
-   - Stats row: Located below author with rating ⭐, views 👁️, and comments.
+   - Stats row: Located below author with rating ⭐ and views (comments shown on the reader detail page).
 
 4. **Author Header Card (สไตล์ Tailspace)**:
    - Breadcrumbs: `หน้าแรก > ผู้แต่ง > [ชื่อผู้แต่ง]` at the top.

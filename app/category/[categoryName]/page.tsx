@@ -7,6 +7,7 @@ import { getMangasByCategoryName } from "@/lib/manga-list";
 import { decodeTaxonomyPageParam } from "@/lib/taxonomy-route-param";
 import type { Metadata } from "next";
 import { normalizeMangaQuery } from "@/lib/manga-query";
+import { createPageMetadata } from "@/lib/metadata";
 
 type CategoryPageProps = {
   searchParams?: Promise<{ page?: string | string[] }>;
@@ -30,17 +31,15 @@ export async function generateMetadata({
   const title = `หมวดหมู่: ${categoryName} - MAGGA`;
   const description = `รวมการ์ตูนหมวด ${categoryName} ที่อ่านได้บน MAGGA`;
   const canonical = `/category/${encodeURIComponent(categoryName)}`;
-  return {
+  return createPageMetadata({
     title,
     description,
-    alternates: { canonical },
+    path: canonical,
     robots: {
       index: currentPage === 1 && Boolean(category?.mangas.length),
       follow: true,
     },
-    openGraph: { title, description, url: canonical },
-    twitter: { title, description },
-  };
+  });
 }
 
 export default async function CategoryPage({

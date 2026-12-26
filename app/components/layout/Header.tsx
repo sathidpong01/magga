@@ -41,7 +41,7 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1200px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const update = () => setIsDesktopLg(mq.matches);
     update();
     mq.addEventListener("change", update);
@@ -174,7 +174,7 @@ export default function Header() {
               iconPosition="start"
               className={cn(
                 "mr-1.5 min-h-[44px] shrink-0 rounded-lg px-3 text-[0.8rem] font-semibold sm:px-4 sm:text-[0.85rem] md:mr-3 lg:min-h-[40px]",
-                isCatalogPage ? "inline-flex" : "hidden lg:inline-flex",
+                isCatalogPage ? "inline-flex" : "hidden max-lg:!hidden lg:inline-flex",
                 pathname === "/dashboard/submit" && "ring-2 ring-white/40",
                 isAdmin ? "invisible absolute pointer-events-none" : "relative visible"
               )}
@@ -229,7 +229,7 @@ export default function Header() {
                       size={32}
                       shape="rounded"
                     >
-                      {session.user?.name?.charAt(0) || <User className="h-4 w-4" />}
+                      {session.user?.name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
                     </Avatar>
                   </button>
                 ) : (
@@ -295,7 +295,7 @@ export default function Header() {
                     </div>
                     <Divider className="my-1 border-white/10" />
 
-                    {!isAdmin && isDesktopLg && (
+                    {!isAdmin && !isDesktopLg && !isCatalogPage && (
                       <Link
                         role="menuitem"
                         href="/dashboard/submit"
@@ -383,7 +383,7 @@ export default function Header() {
                   </>
                 ) : (
                   <>
-                    {isDesktopLg && (
+                    {!isDesktopLg && !isCatalogPage && (
                       <>
                         <Link
                           role="menuitem"

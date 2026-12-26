@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RefreshCw } from "lucide-react";
 import { Chip, Divider } from "@/app/components/ui/primitives";
+import { createPageMetadata } from "@/lib/metadata";
 
 // Static data for changelog
 const changelogData = [
@@ -112,7 +113,7 @@ const changelogData = [
     changes: [
       "อัปเกรดระบบหลังบ้านให้ทันสมัยและเสถียรขึ้น",
       "ปรับปรุงการแสดงผลให้สวยงามยิ่งขึ้น",
-      "เพิ่มความปลอดภัยของระบบเข้าสู่",
+      "เพิ่มความปลอดภัยของระบบเข้าสู่ระบบ",
       "แก้ไขข้อผิดพลาดเล็กน้อยทั่วไป",
       "ปรับปรุงประสิทธิภาพการโหลดหน้าเว็บ",
     ],
@@ -138,7 +139,7 @@ const changelogData = [
       "ปรับปรุงหน้าต่างโหลดข้อมูลให้รวดเร็วขึ้น",
       "ปรับปรุงการแสดงผลให้สวยงามยิ่งขึ้น",
       "แก้ไขข้อผิดพลาดเล็กน้อยทั่วไป",
-      "เพิ่มสถานะะการโหลดขณะรอข้อมูล",
+      "เพิ่มสถานะการโหลดขณะรอข้อมูล",
     ],
   },
   {
@@ -147,7 +148,7 @@ const changelogData = [
     title: "👨‍🎨 ระบบจัดการผู้แต่งใหม่",
     changes: [
       "เพิ่มระบบจัดการข้อมูลผู้แต่งแยกกัน",
-      "รองรับลิงก์โซเชียลมัลติพลายต์ของผู้แต่ง",
+      "รองรับลิงก์โซเชียลหลายช่องทางของผู้แต่ง",
       "ดึงข้อมูลผู้แต่งจากลิงก์อัตโนมัติ",
       "แสดงข้อมูลผู้แต่งในหน้ามังงะแบบใหม่",
       "ปรับปรุงหน้าจัดการให้ใช้งานง่ายขึ้น",
@@ -273,25 +274,18 @@ const changelogData = [
   },
 ];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "รายการเปลี่ยนแปลง - MAGGA",
   description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
-  openGraph: {
-    title: "รายการเปลี่ยนแปลง - MAGGA",
-    description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
-  },
-  twitter: {
-    title: "รายการเปลี่ยนแปลง - MAGGA",
-    description: "ติดตามการปรับปรุงและรายการเปลี่ยนแปลงของ MAGGA",
-  },
-};
+  path: "/changelog",
+});
 
 export default function ChangelogPage() {
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-16 md:px-6">
       <div className="mb-12 text-center">
         <h1 className="mb-2 text-4xl font-bold text-[#fafafa] sm:text-5xl">
-          บันทึกการอัพเดท
+          ประวัติการอัปเดต
         </h1>
         <p className="text-base text-magga-text-secondary">
           ประวัติการปรับปรุงและพัฒนาเว็บไซต์ล่าสุด

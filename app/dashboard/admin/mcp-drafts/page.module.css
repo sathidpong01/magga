@@ -100,22 +100,36 @@
 
 .tabs {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
   margin-bottom: 1.5rem;
 }
 
 .tabs a {
-  padding: 0.7rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
   color: var(--muted);
-  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.tabs a:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f4f4f5;
 }
 
 .tabs a[aria-current] {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: rgba(217, 119, 6, 0.45);
+  background: var(--gold-soft);
+  color: var(--gold-hover);
+  font-weight: 600;
 }
 
 .workspace {
@@ -142,8 +156,9 @@
   flex-direction: column;
   gap: 0.3rem;
   border: 1px solid var(--line);
+  background: var(--surface);
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 0.65rem;
   text-decoration: none;
   color: inherit !important;
@@ -203,9 +218,10 @@
 .detail {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 1.5rem;
   min-width: 0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
 }
 
 .detailTitle {

@@ -258,3 +258,15 @@ em, i {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (forced-colors: active) {
+  [data-glass-host] canvas {
+    display: none !important;
+  }
+  [data-glass-host][data-glass-ready] {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border: 1px solid ButtonBorder !important;
+    forced-color-adjust: auto;
+  }
+}

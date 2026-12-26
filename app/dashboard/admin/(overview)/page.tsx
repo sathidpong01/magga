@@ -90,7 +90,7 @@ export default async function AdminPage() {
       href: "/dashboard/admin/manga?status=hidden",
     },
     {
-      label: "รายการรอตรวจ",
+      label: "รอตรวจ",
       value: pendingSubmissions,
       icon: <ClipboardList />,
       href: "/dashboard/admin/submissions?status=PENDING",

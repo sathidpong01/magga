@@ -98,7 +98,7 @@ const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
             <Link
               href={`/?author=${encodeURIComponent(manga.authorName)}`}
               prefetch={false}
-              className="inline-block max-w-full rounded no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
+              className="inline-flex min-h-[24px] max-w-full items-center rounded no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
             >
               <span className="block truncate text-[0.78rem] leading-[1.7] text-magga-text-secondary transition-colors duration-150 ease-out hover:text-magga-gold-hover hover:underline">
                 {manga.authorName}

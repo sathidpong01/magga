@@ -291,7 +291,7 @@ export default function UserManager({ initialUsers }: UserManagerProps) {
                           size={36}
                           className="bg-[#404040]"
                         >
-                          {user.name?.[0] || user.email?.[0] || "?"}
+                          {user.name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || "?"}
                         </Avatar>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">

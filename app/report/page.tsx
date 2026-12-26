@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AlertTriangle, Mail } from "lucide-react";
 import { Alert, Divider } from "@/app/components/ui/primitives";
+import { createPageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createPageMetadata({
   title: "รายงานการละเมิด - MAGGA",
   description: "แจ้งเรื่องการละเมิดลิขสิทธิ์และนโยบาย DMCA ของ MAGGA",
-};
+  path: "/report",
+});
 
 export default function ReportPage() {
   return (
@@ -142,13 +143,14 @@ export default function ReportPage() {
         <div className="mt-8 border-t border-white/[0.08] pt-6">
           <p className="text-sm text-magga-text-secondary">
             ติดต่อเรา:{" "}
-            <Link
+            <a
               href="https://www.facebook.com/nightsu9/"
               target="_blank"
+              rel="noopener noreferrer"
               className="text-magga-gold hover:text-magga-gold-hover"
             >
               Facebook @nightsu9
-            </Link>
+            </a>
           </p>
         </div>
       </article>

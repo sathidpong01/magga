@@ -19,7 +19,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden bg-[#262626] font-semibold text-magga-text select-none",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden bg-magga-surface-elevated font-semibold text-magga-text select-none",
         shape === "circle" ? "rounded-full" : "rounded-md",
         className
       )}

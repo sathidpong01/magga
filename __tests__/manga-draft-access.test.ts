@@ -55,7 +55,9 @@ describe("draft manga access", () => {
   it.each([null, "user", "unknown"])("hides drafts from %s", async (role) => {
     mocks.session.mockResolvedValue(role ? { user: { id: "reader", role } } : null);
     await expect(MangaPage(props())).rejects.toThrow("NEXT_NOT_FOUND");
-    expect((await generateMetadata(props())).title).toBe("Not Found");
+    const metadata = await generateMetadata(props());
+    expect(metadata.title).toBe("ไม่พบหน้าที่ต้องการ - MAGGA");
+    expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
   it.each(["banned", "isBanned"])("rejects an admin with %s", async (flag) => {

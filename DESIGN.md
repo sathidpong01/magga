@@ -7,7 +7,7 @@ colors:
   elevated-surface: "#26262c"
   text-primary: "#f4f4f5"
   text-secondary: "#a1a1aa"
-  text-muted: "#71717a"
+  text-muted: "#8b8b94"
   archive-gold: "#d97706"
   archive-gold-hover: "#f59e0b"
   trust-emerald: "#10b981"
@@ -113,7 +113,7 @@ Trust Emerald (`#10b981`) signals positive status. Danger Red (`#ef4444`) signal
 - Main background: `maggaColors.background`, `#141416`.
 - Shared surface: `maggaColors.surface`, `#1e1e22`.
 - Elevated surface: `maggaColors.surfaceElevated`, `#26262c`.
-- Text: primary `#f4f4f5`, secondary `#a1a1aa`, muted `#71717a`.
+- Text: primary `#f4f4f5`, secondary `#a1a1aa`, muted `#8b8b94`.
 - Shared borders: `rgba(255,255,255,0.08)`; stronger borders: `rgba(255,255,255,0.14)`.
 
 Documented current local variants include author hero `#17181c`, public menu `#18181b`, auth dialog `#16171a`, auth fields `#101012`, and footer `#111113`. These are component-specific surfaces, not replacements for the main background token.
@@ -126,7 +126,7 @@ The current muted text value is documented as observed, not certified for all re
 
 The public interface uses Ekkamai Vibe with a sans-serif fallback. `app/fonts.ts` loads one local variable WOFF2 through `next/font/local`, weights 100–700, width 75–125%, slant 0–10°. Global styling applies `--font-magga` via Tailwind CSS v4 `@theme` tokens in `app/globals.css`. Use 400 for prose, 500 for card titles and labels, 600 for badges/table headers, and 700 for page headings and primary confirmations. Never request 800/900 from this family. Keep technical identifiers monospace.
 
-The frontmatter captures the current manga title, author, category label, and author heading sizes. Other headings follow their existing MUI variants and component-specific responsive sizes. The homepage deliberately uses a compact `h6` visual variant for its semantic `h1`; do not replace it with an oversized marketing hero.
+The frontmatter captures the current manga title, author, category label, and author heading sizes. Other headings follow component-specific responsive sizes and Tailwind CSS v4 tokens. The homepage deliberately uses a compact `h6`-scale visual size for its semantic `h1`; do not replace it with an oversized marketing hero.
 
 Manga titles are `0.92rem`, weight 500, line-height 1.75. Author names are `0.78rem`, line-height 1.75. The Views caption remains `0.75rem` and uses `textSecondary` for improved contrast without changing card geometry.
 

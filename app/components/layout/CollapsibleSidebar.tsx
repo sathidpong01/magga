@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, LogOut, Menu, X } from "lucide-react";
@@ -32,6 +32,8 @@ interface CollapsibleSidebarProps {
 
 const EXPANDED_WIDTH = 272;
 const COLLAPSED_WIDTH = 64;
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function CollapsibleSidebar({
   title,
@@ -48,15 +50,22 @@ export default function CollapsibleSidebar({
   const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const mobileOpenerRef = useRef<HTMLElement | null>(null);
+  const pendingDrawerFocus = useRef(false);
 
   // Load collapsed state and track mobile breakpoint (matches Tailwind md: 768px)
   useEffect(() => {
     setMounted(true);
-    const stored = localStorage.getItem(storageKey);
-    if (stored !== null) {
-      const collapsed = stored === "true";
-      setIsCollapsed(collapsed);
-      document.documentElement.dataset.maggaSidebarCollapsed = String(collapsed);
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored !== null) {
+        const collapsed = stored === "true";
+        setIsCollapsed(collapsed);
+        document.documentElement.dataset.maggaSidebarCollapsed = String(collapsed);
+      }
+    } catch {
+      /* Ignore storage access errors in restricted/private contexts. */
     }
 
     const mq = window.matchMedia("(max-width: 767.95px)");
@@ -71,25 +80,76 @@ export default function CollapsibleSidebar({
     setMobileOpen(false);
   }, [pathname]);
 
-  // Lock body scroll and close on Escape when mobile drawer is open
+  // Lock body scroll, manage focus trap/restoration, and close on Escape when mobile drawer is open
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen) {
+      pendingDrawerFocus.current = false;
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
+    mobileOpenerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    pendingDrawerFocus.current = true;
     document.body.style.overflow = "hidden";
+
+    const focusDrawer = () => {
+      const drawer = drawerRef.current;
+      if (!drawer || !pendingDrawerFocus.current) return;
+      pendingDrawerFocus.current = false;
+      if (drawer.contains(document.activeElement)) return;
+      const focusables = Array.from(
+        drawer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      );
+      (focusables[0] ?? drawer).focus({ preventScroll: true });
+    };
+    focusDrawer();
+    const timer = window.setTimeout(focusDrawer, 0);
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+      if (event.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
+      window.clearTimeout(timer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      if (mobileOpenerRef.current?.isConnected) {
+        mobileOpenerRef.current.focus({ preventScroll: true });
+      }
     };
   }, [mobileOpen]);
 
   const toggleSidebar = () => {
     const newState = !isCollapsed;
     setIsCollapsed(newState);
-    localStorage.setItem(storageKey, String(newState));
+    try {
+      localStorage.setItem(storageKey, String(newState));
+    } catch {
+      /* Ignore storage access errors in restricted/private contexts. */
+    }
     document.documentElement.dataset.maggaSidebarCollapsed = String(newState);
   };
 
@@ -375,10 +435,23 @@ export default function CollapsibleSidebar({
               }}
             >
               <div
+                ref={(el) => {
+                  drawerRef.current = el;
+                  if (el && pendingDrawerFocus.current) {
+                    pendingDrawerFocus.current = false;
+                    queueMicrotask(() => {
+                      const focusables = Array.from(
+                        el.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+                      );
+                      (focusables[0] ?? el).focus({ preventScroll: true });
+                    });
+                  }
+                }}
+                tabIndex={-1}
                 role="dialog"
                 aria-modal="true"
                 aria-label={title}
-                className="h-full w-[272px] border-r border-white/[0.08] bg-[#141414] shadow-2xl"
+                className="h-full w-[272px] border-r border-white/[0.08] bg-[#141414] shadow-2xl focus:outline-none"
               >
                 {sidebarContent}
               </div>

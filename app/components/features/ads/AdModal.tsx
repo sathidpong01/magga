@@ -25,13 +25,39 @@ export default function AdModal({ ad }: AdModalProps) {
 
   useEffect(() => {
     const shown = hasAdSessionFlag(`ad_modal_shown_${ad.id}`);
-    if (!shown) {
-      const timer = setTimeout(() => {
+    if (shown) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleShow = () => {
+      if (timer) return;
+      timer = setTimeout(() => {
         setAdSessionFlag(`ad_modal_shown_${ad.id}`);
         setOpen(true);
       }, 1000);
-      return () => clearTimeout(timer);
+    };
+
+    let ageVerified = false;
+    try {
+      ageVerified = localStorage.getItem("isAgeVerified") === "true";
+    } catch {
+      ageVerified = false;
     }
+
+    if (ageVerified) {
+      scheduleShow();
+      return () => {
+        if (timer) clearTimeout(timer);
+      };
+    }
+
+    const onVerified = () => {
+      scheduleShow();
+    };
+    window.addEventListener("magga-age-verified", onVerified, { once: true });
+    return () => {
+      window.removeEventListener("magga-age-verified", onVerified);
+      if (timer) clearTimeout(timer);
+    };
   }, [ad.id]);
 
   const handleClose = () => setOpen(false);
@@ -66,7 +92,7 @@ export default function AdModal({ ad }: AdModalProps) {
           type="button"
           onClick={handleClose}
           aria-label="ปิด"
-          className="absolute top-2 right-2 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
+          className="absolute top-2 right-2 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
         >
           <X className="h-5 w-5" />
         </button>

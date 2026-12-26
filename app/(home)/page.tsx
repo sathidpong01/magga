@@ -119,7 +119,7 @@ async function HomeContent({ params }: { params: ReturnType<typeof normalizeHome
           <h1 className="text-[1.6rem] font-bold leading-[1.3] tracking-[-0.015em] text-magga-text sm:text-[1.95rem]">
             การ์ตูน Furry แปลไทย
           </h1>
-          <p className="mt-1.5 text-sm leading-[1.7] text-magga-text-secondary">
+          <p className="mt-1.5 text-balance text-sm leading-[1.7] text-magga-text-secondary">
             เลือกอ่านเรื่องที่สนใจ ค้นหาตามชื่อ ผู้แต่ง หมวดหมู่ หรือแท็กได้ที่นี่
           </p>
         </div>

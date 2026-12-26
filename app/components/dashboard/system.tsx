@@ -38,7 +38,7 @@ export const dashboardInsetSurfaceClass =
   "rounded-[12px] border border-white/[0.08] bg-[#24242a] text-[#f4f4f5]";
 
 export const dashboardTextFieldClass =
-  "w-full rounded-[10px] border border-white/[0.08] bg-[#17181c] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#71717a] outline-none transition hover:border-white/[0.14] focus:border-[#d97706] focus:ring-1 focus:ring-[#d97706]/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-[10px] border border-white/[0.08] bg-[#17181c] px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder:text-[#8b8b94] outline-none transition hover:border-white/[0.14] focus:border-[#d97706] focus:ring-1 focus:ring-[#d97706]/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const dashboardSelectClass =
   "w-full rounded-[10px] border border-white/[0.08] bg-[#17181c] px-3.5 py-2.5 text-sm text-[#f4f4f5] outline-none transition hover:border-white/[0.14] focus:border-[#d97706] focus:ring-1 focus:ring-[#d97706]/40 disabled:cursor-not-allowed disabled:opacity-50";
