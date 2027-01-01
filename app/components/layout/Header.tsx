@@ -148,7 +148,7 @@ export default function Header() {
               <Image
                 src="/logo.svg"
                 alt="Magga Logo"
-                width={100}
+                width={163}
                 height={32}
                 priority
                 className="h-auto max-h-[32px] w-auto cursor-pointer transition-transform duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-[1.5px] active:translate-y-[1.5px] active:scale-[0.98]"
@@ -185,12 +185,7 @@ export default function Header() {
             </MaggaGlassButton>
 
             {/* Desktop Navigation */}
-            <div
-              className={cn(
-                "hidden items-center justify-end gap-3 md:flex",
-                isAdmin ? "min-w-[180px]" : "min-w-[88px]"
-              )}
-            >
+            <div className="relative hidden h-10 w-[112px] shrink-0 items-center justify-end md:flex">
               {isAdmin && (
                 <MaggaGlassButton
                   asChild
@@ -199,7 +194,7 @@ export default function Header() {
                   icon={<LayoutDashboard className="h-4 w-4" />}
                   iconPosition="start"
                   className={cn(
-                    "rounded-lg px-4 text-[0.85rem]",
+                    "absolute top-0 right-[52px] rounded-lg px-4 text-[0.85rem]",
                     pathname?.startsWith("/dashboard") && "ring-2 ring-white/40"
                   )}
                 >
@@ -209,40 +204,38 @@ export default function Header() {
                 </MaggaGlassButton>
               )}
 
-              <div className={cn("flex items-center justify-end", session ? "min-w-0" : "min-w-[88px]")}>
-                {isPending ? (
-                  <div className="h-10 w-[88px] animate-pulse rounded-lg bg-white/[0.06]" />
-                ) : session ? (
-                  <button
-                    type="button"
-                    id={`${menuId}-user-trigger`}
-                    aria-haspopup="menu"
-                    aria-expanded={menuOpen}
-                    aria-controls={menuOpen ? menuId : undefined}
-                    onClick={handleMenuToggle}
-                    aria-label="เปิดเมนูผู้ใช้"
-                    className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 p-1 transition hover:border-magga-gold/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
+              {isPending ? (
+                <div className="h-10 w-full animate-pulse rounded-lg bg-white/[0.06]" />
+              ) : session ? (
+                <button
+                  type="button"
+                  id={`${menuId}-user-trigger`}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls={menuOpen ? menuId : undefined}
+                  onClick={handleMenuToggle}
+                  aria-label="เปิดเมนูผู้ใช้"
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/12 p-1 transition hover:border-magga-gold/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-magga-gold-hover"
+                >
+                  <Avatar
+                    src={session.user?.image}
+                    alt={session.user?.name || "User"}
+                    size={32}
+                    shape="rounded"
                   >
-                    <Avatar
-                      src={session.user?.image}
-                      alt={session.user?.name || "User"}
-                      size={32}
-                      shape="rounded"
-                    >
-                      {session.user?.name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
-                    </Avatar>
-                  </button>
-                ) : (
-                  <MaggaGlassButton
-                    tone="neutral"
-                    size="md"
-                    onClick={() => setAuthModalOpen(true)}
-                    className="rounded-lg px-4 text-[0.85rem]"
-                  >
-                    เข้าสู่ระบบ
-                  </MaggaGlassButton>
-                )}
-              </div>
+                    {session.user?.name?.charAt(0)?.toUpperCase() || <User className="h-4 w-4" />}
+                  </Avatar>
+                </button>
+              ) : (
+                <MaggaGlassButton
+                  tone="neutral"
+                  size="md"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="w-full rounded-lg px-4 text-[0.85rem]"
+                >
+                  เข้าสู่ระบบ
+                </MaggaGlassButton>
+              )}
             </div>
 
             {/* Mobile Menu Icon */}

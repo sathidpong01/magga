@@ -30,6 +30,8 @@ export function Avatar({
         <img
           src={src}
           alt={alt ?? ""}
+          width={size}
+          height={size}
           className="h-full w-full object-cover"
           loading="lazy"
         />

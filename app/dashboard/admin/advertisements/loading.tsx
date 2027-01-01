@@ -1,9 +1,11 @@
-import { Skeleton } from "@/app/components/ui/primitives";
+import {
+  Skeleton,
+  maggaInputClass,
+  maggaSelectClass,
+} from "@/app/components/ui/primitives";
 import {
   dashboardPrimaryButtonClass,
-  dashboardSelectClass,
   dashboardTableContainerClass,
-  dashboardTextFieldClass,
 } from "@/app/components/dashboard/system";
 import { advertisementsColumns } from "@/app/components/dashboard/moderation-list-layout";
 import { cn } from "@/lib/cn";
@@ -33,7 +35,7 @@ export default function Loading() {
             disabled
             placeholder="ค้นหาโฆษณา"
             aria-label="ค้นหาโฆษณา"
-            className={cn(dashboardTextFieldClass, "min-h-[44px]")}
+            className={cn(maggaInputClass, "min-h-[44px]")}
           />
         </div>
         {["สถานะ", "ตำแหน่ง", "อุปกรณ์"].map((label) => (
@@ -42,7 +44,7 @@ export default function Loading() {
               disabled
               aria-label={label}
               value="all"
-              className={cn(dashboardSelectClass, "min-h-[44px]")}
+              className={cn(maggaSelectClass, "min-h-[44px]")}
             >
               <option value="all">
                 {label === "สถานะ"
@@ -81,7 +83,7 @@ export default function Loading() {
       <div
         className={cn(
           dashboardTableContainerClass,
-          "hidden overflow-x-auto md:block"
+          "hidden min-h-[480px] overflow-x-auto md:block"
         )}
       >
         <table className="w-full min-w-[920px] table-fixed border-collapse">

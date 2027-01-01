@@ -136,7 +136,7 @@ export default function MetadataManager({
         <p className="py-6 text-sm text-[#a1a1aa]">ไม่พบรายการในตัวกรองนี้</p>
       )}
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <div className="grid min-h-[200px] grid-cols-1 content-start gap-2 md:grid-cols-2">
         {loading &&
           Array.from({ length: loadingCount }, (_, index) => (
             <div

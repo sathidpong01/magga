@@ -108,8 +108,8 @@ export default function DirectoryListLoading({
                             <Skeleton
                               key={item}
                               variant="rounded"
-                              width={44}
-                              height={44}
+                              width={36}
+                              height={36}
                             />
                           ))}
                         </div>

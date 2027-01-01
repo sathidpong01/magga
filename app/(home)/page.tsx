@@ -127,7 +127,11 @@ async function HomeContent({ params }: { params: ReturnType<typeof normalizeHome
 
       {/* Reserve space for SearchFilters to prevent CLS */}
       {!search && !author && !categoryName && !tagNames.length && <ContinueReading />}
-      <Suspense fallback={<div className="min-h-[56px]" />}>
+      <Suspense
+        fallback={
+          <div className="mx-auto mb-7 h-[62px] w-full max-w-[680px] rounded-xl bg-magga-surface sm:h-[66px]" />
+        }
+      >
         <SearchFilters categories={categories} tags={tags} />
       </Suspense>
 

@@ -19,7 +19,7 @@ export default function MangaCardSkeleton() {
         />
       </div>
 
-      <div className="flex flex-col gap-1 px-0.5 pt-2 pb-1">
+      <div className="flex flex-col gap-[3px] px-0.5 pt-2 pb-1">
         <Skeleton
           variant="text"
           width="85%"
@@ -33,7 +33,7 @@ export default function MangaCardSkeleton() {
           className="bg-white/[0.05]"
         />
         <div
-          className="mt-0.5 flex items-center gap-2"
+          className="mt-[1px] flex items-center gap-2"
           style={{ minHeight: maggaTypography.cardStatsHeight }}
         >
           <Skeleton

@@ -21,7 +21,7 @@ export default function MangaListLoading() {
       <MangaListControls query={query} hasMore={false} count={0} loading />
 
       <div className="@container/manga-list min-w-0 rounded-[12px] border border-white/[0.08] bg-[#1e1e22]">
-        <div className="flex min-h-[60px] items-center justify-between px-3">
+        <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <Skeleton width={110} height={20} />
           <Skeleton width={100} height={44} variant="rounded" />
         </div>
@@ -65,9 +65,9 @@ export default function MangaListLoading() {
         </div>
 
         {/* Wide skeleton table */}
-        <div className="hidden overflow-x-auto @[1040px]/manga-list:block">
+        <div className="hidden overflow-x-auto border-t border-white/[0.08] @[1040px]/manga-list:block">
           <table
-            className="w-full min-w-[1040px] table-fixed border-collapse border-t border-white/[0.08] [&_tbody_tr]:h-[104px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
+            className="w-full min-w-[1040px] table-fixed border-collapse [&_tbody_tr]:h-[104px] [&_td]:border-b [&_td]:border-white/[0.08] [&_td]:px-2 [&_td]:py-3 [&_td:first-of-type]:px-0 [&_th]:border-b [&_th]:border-white/[0.08] [&_th]:px-2 [&_th]:py-3 [&_th:first-of-type]:px-0"
             aria-label="กำลังโหลดรายการมังงะ"
           >
             <colgroup>

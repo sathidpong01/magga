@@ -61,4 +61,32 @@ describe("header submission navigation", () => {
     const adminClasses = renderSubmit("/", { user: { id: "admin", role: "admin" } }).classes;
     expect(adminClasses).toContain("invisible");
   });
+
+  it("keeps desktop navigation container dimensions invariant across loading, guest, member, and admin states", () => {
+    const states: Array<[SessionLike, boolean]> = [
+      [null, true],
+      [null, false],
+      [{ user: { id: "reader", role: "user", name: "Reader" } }, false],
+      [{ user: { id: "admin", role: "admin", name: "Admin" } }, false],
+    ];
+    const slotClasses = states.map(([session, pending]) => {
+      Object.assign(state, { pathname: "/", session, pending });
+      const root = parse(renderToStaticMarkup(createElement(Header)));
+      const toolbar = root.querySelector('[data-header-toolbar="true"]')!;
+      const desktopNav = toolbar.childNodes
+        .filter((node) => "tagName" in node && node.tagName === "DIV")
+        .at(1);
+      expect(desktopNav).toBeDefined();
+      return (desktopNav as unknown as { classNames: string }).classNames
+        .split(/\s+/)
+        .filter(Boolean)
+        .sort()
+        .join(" ");
+    });
+
+    expect(new Set(slotClasses).size).toBe(1);
+    expect(slotClasses[0]).toContain("w-[112px]");
+    expect(slotClasses[0]).toContain("h-10");
+    expect(slotClasses[0]).not.toContain("min-w-[180px]");
+  });
 });

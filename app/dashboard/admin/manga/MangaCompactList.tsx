@@ -134,6 +134,8 @@ export default function MangaCompactList({
                     <img
                       src={manga.coverImage}
                       alt=""
+                      width={60}
+                      height={80}
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />

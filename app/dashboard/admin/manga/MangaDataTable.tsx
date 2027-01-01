@@ -566,6 +566,8 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
                             <img
                               src={manga.coverImage}
                               alt=""
+                              width={48}
+                              height={64}
                               loading="lazy"
                               className="h-full w-full object-cover"
                             />
@@ -605,7 +607,7 @@ export default function MangaDataTable({ initialMangas }: MangaDataTableProps) {
                             <button
                               type="button"
                               onClick={() => handleOpenSettings(manga)}
-                              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold text-[#f59e0b] transition hover:bg-[#d97706]/12"
+                              className="inline-flex min-h-[28px] min-w-[36px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold text-[#f59e0b] transition hover:bg-[#d97706]/12"
                             >
                               +{manga.tags.length - 3}
                             </button>

@@ -163,7 +163,9 @@ function PlacementPreview({
                 <img
                   src={previewImage}
                   alt=""
-                  className="h-auto max-h-[60px] w-full rounded object-contain"
+                  width={240}
+                  height={60}
+                  className="h-[60px] w-full rounded object-contain"
                 />
               ) : (
                 <Skeleton variant="rectangular" width="100%" height={50} className="rounded" />
@@ -183,7 +185,9 @@ function PlacementPreview({
                 <img
                   src={previewImage}
                   alt=""
-                  className="h-auto max-h-[60px] w-full rounded object-contain"
+                  width={240}
+                  height={60}
+                  className="h-[60px] w-full rounded object-contain"
                 />
               ) : (
                 <Skeleton variant="rectangular" width="100%" height={50} className="rounded" />
@@ -204,7 +208,9 @@ function PlacementPreview({
                 <img
                   src={previewImage}
                   alt=""
-                  className="h-auto max-h-[60px] w-full rounded object-contain"
+                  width={240}
+                  height={60}
+                  className="h-[60px] w-full rounded object-contain"
                 />
               ) : (
                 <Skeleton variant="rectangular" width="80%" height={50} className="rounded" />
@@ -226,6 +232,8 @@ function PlacementPreview({
                 <img
                   src={previewImage}
                   alt=""
+                  width={80}
+                  height={100}
                   className="block h-auto w-full"
                 />
               ) : (
@@ -244,6 +252,8 @@ function PlacementPreview({
                 <img
                   src={previewImage}
                   alt=""
+                  width={120}
+                  height={90}
                   className="block h-auto max-h-[120px] w-full"
                 />
               ) : (
@@ -769,7 +779,7 @@ export default function AdvertisementsPage() {
       <div
         className={cn(
           dashboardTableContainerClass,
-          "hidden overflow-x-auto md:block"
+          "hidden min-h-[480px] overflow-x-auto md:block"
         )}
       >
         <table className="w-full min-w-[920px] table-fixed border-collapse [&_td]:[overflow-wrap:anywhere]">

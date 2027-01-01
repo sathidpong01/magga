@@ -29,7 +29,7 @@ export default function Footer() {
               <Image
                 src="/logo.svg"
                 alt="MAGGA Logo"
-                width={110}
+                width={163}
                 height={32}
                 style={{
                   width: "auto",
@@ -84,7 +84,7 @@ export default function Footer() {
               ประวัติการอัปเดต
             </NextLink>
 
-            <div className="min-w-[68px]">
+            <div className="flex h-7 min-w-[68px] items-center">
               {mounted && !session && (
                 <NextLink
                   href="/auth/signin"

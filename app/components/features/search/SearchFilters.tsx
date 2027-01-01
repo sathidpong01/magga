@@ -443,14 +443,16 @@ export default function SearchFilters({ categories, tags }: Props) {
             aria-label={expanded ? "ตัวกรอง & แท็ก: ซ่อน" : "ตัวกรอง & แท็ก: เปิด"}
             onClick={handleExpandClick}
             className={cn(
-              "inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.825rem] font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-magga-gold-hover sm:px-3.5",
+              "inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.825rem] font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-magga-gold-hover max-sm:justify-center sm:min-w-[168px] sm:justify-between sm:px-3.5",
               expanded
                 ? "border-[#d97706]/35 bg-[#d97706]/15 text-magga-gold-hover"
                 : "border-white/[0.08] bg-white/[0.04] text-magga-text-secondary hover:border-[#d97706]/35 hover:bg-[#d97706]/15 hover:text-magga-gold-hover"
             )}
           >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">ตัวกรอง &amp; แท็ก</span>
+            <span className="inline-flex items-center gap-1.5">
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">ตัวกรอง &amp; แท็ก</span>
+            </span>
             {activeFilterCount > 0 && (
               <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-magga-gold text-[0.75rem] font-bold text-black">
                 {activeFilterCount}
@@ -459,7 +461,7 @@ export default function SearchFilters({ categories, tags }: Props) {
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                "hidden h-4 w-4 transition-transform duration-200 sm:inline-block",
+                "hidden h-4 w-4 shrink-0 transition-transform duration-200 sm:inline-block",
                 expanded && "rotate-180"
               )}
             />

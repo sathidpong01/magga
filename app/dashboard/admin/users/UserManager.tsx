@@ -220,22 +220,22 @@ export default function UserManager({ initialUsers }: UserManagerProps) {
             <Chip
               tone="gold"
               label={`แอดมิน ${totalAdmins}`}
-              className="min-w-[84px] justify-center"
+              className="min-w-[84px] justify-center tabular-nums"
             />
             <Chip
               tone="danger"
               label={`ระงับ ${suspendedUsers}`}
-              className="min-w-[84px] justify-center"
+              className="min-w-[84px] justify-center tabular-nums"
             />
             <Chip
               tone="info"
               label={`คอมเมนต์ ${totalComments.toLocaleString()}`}
-              className="min-w-[84px] justify-center"
+              className="min-w-[84px] justify-center tabular-nums"
             />
             <Chip
               tone="gold"
               label={`การฝากลง ${totalSubmissions.toLocaleString()}`}
-              className="min-w-[84px] justify-center"
+              className="min-w-[84px] justify-center tabular-nums"
             />
           </div>
         </DirectoryTableHeader>

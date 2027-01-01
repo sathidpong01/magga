@@ -118,12 +118,12 @@ const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
         >
           {manga.averageRating > 0 && (
             <>
-              <span className="inline-flex items-center gap-1 font-medium text-magga-text">
+              <span className="inline-flex min-w-[2.75rem] items-center gap-1 font-medium text-magga-text">
                 <Star
                   aria-hidden="true"
-                  className="h-3.5 w-3.5 fill-magga-gold text-magga-gold"
+                  className="h-3.5 w-3.5 shrink-0 fill-magga-gold text-magga-gold"
                 />
-                {manga.averageRating.toFixed(1)}
+                <span>{manga.averageRating.toFixed(1)}</span>
               </span>
               <span aria-hidden="true" className="opacity-40">
                 •
@@ -131,7 +131,7 @@ const MangaCard = ({ manga, priority = false, imageSizes }: MangaCardProps) => {
             </>
           )}
           <span className="text-[0.75rem] text-magga-text-secondary">
-            อ่านแล้ว {formattedViews} ครั้ง
+            {`อ่านแล้ว ${formattedViews} ครั้ง`}
           </span>
         </div>
       </div>

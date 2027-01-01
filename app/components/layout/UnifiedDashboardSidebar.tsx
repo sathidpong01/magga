@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   ClipboardList,
@@ -19,8 +20,11 @@ import CollapsibleSidebar, {
 import { isAdminRole, isUserBanned, useSession } from "@/lib/auth-client";
 
 export default function UnifiedDashboardSidebar() {
-  const { data: session } = useSession();
-  const isAdmin = isAdminRole(session);
+  const pathname = usePathname();
+  const { data: session, isPending } = useSession();
+  const isAdmin =
+    isAdminRole(session) ||
+    (isPending && pathname.startsWith("/dashboard/admin"));
   const banned = isUserBanned(session);
 
   // Menu items based on role
