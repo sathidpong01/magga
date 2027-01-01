@@ -19,3 +19,13 @@ it.each([null, { user: { id: "member", role: "user" } }, { user: { id: "staff", 
   expect(read).not.toHaveBeenCalled();
   expect(session.mock.calls.every(([input]) => input.query.disableCookieCache)).toBe(true);
 });
+
+const Submit = (await import("@/app/dashboard/submit/page")).default;
+const EditSubmission = (await import("@/app/dashboard/submit/[id]/page")).default;
+it.each([null, {user:{id:"member",isBanned:true}}])("guards the submission form and edit page for %j",async actor=>{
+  session.mockResolvedValue(actor);
+  const destination = actor ? "/dashboard/submissions" : "/auth/signin?callbackUrl=";
+  await expect(Promise.resolve().then(()=>Submit())).rejects.toThrow("REDIRECT:"+destination);
+  await expect(EditSubmission({params:Promise.resolve({id:"10000000-0000-4000-8000-000000000001"})})).rejects.toThrow("REDIRECT:"+destination);
+  expect(session.mock.calls.every(([input])=>input.query.disableCookieCache)).toBe(true);
+});

@@ -11,6 +11,7 @@ import { submissionsColumns } from "@/app/components/dashboard/moderation-list-l
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { cn } from "@/lib/cn";
 import {
+  DashboardStatusBadge,
   dashboardSurfaceClass,
   dashboardTableContainerClass,
   dashboardTableHeadCellClass,
@@ -18,7 +19,6 @@ import {
 } from "@/app/components/dashboard/system";
 import {
   Alert,
-  Chip,
   MaggaGlassButton,
   Pagination,
   Skeleton,
@@ -181,34 +181,6 @@ export default function SubmissionsManager({
     else params.delete("search");
     history.replaceState(history.state, "", location.pathname + "?" + params);
   }, [initialLoading, page, debouncedSearch]);
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case "APPROVED":
-        return "อนุมัติแล้ว";
-      case "REJECTED":
-        return "ปฏิเสธ";
-      case "UNDER_REVIEW":
-        return "กำลังตรวจสอบ";
-      case "PENDING":
-        return "รอพิจารณา";
-      default:
-        return status;
-    }
-  };
-
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case "APPROVED":
-        return "emerald" as const;
-      case "REJECTED":
-        return "danger" as const;
-      case "PENDING":
-        return "gold" as const;
-      default:
-        return "default" as const;
-    }
-  };
 
   return (
     <div
@@ -373,11 +345,7 @@ export default function SubmissionsManager({
                       </span>
                     </td>
                     <td data-label="สถานะ" className="px-4 py-4">
-                      <Chip
-                        label={getStatusLabel(sub.status)}
-                        tone={getStatusTone(sub.status)}
-                        size="sm"
-                      />
+                      <DashboardStatusBadge status={sub.status} />
                     </td>
                     <td data-label="ส่งเมื่อ" className="px-4 py-4">
                       <span className="font-mono text-[0.85rem] font-semibold text-[#a1a1aa]">

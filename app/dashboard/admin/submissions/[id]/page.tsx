@@ -18,7 +18,9 @@ import {
 import { authFetch } from "@/lib/auth-fetch";
 import Image from "next/image";
 import { cn } from "@/lib/cn";
-import { dashboardSurfaceClass } from "@/app/components/dashboard/system";
+import { authorSocialLinks, type AuthorSocialLink } from "@/lib/author-social-links";
+import { maggaColors } from "@/lib/design-tokens";
+import { DashboardStatusBadge, dashboardInsetSurfaceClass, dashboardSurfaceClass } from "@/app/components/dashboard/system";
 import {
   Alert,
   Avatar,
@@ -92,6 +94,9 @@ export default function SubmissionDetailPage({
     setIsEditing(false);
     setApproveOpen(false);
     setRejectOpen(false);
+    setRejectionReason("");
+    setReviewNote("");
+    setPublishImmediately(true);
     setApproveError("");
 
     const fetchData = async () => {
@@ -112,14 +117,6 @@ export default function SubmissionDetailPage({
         if (controller.signal.aborted) return;
         setSubmission(subData);
 
-        setEditForm({
-          title: subData.title,
-          slug: subData.slug || "",
-          description: subData.description || "",
-          categoryId: subData.categoryId || "",
-          tagIds: subData.tags.map((t: any) => t.tagId),
-        });
-
         setCategories(categoryData);
         setTags(tagData);
       } catch (err) {
@@ -134,7 +131,7 @@ export default function SubmissionDetailPage({
     return () => controller.abort();
   }, [submissionId]);
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (status?: "PENDING" | "UNDER_REVIEW") => {
     if (actionPending.current) return;
     const controller = actionController.current;
     if (!controller || controller.signal.aborted) return;
@@ -145,23 +142,22 @@ export default function SubmissionDetailPage({
         method: "PUT",
         signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({expectedRevision: submission.revision, ...(status ? {status} : {...editForm, categoryId: editForm.categoryId || null})}),
       });
 
-      if (!res.ok) throw new Error("บันทึกการแก้ไขไม่สำเร็จ");
+      if (!res.ok) throw new Error((await res.json()).error || "บันทึกการแก้ไขไม่สำเร็จ");
 
       if (controller.signal.aborted) return;
       setIsEditing(false);
       const subRes = await authFetch(`/api/admin/submissions/${submissionId}`, {
         signal: controller.signal,
       });
-      if (subRes.ok) {
-        const data = await subRes.json();
-        if (!controller.signal.aborted) setSubmission(data);
-      }
-    } catch {
+      if (!subRes.ok) throw new Error("บันทึกแล้ว กรุณาโหลดหน้าใหม่");
+      const data = await subRes.json();
+      if (!controller.signal.aborted) setSubmission(data);
+    } catch (err) {
       if (controller.signal.aborted) return;
-      alert("บันทึกไม่สำเร็จ กรุณาลองใหม่");
+      alert(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       actionPending.current = false;
       if (!controller.signal.aborted) setActionLoading(false);
@@ -182,7 +178,7 @@ export default function SubmissionDetailPage({
           method: "POST",
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reviewNote, publishImmediately }),
+          body: JSON.stringify({ expectedRevision: submission.revision, reviewNote, publishImmediately }),
         }
       );
 
@@ -210,7 +206,7 @@ export default function SubmissionDetailPage({
     if (actionPending.current) return;
     const controller = actionController.current;
     if (!controller || controller.signal.aborted) return;
-    if (!rejectionReason) return;
+    if (!rejectionReason.trim()) return;
     actionPending.current = true;
     setActionLoading(true);
     try {
@@ -220,37 +216,22 @@ export default function SubmissionDetailPage({
           method: "POST",
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rejectionReason, reviewNote }),
+          body: JSON.stringify({ expectedRevision: submission.revision, rejectionReason, reviewNote }),
         }
       );
 
-      if (!res.ok) throw new Error("ปฏิเสธรายการไม่สำเร็จ");
+      if (!res.ok) throw new Error((await res.json()).error || "ปฏิเสธรายการไม่สำเร็จ");
 
       if (controller.signal.aborted) return;
       router.push(`/dashboard/admin/submissions?status=REJECTED`);
       router.refresh();
-    } catch {
+    } catch (err) {
       if (controller.signal.aborted) return;
-      alert("ปฏิเสธรายการไม่สำเร็จ กรุณาลองใหม่");
+      alert(err instanceof Error ? err.message : "ปฏิเสธรายการไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       actionPending.current = false;
       if (!controller.signal.aborted) setActionLoading(false);
       setRejectOpen(false);
-    }
-  };
-
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case "APPROVED":
-        return "emerald" as const;
-      case "REJECTED":
-        return "danger" as const;
-      case "UNDER_REVIEW":
-        return "gold" as const;
-      case "PENDING":
-        return "info" as const;
-      default:
-        return "default" as const;
     }
   };
 
@@ -264,6 +245,8 @@ export default function SubmissionDetailPage({
     );
 
   const pages = Array.isArray(submission.pages) ? submission.pages : [];
+  const credits: AuthorSocialLink[] = submission.authorProposal?.credits ??
+    (submission.author ? authorSocialLinks(submission.author) : []);
   const selectedTags = tags.filter((t) => editForm.tagIds.includes(t.id));
   const filteredAvailableTags = tags.filter(
     (t) =>
@@ -303,12 +286,7 @@ export default function SubmissionDetailPage({
             </h1>
 
             <div className="mt-2 mb-4 flex flex-wrap items-center gap-4">
-              <Chip
-                label={submission.status}
-                tone={getStatusTone(submission.status)}
-                size="sm"
-                className="tracking-[0.05em]"
-              />
+              <DashboardStatusBadge status={submission.status} />
               <div className="flex items-center gap-1.5 text-[#a1a1aa]">
                 <Calendar className="h-4 w-4" />
                 <span className="font-mono text-[0.85rem] font-bold text-[#a1a1aa]">
@@ -333,11 +311,16 @@ export default function SubmissionDetailPage({
             </p>
 
             {/* Actions for Pending */}
-            {(submission.status === "PENDING" ||
+            {!isEditing && (submission.status === "PENDING" ||
               submission.status === "UNDER_REVIEW") && (
               <div className="flex flex-wrap items-center gap-3">
+                <button type="button" className={maggaGhostBtnClass} disabled={actionLoading}
+                  onClick={() => void handleSaveEdit(submission.status === "PENDING" ? "UNDER_REVIEW" : "PENDING")}>
+                  {submission.status === "PENDING" ? "เริ่มตรวจและล็อกการแก้ไข" : "คืนคิวให้ผู้ส่งแก้ไข"}
+                </button>
                 <button
                   type="button"
+                  disabled={actionLoading}
                   onClick={() => setRejectOpen(true)}
                   className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[10px] border border-red-500/40 bg-transparent px-5 py-2 text-sm font-bold text-red-400 transition hover:border-red-500 hover:bg-red-500/10"
                 >
@@ -348,6 +331,7 @@ export default function SubmissionDetailPage({
                   tone="gold"
                   icon={<CheckCircle2 className="h-4 w-4" />}
                   iconPosition="start"
+                  disabled={actionLoading}
                   onClick={() => {
                     setApproveError("");
                     setApproveOpen(true);
@@ -379,7 +363,18 @@ export default function SubmissionDetailPage({
                   submission.status === "UNDER_REVIEW") && (
                   <button
                     type="button"
-                    onClick={() => setIsEditing(true)}
+                    disabled={actionLoading}
+                    onClick={() => {
+                      setTagSearch("");
+                      setEditForm({
+                        title: submission.title,
+                        slug: submission.slug || "",
+                        description: submission.description || "",
+                        categoryId: submission.categoryId || "",
+                        tagIds: submission.tags.map((item: {tagId:string}) => item.tagId),
+                      });
+                      setIsEditing(true);
+                    }}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#d97706] transition hover:bg-[#d97706]/10"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -388,6 +383,17 @@ export default function SubmissionDetailPage({
                 )}
             </div>
 
+            <div className={cn(dashboardInsetSurfaceClass,"mb-5 min-h-24 p-4 text-sm [overflow-wrap:anywhere]")} style={{color:maggaColors.textSecondary}}>
+              <p>ผู้แต่ง　{submission.authorProposal?.name || submission.author?.name || "ไม่ระบุ"}
+                {submission.authorProposal && !submission.authorId && <strong style={{color:maggaColors.archiveGoldHover}}> · เสนอสร้างเมื่ออนุมัติ</strong>}
+              </p>
+              {credits.map((credit,index) => (
+                <p key={index}>{credit.label || "เครดิต"} · {credit.url}{credit.icon && " · ไอคอน " + credit.icon}</p>
+              ))}
+              <p>หมวดหมู่　{submission.category?.name || "ไม่ระบุ"}</p>
+              <p>แท็ก　{submission.tags.map((item:{tag:{name:string}}) => item.tag.name).join(" · ") || "ไม่ระบุ"}</p>
+              <p>ลิงก์　/{submission.slug}</p>
+            </div>
             {isEditing ? (
               <div className="flex flex-col gap-5">
                 <div>
@@ -528,7 +534,7 @@ export default function SubmissionDetailPage({
                   </button>
                   <button
                     type="button"
-                    onClick={handleSaveEdit}
+                    onClick={() => void handleSaveEdit()}
                     disabled={actionLoading}
                     className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-[10px] bg-[#d97706] px-5 py-2 text-sm font-bold text-[#141416] transition hover:bg-[#f59e0b] disabled:cursor-not-allowed disabled:opacity-45"
                   >
@@ -842,7 +848,7 @@ export default function SubmissionDetailPage({
           <MaggaGlassButton
             tone="danger"
             onClick={handleReject}
-            disabled={actionLoading || !rejectionReason}
+            disabled={actionLoading || !rejectionReason.trim()}
             icon={
               actionLoading ? (
                 <Spinner size={16} className="text-white" />

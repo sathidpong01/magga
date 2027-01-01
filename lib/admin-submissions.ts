@@ -20,6 +20,7 @@ export async function readAdminSubmissions({
       ? or(
           ilike(submissions.title, pattern),
           ilike(profiles.username, pattern),
+          ilike(profiles.name, pattern),
         )
       : undefined,
   );

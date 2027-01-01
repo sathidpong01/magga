@@ -2,6 +2,7 @@ import {
   DashboardPageHeader,
   DashboardSurface,
 } from "@/app/components/dashboard/system";
+import { maggaRadii } from "@/lib/design-tokens";
 import { SkeletonLine } from "@/app/components/ui/PageSkeletons";
 import { Skeleton } from "@/app/components/ui/primitives";
 
@@ -24,7 +25,7 @@ export default function Loading() {
         {[1, 2, 3].map((i) => (
           <DashboardSurface key={i} className="p-5 md:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="h-[200px] w-full shrink-0 overflow-hidden rounded-[10px] sm:h-[140px] sm:w-[105px]">
+              <div className="aspect-[3/4] w-[150px] shrink-0 self-center overflow-hidden sm:w-[105px]" style={{borderRadius:maggaRadii.card}}>
                 <Skeleton variant="rectangular" width="100%" height="100%" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-3">

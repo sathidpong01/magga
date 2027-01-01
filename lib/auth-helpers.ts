@@ -218,3 +218,14 @@ export async function requireAdminPage() {
   }
   return result.caller;
 }
+
+export async function requireSubmissionPage(path: string) {
+  const result = await authenticateCaller(undefined, { fresh: true });
+  if (!result.ok) {
+    const { redirect } = await import("next/navigation");
+    return redirect(result.status === 401
+      ? "/auth/signin?callbackUrl=" + encodeURIComponent(path)
+      : "/dashboard/submissions");
+  }
+  return result.caller;
+}

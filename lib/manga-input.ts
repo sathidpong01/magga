@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mangaSlug } from "./submission-input";
 
 export const mangaInputSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -15,7 +16,7 @@ export const mangaInputSchema = z.object({
     catch { return false; }
   }, "เขตเวลาไม่ถูกต้อง").nullable().optional(),
   authorName: z.string().max(200).nullish(),
-  slug: z.string().min(1).max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  slug: mangaSlug,
 }).superRefine((data, context) => {
   if (data.scheduledPublishAt) {
     if (Date.parse(data.scheduledPublishAt) <= Date.now())

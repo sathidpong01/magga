@@ -48,6 +48,7 @@ import {
   Tooltip,
 } from "@/app/components/ui/primitives";
 import { authFetch } from "@/lib/auth-fetch";
+import { authorProposalSchema, generateMangaSlug, mangaSlug, submissionDailyLimit, submissionPageLimit, type AuthorProposal } from "@/lib/submission-input";
 import { cn } from "@/lib/cn";
 import { normalizeMangaPages } from "@/lib/manga-pages";
 import { DraftFileUploader } from "@/lib/storage/client-upload";
@@ -94,7 +95,9 @@ type Manga = InferSelectModel<typeof mangaTable>;
 type Author = InferSelectModel<typeof authors>;
 
 type MangaFormProps = {
-  manga?: Manga & { tags: Tag[]; author?: Author | null };
+  manga?: Pick<Manga, "id" | "title" | "slug" | "description" | "coverImage" | "categoryId" | "pages"> &
+    Partial<Manga> &
+    { tags: Tag[]; author?: Author | null; authorProposal?: AuthorProposal | null };
   mode: "admin" | "submission";
 };
 
@@ -554,6 +557,22 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const submissionRequest = useRef<string | null>(null);
+  const completed = useRef(false);
+  const [sent, setSent] = useState(false);
+  const newSubmission = mode === "submission" && !manga;
+  const [remaining, setRemaining] = useState<number | null>(null);
+  useEffect(() => {
+    if (!newSubmission) return;
+    const controller = new AbortController();
+    void fetch("/api/submissions", {cache:"no-store", signal:controller.signal})
+      .then(async res => { if (res.ok) {
+        const data = await res.json();
+        if (!controller.signal.aborted) setRemaining(data.remaining);
+      }})
+      .catch(() => { /* Retry before uploading. */ });
+    return () => controller.abort();
+  }, [newSubmission]);
   const cachePendingRef = useRef(false);
   const [cacheRefreshPending, setCacheRefreshPending] = useState(false);
   const retryingFiles = useRef(new Set<string>());
@@ -714,15 +733,14 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
   const [description, setDescription] = useState(manga?.description || "");
   const [authorName, setAuthorName] = useState(
-    (manga as (Manga & { authorName?: string | null }) | undefined)
-      ?.authorName || ""
+    manga?.authorName || ""
   );
   const [categoryId, setCategoryId] = useState(manga?.categoryId || "");
   const [selectedTags, setSelectedTags] = useState<Tag[]>(manga?.tags || []);
   const [selectedAuthor, setSelectedAuthor] = useState<Author | null>(
     manga?.author || null
   );
-  const [pendingAuthorName, setPendingAuthorName] = useState<string>("");
+  const [pendingAuthorName, setPendingAuthorName] = useState(manga?.authorProposal?.name ?? "");
 
   const categoryOptions = useCatalogOptions<Category>("categories", [
     categoryId,
@@ -783,12 +801,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
   // Author Credits State
   type AuthorCredit = { url: string; label: string; icon: string };
   const [credits, setCredits] = useState<AuthorCredit[]>(() => {
-    if (!manga?.author?.socialLinks) return [];
-    try {
-      return JSON.parse(manga.author.socialLinks);
-    } catch {
-      return [];
-    }
+    return manga?.authorProposal?.credits ?? [];
   });
 
   // DnD Sensors
@@ -871,6 +884,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
     const selectedFiles = Array.from(files);
     e.target.value = "";
+    if (mode === "submission" && pageItems.length + selectedFiles.length > submissionPageLimit) {
+      setFieldErrors(previous => ({...previous, pages: "ฝากลงได้สูงสุด " + submissionPageLimit + " หน้า ไม่รวมปก"}));
+      return;
+    }
     const invalid = selectedFiles
       .map(mangaImageSelectionError)
       .filter(Boolean);
@@ -1042,6 +1059,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
   const handleCreateAuthor = (inputValue: string) => {
     setPendingAuthorName(inputValue);
+    setCredits([]);
     setSelectedAuthor(null);
     setAuthorName(inputValue);
   };
@@ -1056,6 +1074,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     ) {
       return false;
     }
+    if (completed.current) return false;
     const nextErrors: Record<string, string> = {};
     const scheduledPublishAt =
       publicationAction === "schedule"
@@ -1074,10 +1093,21 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
         nextErrors.scheduledPublishAt = "กรุณาเลือกเวลาหลังเวลาปัจจุบันของระบบ";
     }
     if (!title.trim()) nextErrors.title = "กรุณากรอกชื่อเรื่อง";
-    if (!slug.trim()) nextErrors.slug = "กรุณาระบุ slug ของเรื่อง";
+    const checkedSlug = mangaSlug.safeParse(slug);
+    if (!checkedSlug.success) nextErrors.slug = !slug.trim() ? "กรุณาระบุ slug ของเรื่อง" : checkedSlug.error.issues[0].message;
+    const authorProposal = mode === "submission" && pendingAuthorName
+      ? {name: pendingAuthorName, credits: credits.filter(c => c.url || c.label || c.icon)}
+      : null;
+    if (authorProposal && !authorProposalSchema.safeParse(authorProposal).success)
+      nextErrors.authorId = "ตรวจสอบชื่อผู้แต่งและเครดิต กรุณาใช้ลิงก์ http หรือ https";
     if (!coverItem) nextErrors.coverImage = "กรุณาเลือกรูปปก";
     if (mode === "submission" && pageItems.length === 0)
       nextErrors.pages = "กรุณาเพิ่มหน้าภาพอย่างน้อย 1 หน้า";
+    if (mode === "submission" && pageItems.length > submissionPageLimit)
+      nextErrors.pages = "ฝากลงได้สูงสุด " + submissionPageLimit + " หน้า ไม่รวมปก";
+    if (mode === "submission" && title.trim().length > 200) nextErrors.title = "ชื่อเรื่องยาวเกิน 200 ตัวอักษร";
+    if (mode === "submission" && description.length > 5000) nextErrors.description = "คำอธิบายยาวเกิน 5,000 ตัวอักษร";
+    if (mode === "submission" && selectedTags.length > 100) nextErrors.tagIds = "เลือกได้สูงสุด 100 แท็ก";
     setFieldErrors(nextErrors);
     setError("");
     const firstInvalid = Object.keys(nextErrors)[0];
@@ -1089,12 +1119,30 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
     setIsSubmitting(true);
 
     try {
+      if (newSubmission) {
+        submissionRequest.current ??= crypto.randomUUID();
+        const check = await formFetch("/api/submissions?requestId=" + submissionRequest.current, {cache:"no-store"});
+        if (!check.ok) throw new Error("ตรวจสอบโควตาไม่ได้ กรุณาตรวจสอบการเข้าสู่ระบบแล้วลองใหม่");
+        const quota = await check.json();
+        setRemaining(quota.remaining);
+        if (quota.submissionId) {
+          completed.current = true;
+          setSent(true);
+          unsaved.markSaved();
+          setNotificationType("success");
+          setNotificationTitle("ส่งรายการนี้แล้ว");
+          setNotificationMessage("พบรายการที่ส่งไว้ก่อนหน้านี้ กรุณาตรวจสอบและแก้ไขจากรายการของฉัน");
+          setNotificationOpen(true);
+          return true;
+        }
+        if (quota.remaining <= 0) throw new Error("ใช้โควตาฝากลงวันนี้ครบแล้ว กรุณาลองใหม่หลังเที่ยงคืนตามเวลาไทย");
+      }
       const uploadedUrlMap: Record<string, string> = { ...uploadedUrls };
 
       // 0. Create pending author if exists (with credits)
       let finalAuthorId = selectedAuthor?.id || null;
 
-      if (pendingAuthorName) {
+      if (mode === "admin" && pendingAuthorName) {
         try {
           const authorBody: { name: string; socialLinks?: string } = {
             name: pendingAuthorName,
@@ -1289,6 +1337,8 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
               pages: finalPages,
               categoryId: categoryId || null,
               authorId: finalAuthorId,
+              ...(newSubmission ? {requestId:submissionRequest.current} : {}),
+              authorProposal,
               tagIds: selectedTagIds,
               status: "PENDING",
             };
@@ -1368,6 +1418,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
           setStoredScheduledAt(null);
         }
         router.refresh();
+      }
+      if (newSubmission) {
+        completed.current = true;
+        setSent(true);
       }
       unsaved.markSaved();
       const cachePending =
@@ -1492,6 +1546,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
   const handleCloseNotification = () => {
     setNotificationOpen(false);
+    if (completed.current) router.replace("/dashboard/submissions");
   };
 
   const handleClosePreview = () => {
@@ -1518,7 +1573,8 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
 
   const handleGoToList = () => {
     setNotificationOpen(false);
-    router.push(returnTo(), { scroll: false });
+    if (completed.current) router.replace("/dashboard/submissions");
+    else router.push(returnTo(), { scroll: false });
   };
 
   const currentAuthorValue: Author | null = pendingAuthorName
@@ -1551,7 +1607,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
         onSubmit={(e) => handleSubmit(e)}
       >
         <fieldset
-          disabled={isSubmitting || cacheRefreshPending || retryCount > 0}
+          disabled={sent || isSubmitting || cacheRefreshPending || retryCount > 0}
           onClickCapture={(event) => {
             if (
               submittingRef.current ||
@@ -1655,6 +1711,12 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
             </MaggaGlassActionButton>
           </DashboardPageHeader>
 
+          {mode === "submission" && (
+            <p className="mb-2 min-h-6 text-sm text-magga-text-secondary" role="status">
+              สูงสุด {submissionPageLimit} หน้า ไม่รวมปก
+              {newSubmission && (" · วันนี้เหลือ " + (remaining ?? "…") + "/" + submissionDailyLimit + " เรื่อง · เริ่มนับใหม่เที่ยงคืนตามเวลาไทย")}
+            </p>
+          )}
           <div className="mb-6 min-h-[28px]" aria-live="polite">
             {optionsLoading && (
               <div
@@ -1767,13 +1829,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                           type="button"
                           aria-label="Generate slug"
                           onClick={() => {
-                            const newSlug = title
-                              .toLowerCase()
-                              .trim()
-                              .replace(/[\s]+/g, "-")
-                              .replace(/[^\w\-\u0E00-\u0E7F]+/g, "")
-                              .replace(/\-\-+/g, "-");
-                            setSlug(newSlug);
+                            setSlug(generateMangaSlug(title));
                           }}
                           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-white/80 transition hover:bg-white/[0.08] hover:text-white"
                         >
@@ -1829,7 +1885,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   <MetadataCombobox
                     id="author-autocomplete"
                     label="ผู้แต่ง"
-                    placeholder="เลือกหรือสร้างผู้แต่ง"
+                    placeholder={mode === "admin" ? "เลือกหรือสร้างผู้แต่ง" : "เลือกหรือเสนอผู้แต่งใหม่"}
                     options={availableAuthors}
                     value={currentAuthorValue}
                     loading={optionsLoading}
@@ -1856,7 +1912,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   />
 
                   {/* Author Name for OG */}
-                  <div>
+                  {mode === "admin" && <div>
                     <label
                       htmlFor="manga-author-name-input"
                       className="mb-1.5 block text-xs font-semibold text-[#a1a1aa]"
@@ -1892,7 +1948,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                       {fieldErrors.authorName ||
                         "สำหรับแสดงใน og:title เมื่อแชร์ลิงก์ (auto-filled from author)"}
                     </p>
-                  </div>
+                  </div>}
 
                   {/* Author Credits - Show only when adding new author */}
                   {pendingAuthorName && (
@@ -2036,7 +2092,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   <MetadataCombobox
                     id="category-autocomplete"
                     label="หมวดหมู่"
-                    placeholder="เลือกหรือสร้างหมวดหมู่"
+                    placeholder={mode === "admin" ? "เลือกหรือสร้างหมวดหมู่" : "เลือกหมวดหมู่"}
                     options={availableCategories}
                     value={currentCategoryValue}
                     loading={optionsLoading}
@@ -2050,10 +2106,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                       )
                         categoryOptions.setSearch(value);
                     }}
-                    onCreate={(inputValue) => {
+                    onCreate={mode === "admin" ? (inputValue) => {
                       unsaved.markDirty();
                       void handleCreateCategory(inputValue);
-                    }}
+                    } : undefined}
                     onSelectSingle={(newValue) => {
                       unsaved.markDirty();
                       setCategoryId(newValue?.id || "");
@@ -2064,7 +2120,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                   <MetadataCombobox
                     id="tags-autocomplete"
                     label="แท็ก"
-                    placeholder="เลือกหรือสร้างแท็ก"
+                    placeholder={mode === "admin" ? "เลือกหรือสร้างแท็ก" : "เลือกแท็ก"}
                     multiple
                     options={availableTags}
                     selectedValues={selectedTags}
@@ -2079,10 +2135,10 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
                       )
                         tagOptions.setSearch(value);
                     }}
-                    onCreate={(inputValue) => {
+                    onCreate={mode === "admin" ? (inputValue) => {
                       unsaved.markDirty();
                       void handleCreateTag(inputValue);
-                    }}
+                    } : undefined}
                     onSelectMultiple={(nextTags) => {
                       unsaved.markDirty();
                       setSelectedTags(nextTags);
@@ -2300,7 +2356,7 @@ export default function MangaForm({ manga, mode }: MangaFormProps) {
               disabled={isSubmitting || cacheRefreshPending || retryCount > 0}
               className={dashboardPrimaryButtonClass}
             >
-              {isSubmitting ? "กำลังบันทึก…" : "บันทึกข้อมูล"}
+              {isSubmitting ? "กำลังบันทึก…" : mode === "submission" ? primaryActionLabel : "บันทึกข้อมูล"}
             </button>
           </div>
         </fieldset>

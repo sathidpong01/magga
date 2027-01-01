@@ -70,6 +70,7 @@ type FormElement = ReactElement<{
   accept?: string;
   multiple?: boolean;
   id?: string;
+  onCreate?: (input: string) => void;
   onInputChange?: (event: null, value: string, reason: "input" | "selectOption" | "reset" | "blur" | "removeOption") => void;
   files?: UploadFileStatus[];
   onRetry?: (id: string) => Promise<void>;
@@ -188,6 +189,47 @@ describe("manga editor publishing", () => {
     renderForm(true, null, true);
     await new Promise(resolve => setTimeout(resolve, 30));
     expect(new URL(tagRequests().at(-1)!, "http://localhost").searchParams.get("search")).toBe("");
+  });
+  it("shows member controls only and stops oversized and over-quota submissions before upload",async()=>{
+    const sent=installUploads();
+    mocks.refs=[];
+    mocks.state=[];
+    const render=()=>{
+      mocks.refIndex=0;
+      mocks.stateIndex=0;
+      const tree = MangaForm({mode:"submission"});
+      for (const effect of mocks.effects.splice(0)) {
+        const cleanup = effect();
+        if (typeof cleanup === "function") mocks.cleanups.push(cleanup);
+      }
+      return tree;
+    };
+    const tree=render();
+    const field=(id:string)=>findElement(tree,element=>element.props.id===id);
+    expect(field("manga-author-name-input")).toBeUndefined();
+    expect(field("tags-autocomplete")!.props.onCreate).toBeUndefined();
+    expect(field("category-autocomplete")!.props.onCreate).toBeUndefined();
+    expect(field("author-autocomplete")!.props.onCreate).toBeFunction();
+    for (const id of ["manga-title-input","manga-slug-input"]) {
+      field(id)!.props.onChange!({target:{value:"story",files:[]}});
+    }
+    const file=new File(["synthetic"],"page.png",{type:"image/png"});
+    const cover=findElement(tree,element=>element.props.type==="file"&&!element.props.multiple)!;
+    const pages=findElement(tree,element=>element.props.type==="file"&&!!element.props.multiple)!;
+    cover.props.onChange!({target:{files:[file],value:"cover"}});
+    pages.props.onChange!({target:{files:Array(151).fill(file),value:"pages"}});
+    expect(findElement(render(),element=>String(element.props.children).includes("ฝากลงได้สูงสุด 150"))).toBeDefined();
+    pages.props.onChange!({target:{files:[file],value:"pages"}});
+    mocks.fetch.mockResolvedValueOnce(Response.json({remaining:0}));
+    const submit=()=>findElement(render(),element=>element.props.component==="form")!.props.onSubmit!({preventDefault:jest.fn()});
+    await submit();
+    expect(sent).toHaveLength(0);
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    mocks.fetch.mockResolvedValueOnce(Response.json({remaining:1}));
+    await submit();
+    await submit();
+    expect(sent).toHaveLength(2);
+    expect(mocks.fetch.mock.calls.filter(([url])=>url==="/api/submissions")).toHaveLength(1);
   });
   it("opens scheduling only through a separate dialog action", async () => {
     for (const scheduledAt of [null, "2099-01-01T12:00:00Z"]) {

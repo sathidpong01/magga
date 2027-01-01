@@ -1,3 +1,4 @@
+import { submissionDailyLimit, submissionPageLimit } from "@/lib/submission-input";
 import { Skeleton } from "@/app/components/ui/primitives";
 import {
   DashboardPageHeader,
@@ -52,6 +53,12 @@ export function FormSkeleton({
           ))}
         </div>
       </DashboardPageHeader>
+      {mode === "submission" && (
+        <p className="mb-2 min-h-6 text-sm text-magga-text-secondary">
+          สูงสุด {submissionPageLimit} หน้า ไม่รวมปก
+          {!editing && (" · วันนี้เหลือ …/" + submissionDailyLimit + " เรื่อง · เริ่มนับใหม่เที่ยงคืนตามเวลาไทย")}
+        </p>
+      )}
       <div className="mb-6 min-h-[28px]" />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="order-1 lg:order-2 lg:col-span-4">
@@ -70,12 +77,12 @@ export function FormSkeleton({
               </div>
               {field(145)}
               {field()}
-              <div>
+              {mode === "admin" && <div>
                 {field()}
                 <p className="mt-1 text-xs text-[#71717a]">
                   สำหรับแสดงใน og:title เมื่อแชร์ลิงก์ (auto-filled from author)
                 </p>
-              </div>
+              </div>}
               {field()}
               {field()}
             </div>

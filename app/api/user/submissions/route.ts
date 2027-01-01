@@ -16,12 +16,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const submissions = await db.query.mangaSubmissions.findMany({
+    const rows = await db.query.mangaSubmissions.findMany({
       where: eq(submissionsTable.userId, session.user.id),
       orderBy: [desc(submissionsTable.submittedAt), desc(submissionsTable.id)],
-      ...(paged
-        ? { limit: query.limit + 1, offset: (query.page - 1) * query.limit }
-        : {}),
+      ...(paged ? { limit: query.limit + 1, offset: (query.page - 1) * query.limit } : {}),
+      with: { manga: { columns: { slug: true, isHidden: true } } },
       columns: {
         id: true,
         title: true,
@@ -34,15 +33,16 @@ export async function GET(request: Request) {
       },
     });
 
-    return NextResponse.json(
-      paged ? pageSlice(submissions, query) : submissions,
-      { headers: { "Cache-Control": "private, no-store" } },
-    );
+    const submissions = rows.map(({ manga, ...submission }) => ({
+      ...submission,
+      publishedSlug:
+        submission.status === "APPROVED" && manga && !manga.isHidden ? manga.slug : null,
+    }));
+    return NextResponse.json(paged ? pageSlice(submissions, query) : submissions, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Fetch submissions error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch submissions" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch submissions" }, { status: 500 });
   }
 }

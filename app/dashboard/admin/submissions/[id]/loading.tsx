@@ -45,33 +45,12 @@ export default function SubmissionDetailLoading() {
                 className="rounded bg-white/[0.05]"
               />
             </div>
-            <div className="flex gap-2">
-              {[1, 2, 3].map((i) => (
-                <Skeleton
-                  key={i}
-                  variant="rectangular"
-                  width={65}
-                  height={24}
-                  className="rounded-full bg-white/[0.05]"
-                />
+            <Skeleton variant="text" width="min(100%, 360px)" height={24} className="mb-6" />
+            <div className="flex flex-wrap items-center gap-3">
+              {[192, 116, 100].map(width => (
+                <Skeleton key={width} variant="rounded" width={width} height={42} />
               ))}
             </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex shrink-0 gap-3">
-            <Skeleton
-              variant="rectangular"
-              width={100}
-              height={40}
-              className="rounded-[10px] bg-white/[0.07]"
-            />
-            <Skeleton
-              variant="rectangular"
-              width={100}
-              height={40}
-              className="rounded-[10px] bg-white/[0.07]"
-            />
           </div>
         </div>
       </div>
@@ -87,24 +66,8 @@ export default function SubmissionDetailLoading() {
               height={28}
               className="mb-4 rounded-md bg-white/[0.08]"
             />
-            <Skeleton
-              variant="text"
-              width="100%"
-              height={20}
-              className="mb-1 rounded bg-white/[0.05]"
-            />
-            <Skeleton
-              variant="text"
-              width="80%"
-              height={20}
-              className="mb-1 rounded bg-white/[0.05]"
-            />
-            <Skeleton
-              variant="text"
-              width="60%"
-              height={20}
-              className="rounded bg-white/[0.05]"
-            />
+            <Skeleton variant="rounded" width="100%" height={132} className="mb-5" />
+            <Skeleton variant="text" width="75%" height={28} />
           </div>
 
           {/* Pages Preview */}

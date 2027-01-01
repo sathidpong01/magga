@@ -44,7 +44,7 @@ export async function GET(request?: Request) {
 
 // POST a new author
 export async function POST(request: Request) {
-  const authorization = await authenticateRequest(request);
+  const authorization = await authenticateRequest(request, { role: "admin" });
   if (!authorization.ok) return authorization.response;
 
   const { name, profileUrl, socialLinks } = await request

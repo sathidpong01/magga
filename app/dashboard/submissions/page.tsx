@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 import LinkButton from "@/app/components/ui/LinkButton";
 import Image from "next/image";
 import BanNoticeModal from "@/app/components/modals/BanNoticeModal";
+import { maggaColors, maggaRadii } from "@/lib/design-tokens";
 import { cn } from "@/lib/cn";
 import {
   DashboardEmptyState,
@@ -32,7 +33,7 @@ import {
 type Submission = {
   id: string;
   title: string;
-  slug: string | null;
+  publishedSlug: string | null;
   coverImage: string;
   status: string;
   submittedAt: string;
@@ -125,9 +126,11 @@ function MySubmissionsContent() {
       });
 
       if (res.ok) {
-        setSubmissions((prev) =>
-          prev.filter((s) => s.id !== selectedSubmission.id)
-        );
+        if (page > 1 && submissions.length === 1 && !hasMore) {
+          router.replace("/dashboard/submissions?page=" + (page - 1), {scroll: false});
+        } else {
+          await fetchSubmissions();
+        }
         setDeleteDialogOpen(false);
         setSelectedSubmission(null);
         showSuccess("ลบรายการแล้ว");
@@ -253,20 +256,21 @@ function MySubmissionsContent() {
               key={submission.id}
               className="flex flex-col items-stretch gap-5 p-5 sm:flex-row sm:items-center md:p-6"
             >
-              <div className="relative h-[200px] w-full shrink-0 overflow-hidden rounded-[10px] bg-[#24242a] aspect-[16/9] sm:h-[140px] sm:w-[105px] sm:aspect-[3/4]">
+              <div className="relative aspect-[3/4] w-[150px] shrink-0 self-center overflow-hidden sm:w-[105px]"
+                style={{borderRadius:maggaRadii.card, background:maggaColors.surfaceElevated}}>
                 <Image
                   src={submission.coverImage}
                   alt={submission.title}
                   fill
-                  sizes="(max-width: 600px) 100vw, 105px"
+                  sizes="(max-width: 639px) 150px, 105px"
                   style={{ objectFit: "cover" }}
                 />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
-                  <div className="min-w-0">
-                    <h2 className="text-[1.1rem] leading-[1.75] font-bold text-[#f4f4f5]">
+                  <div className="min-w-0 max-w-full">
+                    <h2 title={submission.title} className="min-h-7 truncate text-[1.1rem] leading-[1.75] font-bold text-[#f4f4f5]">
                       {submission.title}
                     </h2>
                     <p className="mt-1 text-[0.85rem] text-[#a1a1aa]">
@@ -321,7 +325,7 @@ function MySubmissionsContent() {
 
                 <Divider className="my-3.5" />
 
-                {submission.rejectionReason ? (
+                {submission.status === "REJECTED" && submission.rejectionReason ? (
                   <div
                     className={cn(
                       dashboardInsetSurfaceClass,
@@ -338,15 +342,19 @@ function MySubmissionsContent() {
                 ) : null}
 
                 {submission.status === "APPROVED" &&
-                submission.approvedMangaId ? (
+                submission.publishedSlug ? (
                   <LinkButton
                     size="sm"
-                    href={`/${submission.slug || "#"}`}
+                    href={`/${encodeURIComponent(submission.publishedSlug)}`}
                     variant="outlined"
                     className="mt-1"
                   >
                     เปิดหน้าที่เผยแพร่แล้ว
                   </LinkButton>
+                ) : submission.status === "APPROVED" ? (
+                  <p className="min-h-6 text-sm text-magga-text-secondary">
+                    {submission.approvedMangaId ? "อนุมัติแล้ว · ยังไม่เผยแพร่" : "ผลงานไม่พร้อมให้เปิดอ่าน"}
+                  </p>
                 ) : null}
               </div>
             </DashboardSurface>
